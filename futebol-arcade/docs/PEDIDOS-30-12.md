@@ -1,0 +1,25 @@
+# Pedidos para a rodada de 30/12/2026
+
+Início combinado: quarta-feira, 30/12/2026, 00:51 (Brasília). Antes disso, nada de programação.
+Base: versão atual do artifact. O menu foi aprovado ("muito bom"), então refinar sem refazer.
+
+## Menu
+
+1. **Jogador parado.** O modelo 3D não deve ficar girando o tempo todo.
+2. **Bug: seleção de posição.** No aparelho (iPad) não deu para escolher a posição no campinho. Reproduzir, corrigir e testar com toque. Continuar sem goleiro.
+3. **Mais opções dentro do menu.**
+4. **Investimentos com foto** de cada um, sem cara de planilha/Excel.
+
+## Partida
+
+5. **Nota por posição.** Os lances pesam conforme a posição: zagueiro sobe mais com desarme, por exemplo.
+6. **Novo modo "Melhores momentos"**, ao lado de jogar e simular: a partida avança sozinha e o usuário assume nas chances de ataque.
+7. **Bola mais perto do pé.** Ainda está longe e parece teleportar. Precisa ficar fluida. O resto da física foi aprovado.
+8. **Goleiro.** Animações ruins; pula muito antes ou às vezes nem pula. Acertar o tempo do salto e a animação.
+9. **Animações melhores** no geral.
+
+## Cutscenes e acabamento
+
+10. **Cutscenes de jogo.** Exemplo dado: no pênalti, um companheiro pega a bola e o usuário pede para bater.
+11. **Cutscenes de ambiente**, como o jogador descendo do ônibus. Só entram se ficarem boas de verdade; se não, ficam de fora.
+12. **Polida geral** no jogo.
