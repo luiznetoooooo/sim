@@ -35,6 +35,12 @@ Base: versão atual do artifact. O menu foi aprovado ("muito bom"), então refin
 19. **Chute obedecendo ao analógico.** Com o analógico para a esquerda, a bola sai igual a um chute sem direção. A mira precisa mudar o chute de forma clara para esquerda, direita e meio. Conferir em relação à câmera, inclusive girada ou solta.
 20. **Animação de chute virada para o lado certo.** Visto no jogo: jogador de costas chutando o vento para um lado e a bola saindo para o outro. O corpo tem que virar para a direção da bola antes do contato, ou usar um chute que combine (de virada, calcanhar).
 
+### Pistas no código para os itens 19 e 20 (só leitura, nada testado)
+
+- `doShot` em `js/engine.js` lê o analógico no contato, não quando o botão é solto: quem larga o analógico antes perde a mira.
+- Desvio pequeno (`|side| < .22`) é descartado e o jogo escolhe o canto longe do goleiro, igual a chutar sem direção.
+- O chute vai sempre para o gol, mesmo com o corpo de costas (`bodyOff` só aumenta o erro). Provável origem da animação virada para o lado errado.
+
 ### Visto no print do iPad (tela inicial, 22:05)
 
 - Camisa (item 13): ombros e mangas largos demais, barra sobrando para fora do calção, e o nome nas costas encosta na borda e corta a primeira letra.
