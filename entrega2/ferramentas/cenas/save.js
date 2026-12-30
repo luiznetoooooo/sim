@@ -1,0 +1,4 @@
+const J='/tmp/claude-0/s/508990973152/scratchpad/e2/jogo/js/';global.window=global;for(const f of ['data/serie-a','data/serie-b','data/serie-c','data/serie-d','rating','engine','career'])require(J+f+'.js');const Ca=global.Career||require(J+'career.js');
+const o=Ca.startOffers({division:'C',pos:'ST'})[0];let C=Ca.newCareer({name:'T X',pos:'ST',foot:'R',height:180,app:{},country:'BRA',division:'C',clubId:o.clubId,settings:{},seed:5});
+const joga=n=>{for(let i=0;i<n;i++){const f=Ca.nextFixture(C);if(!f)return;const r=Ca.applyResult(C,f,Ca.simulateMatch(C,f));if(r.seasonEnd){return r}}};
+joga(5);C=JSON.parse(JSON.stringify(C));const tira=x=>{if(x&&typeof x==='object'){delete x.motm;Object.values(x).forEach(tira)}};tira(C);console.log('antes',Ca.careerTotals?Ca.careerTotals(C).motm:'?');joga(6);console.log('depois',Ca.careerTotals?Ca.careerTotals(C).motm:'?',JSON.stringify(C.stats).slice(0,300));

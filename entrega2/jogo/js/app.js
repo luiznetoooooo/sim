@@ -34,7 +34,7 @@ const HAIR = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#cfa763', '#8f8a84', 
 const BOOTS = ['#f4f5f7', '#14161a', '#e8372c', '#d8f13a', '#2f7df0', '#ff6a1f', '#f25fa8', '#21d3b8', '#d9b04a', '#7a3ff2', '#0b0c0e', '#0d7a4a'];
 const LOOKN = { hair: 16, beard: 7, brow: 4 }, BROWS = ['Fina', 'Reta', 'Grossa', 'Marcada'], BEARDS = ['Sem barba', 'Por fazer', 'Cavanhaque', 'Cheia', 'Bigode', 'Só no queixo', 'Contorno'];
 const DIFF = ['Iniciante', 'Amador', 'Profissional', 'Craque', 'Lenda'];
-const DEFAULTS = { matchMinutes: 8, difficulty: 1, camera: '', camV: 2, quality: 'auto', sound: true, side: 'direita', buttons: 'normal', radar: true, replay: true };
+const DEFAULTS = { matchMinutes: 8, difficulty: 1, camera: '', camV: 2, quality: 'auto', sound: true, side: 'direita', buttons: 'normal', radar: true, replay: true, scenes: 'todas' };
 
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const SEM = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -695,7 +695,7 @@ function tCareer() {
   if (cur === 'stats') {
     const st = Array.isArray(C.stats) ? C.stats : Object.entries(C.stats || {}).map(([k, v]) => Object.assign({ season: k }, v));
     const T = safe(() => mod.Career.careerTotals(C), {}, 'totals');
-    p = `<div class="tiles">${[['Jogos', T.games, 0], ['Gols', T.goals, 0], ['Assistências', T.assists, 0], ['Nota média', T.avg, 1]].map(x => `<div class="tile"><b>${x[2] && !T.games ? '–' : cnt(x[1], 'tt-' + x[0], x[2])}</b><span>${x[0]}</span></div>`).join('')}</div><div class="scroll" data-k="st"><table><thead><tr><th class="l">Temporada</th><th></th><th class="l">Clube</th><th>Jogos</th><th>Gols</th><th>Assist.</th><th>Nota</th></tr></thead><tbody>${st.slice().reverse().map(s => { const n = pick(s, ['apps', 'games', 'matches'], 0), r = pick(s, ['avg', 'rating', 'avgRating'], s.ratingSum && n ? s.ratingSum / n : null); return `<tr><td class="l">${esc(s.season)}</td><td>${s.clubId ? kitSVG(kitOf(club(s.clubId)), '') : ''}</td><td class="l nm">${esc(s.clubId ? club(s.clubId).name : s.club || '')}</td><td>${n}</td><td>${s.goals || 0}</td><td>${s.assists || 0}</td><td class="pt">${n ? rat(r) : '–'}</td></tr>`; }).join('')}</tbody></table></div>`;
+    p = `<div class="tiles" style="grid-template-columns:repeat(5,1fr)">${[['Jogos', T.games, 0], ['Gols', T.goals, 0], ['Assistências', T.assists, 0], ['Nota média', T.avg, 1], ['Craque do jogo', T.motm || 0, 0]].map(x => `<div class="tile"><b>${x[2] && !T.games ? '–' : cnt(x[1], 'tt-' + x[0], x[2])}</b><span>${x[0]}</span></div>`).join('')}</div><div class="scroll" data-k="st"><table><thead><tr><th class="l">Temporada</th><th></th><th class="l">Clube</th><th>Jogos</th><th>Gols</th><th>Assist.</th><th>Craque</th><th>Nota</th></tr></thead><tbody>${st.slice().reverse().map(s => { const n = pick(s, ['apps', 'games', 'matches'], 0), r = pick(s, ['avg', 'rating', 'avgRating'], s.ratingSum && n ? s.ratingSum / n : null); return `<tr><td class="l">${esc(s.season)}</td><td>${s.clubId ? kitSVG(kitOf(club(s.clubId)), '') : ''}</td><td class="l nm">${esc(s.clubId ? club(s.clubId).name : s.club || '')}</td><td>${n}</td><td>${s.goals || 0}</td><td>${s.assists || 0}</td><td>${s.motm || 0}</td><td class="pt">${n ? rat(r) : '–'}</td></tr>`; }).join('')}</tbody></table></div>`;
   }
   if (cur === 'awards') {
     const l = safe(() => mod.Career.awards(C), [], 'awards');
@@ -741,6 +741,7 @@ function tOpts() {
     ${row('Tamanho dos botões', 'Aumente se errar o toque durante a partida', seg('set', [['buttons:normal', 'Normal'], ['buttons:grande', 'Grande']], 'buttons:' + s.buttons))}
     ${row('Radar', 'Mapa com a posição de todos os jogadores', seg('set', [['radar:true', 'Mostrar'], ['radar:false', 'Esconder']], 'radar:' + s.radar))}
     ${row('Replay dos gols', 'Desligado, a partida segue logo depois da comemoração', seg('set', [['replay:true', 'Ligado'], ['replay:false', 'Desligado']], 'replay:' + s.replay))}
+    ${row('Cenas', 'Substituição, fim de jogo, melhor em campo; um toque pula', seg('set', [['scenes:todas', 'Todas'], ['scenes:gols', 'Só gols'], ['scenes:nenhuma', 'Nenhuma']], 'scenes:' + (['gols', 'nenhuma'].includes(s.scenes) ? s.scenes : 'todas')))}
     ${row('Som', 'Torcida, apito e bola', seg('set', [['sound:true', 'Ligado'], ['sound:false', 'Desligado']], 'sound:' + s.sound))}
     ${row('Carreira', cloud === 'ok' ? 'Salva neste aparelho e na sua conta' : 'Salva neste aparelho', '<div style="display:flex;gap:.8rem"><button class="btn quiet" data-a="quit">Tela inicial</button><button class="btn danger" data-a="erase">Apagar carreira</button></div>')}</div>`;
 }

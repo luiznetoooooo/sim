@@ -1,0 +1,2 @@
+module.exports=async(p,shot)=>{const E=process.env;let k=0;await p.evaluate(({V})=>{go(200);const d=Match._cur,m=d.m,u=m.userPlayer;d.cenas.advertencia({p:V?m.players.find(q=>q.team!==u.team&&q.line==='D'):u,red:!!V,dois:false});go(1)},{V:+E.V||0});
+ for(let i=0;i<40;i++){if(await p.evaluate(()=>Match._cur.director.kind!=='cena'))break;await shot('b'+String(k++).padStart(2,'0'));await p.evaluate(()=>go(24))}console.log('quadros',k)};

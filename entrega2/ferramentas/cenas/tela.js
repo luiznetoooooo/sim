@@ -1,0 +1,18 @@
+// fluxo real por toques: criação -> hub -> partida jogada até o fim -> pós -> notícias -> elenco
+const {chromium}=require('/opt/node22/lib/node_modules/playwright');const http=require('http'),fs=require('fs'),path=require('path');const R='/tmp/claude-0/s/508990973152/scratchpad/e2/jogo';
+const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u==='/')u='/index.html';fs.readFile(path.join(R,u),(e,b)=>{if(e){if(!/favicon/.test(u))console.log('404',u);r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.css':'text/css'}[path.extname(u)]||'application/octet-stream'});r.end(b)})}).listen(0);
+const [W,H]=(process.argv[2]||'1180x730').split('x').map(Number),tag=process.argv[2]||'1180x730',T0=Date.now();
+(async()=>{const b=await chromium.launch({args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const cx=await b.newContext({viewport:{width:W,height:H},hasTouch:true,isMobile:true});const p=await cx.newPage();
+p.on('pageerror',e=>console.log('PAGEERR',e.message,(e.stack||'').split('\n')[1]));p.on('console',m=>{if(m.type()==='error')console.log('console',m.text().slice(0,300))});
+let n=0;const S=async t=>{await p.waitForTimeout(1100);await p.screenshot({path:`${__dirname}/fin-${tag}-${String(++n).padStart(2,'0')}-${t}.png`,timeout:60000});console.log(((Date.now()-T0)/1000|0)+'s',t)};
+const tap=async s=>{await p.waitForSelector(s,{timeout:15000});await p.tap(s,{timeout:15000})};
+await p.goto('http://localhost:'+srv.address().port+'/');await p.waitForSelector('.open',{timeout:60000});await S('abertura');
+await tap('[data-a=new]');if(H>W){await tap('#nm');await p.fill('#nm2','Neto');await p.tap('#up button')}else await p.fill('#nm','Neto');await p.waitForTimeout(400);await tap('[data-a=mk-next]');await S('posicao');await tap('[data-a=mk-next]');await tap('[data-a=mk-next]');await p.waitForTimeout(300);await tap('[data-a=mk-offer]');await S('contrato');await tap('[data-a=sign]');await p.waitForTimeout(900);await S('assinado');await p.waitForSelector('.home',{timeout:15000});await S('inicio');
+const cfg=await p.evaluate(()=>{const C=__dbg.S.C;C.settings.quality='baixa';C.settings.matchMinutes=4;C.settings.sound=false;delete C.settings.scenes;delete C.stats.motm;return C.settings});console.log(JSON.stringify(cfg));
+await p.evaluate(()=>{const C=__dbg.S.C;for(const k in C.user.attrs)C.user.attrs[k]=75;C.user.ovr=75;C.rel.coach=95;__dbg.hub()});
+await p.evaluate(()=>{const C=__dbg.S.C;C.stats[0].motm=3;});
+const tabs=await p.evaluate(()=>{const o=[];for(const v of ['career:stats','career:history','career:hist','options','opts','config','career:options','more:opts'])try{__dbg.act.go(v);const t=document.querySelector('#app').innerText;o.push([v,/Só gols/.test(t),/Craque/.test(t)])}catch(e){o.push([v,e.message])}return o});console.log(JSON.stringify(tabs));
+for(const [k,q] of [['opt',1],['hist',2]]){const v=tabs.find(t=>t[q]===true);if(v){await p.evaluate(v=>{__dbg.act.go(v);const e=[...document.querySelectorAll('#app *')].reverse().find(e=>/^Cenas|^Craque/.test(e.textContent));if(e)e.scrollIntoView({block:'center'})},v[0]);await p.waitForTimeout(700);await p.screenshot({path:__dirname+'/tela-'+k+'.png'})}}
+const at=await p.evaluate(()=>{const r=[];for(const v of ['gols','nenhuma','todas']){__dbg.act.set('scenes:'+v);r.push(__dbg.S.C.settings.scenes)}return r});console.log(at);
+console.log('erros',JSON.stringify(await p.evaluate(()=>__dbg.errors)));await b.close();srv.close()})().catch(e=>{console.log((e.stack||'').slice(-300));console.log('FALHA',e.message.slice(0,500));process.exit(1)})
