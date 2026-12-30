@@ -29,3 +29,10 @@ Base: versão atual do artifact. O menu foi aprovado ("muito bom"), então refin
 13. **Camisa do jogador.** Está muito bugada e grande demais no corpo. Ajustar caimento e tamanho.
 14. **Mais personalização do jogador**, com mais estilos de cabelo e outros itens. Procurar na internet bancos de modelos prontos e conferir a licença de cada um antes de usar.
 15. **Rede social com fundo próprio.** Hoje é só o post sobre o fundo padrão do jogo. Criar um visual só dela e dar uma melhorada geral nos posts.
+16. **Cutscenes de entrevista.** Cena de verdade, com o jogador sendo entrevistado, e não só uma tela no menu. As respostas têm consequência na carreira (técnico, torcida, companheiros).
+17. **Título "Objetivos" na tela inicial.** No painel da direita, a lista (nota 7,0 ou mais, 2 finalizações no alvo etc.) aparece solta embaixo dos medidores. Escrever "Objetivos" acima dela.
+
+### Visto no print do iPad (tela inicial, 22:05)
+
+- Camisa (item 13): ombros e mangas largos demais, barra sobrando para fora do calção, e o nome nas costas encosta na borda e corta a primeira letra.
+- Painéis da esquerda e da direita com muito espaço vazio embaixo: aproveitar no item 3 (mais opções no menu).
