@@ -1,46 +1,40 @@
 # Rumo ao Estrelato
 
-Jogo de futebol 11 contra 11 em 3D, feito para celular na vertical, com modo carreira.
+Jogo de futebol 11 contra 11 em 3D, na horizontal, em que você vive a carreira de um único jogador no Campeonato Brasileiro (Séries A a D). Roda como artifact do Claude ou em qualquer navegador, sem instalar nada.
+
+## Como abrir
+
+Sirva a pasta por HTTP (`python3 -m http.server`) e abra `index.html`. Com o celular em pé, o jogo gira a tela sozinho.
 
 ## Estrutura
 
 | Arquivo | Papel |
 |---|---|
-| `index.html` | Página de entrada (carrega os scripts e o CSS). |
-| `css/style.css` | Visual das telas e dos controles da partida. |
-| `js/engine.js` | Motor de partida 11x11: física da bola, passes, chutes, desarmes, goleiros, IA tática, reinícios e regras de gol. Não usa DOM, roda no navegador e no Node. |
-| `js/career.js` | Carreira: clubes, elencos, calendário de 14 rodadas, tabela, notas, desenvolvimento, treino, moedas, transferências, número e aparência. Também sem DOM. |
-| `js/render.js` | Renderização 3D (Three.js r128) dos 22 jogadores, campo, gols e câmera que segue o jogador. |
-| `js/app.js` | Telas (início, calendário, tabela, escalação, treino, meu jogador, transferências, elenco, partida, resultado, fim de temporada), controles e persistência. |
-| `js/three.min.js` | Three.js 0.128.0 (UMD), copiado do npm. |
+| `index.html`, `css/style.css`, `js/app.js`, `fonts/` | Menus e fluxo de telas. Fonte Anybody (OFL). |
+| `js/career.js` | Carreira: técnico, medidores, treino, evolução, mercado, competições. Sem DOM. |
+| `js/engine.js` | Motor da partida: física da bola, regras, goleiros, IA. Sem DOM. |
+| `js/match.js`, `js/camera.js`, `js/hud.js`, `css/match.css` | Partida ao vivo: laço, câmeras, placar, controles, replay, som. |
+| `js/players3d.js`, `js/assets/player-*.js` | Jogadores humanos articulados, uniformes e animações. |
+| `js/stadium.js`, `js/assets/stadium-tex.js` | Estádio, gramado, torcida e luz. |
+| `js/data/serie-*.js` | Clubes e elencos de 2026. |
+| `js/save.js` | Salva no aparelho e, dentro do Claude, na conta de quem joga. |
+| `docs/` | Contrato entre módulos, pesquisas e créditos dos recursos. |
 
-## Como jogar
+## Controles
 
-- **Início**: próxima partida, calendário, tabela, escalação, treino, seu jogador, transferências e elenco.
-- **Partida**: arraste à esquerda para mover. **PASSE** passa para o companheiro mais alinhado com a direção em que você está virado. **CHUTE** mantenha pressionado para dar mais força. **DESARME** tenta roubar a bola.
-- **Carreira**: cada rodada é uma semana com 2 sessões de treino. Sua nota em cada jogo (3 a 10) alimenta o desenvolvimento no fim da temporada. Moedas ganhas nos jogos compram +1 em atributos.
-- **Reserva**: se você começar no banco, entra aos 60% do tempo.
+- **Toque:** analógico à esquerda. À direita, com a bola: passe, enfiada, lançar, chute (segure para dar força) e corrida. Sem a bola: pedir, de primeira, pressão, carrinho e corrida.
+- **Teclado:** WASD ou setas, Shift corrida, J passe, K chute, L lançamento, I enfiada, U carrinho, espaço pede ou pressiona, Esc pausa.
 
-## Como abrir
+## Dados
 
-Publique a pasta como artifact do Claude, ou sirva a pasta por HTTP (por exemplo `python3 -m http.server`) e abra `index.html` no navegador do celular. O jogo tenta travar a orientação em vertical e mostra um aviso se o celular estiver deitado.
-
-## Persistência
-
-A carreira é salva no `localStorage` do navegador (`rumo-ao-estrelato-v1`), dentro de um `try/catch`. Isso significa que o progresso fica só nesse navegador e aparelho. Para salvar entre dispositivos, é preciso um armazenamento do lado do servidor.
+- Nomes, posições e idades: Transfermarkt, dezembro de 2026 (não é base aberta). Camisas da A e B: ESPN, em parte estimadas.
+- Elenco real em 147 dos 156 clubes. Os outros 9 são da Série D: 7 com nomes não confirmados e 2 vazios. Vagas são completadas com jogadores fictícios.
+- São estimativas: notas dos jogadores, força dos clubes, parte dos números, alturas e pés. Cores, estádios e capacidades vieram de memória e podem ter erro.
+- Sem escudos nem marcas reais. Publicar ou vender o jogo exigiria licença dos nomes de clubes e atletas.
 
 ## Limitações conhecidas
 
-- Os jogos são em tempo real de 3 minutos por tempo (6 minutos no total). O tempo de jogo é mostrado escalado para 45 minutos.
-- Não há faltas, cartões nem impedimento. Os escanteios e tiros de meta são automáticos.
-- A IA é tática por posição e tem pressão, cobertura e passes, mas não é o nível de um jogo comercial. Os números da simulação (cerca de 2,9 gols por partida) estão calibrados, mas a sensação de jogo precisa de teste com jogadores reais.
-- Os modelos 3D são formas simples articuladas, sem animações de captura de movimento.
-- Não há vários campeonatos, contrato, salário nem idade dos jogadores.
-- O motor foi testado no Node e no navegador headless, sem celular real.
-
-## Próximos passos
-
-- Testar a sensação do controle e do chute em celular real e ajustar as constantes de `js/engine.js` (velocidade, força do chute, precisão de passe).
-- Faltas, cartões e impedimento.
-- Contratos, salário e idade, com aposentadoria.
-- Persistência entre dispositivos.
+- Não foi testado em celular real; desempenho e sensação do controle ainda precisam desse teste.
+- A câmera foi feita a partir de descrições da câmera do PES 2021, não de imagens.
+- Só o Brasil é jogável. Goleiro não é oferecido como posição.
+- Peles, cabelos e roupas 3D vêm de um espelho antigo do MakeHuman; ver `docs/CREDITOS-modelos.md`.
