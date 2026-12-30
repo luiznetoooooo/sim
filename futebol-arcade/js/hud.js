@@ -203,7 +203,7 @@ function mount(root, ctx) {
     if (best) {
       pointers.set(e.pointerId, { btn: best, act: best.act });
       best.e.classList.add('down'); press(best.act); buzz(best.act === 'sprint' ? 5 : 9);
-    } else if (stick.id === null && (leftHand() ? p.x > W * 0.46 : p.x < W * 0.54) && p.y > H * 0.2) {
+    } else if (stick.id === null && (leftHand() ? p.x > W * 0.46 : p.x < W * 0.54) && p.y > H * (ctx.getFree && ctx.getFree() ? 0.45 : 0.2)) {      // câmera solta: a metade de cima inteira serve para girar e aproximar
       stick.id = e.pointerId; pointers.set(e.pointerId, { stick: true });
       const R = 50 * u;
       stick.bx = clamp(p.x, R * 0.9, W - R * 0.9); stick.by = clamp(p.y, R, H - R * 0.7); moveStick(p.x, p.y);

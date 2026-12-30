@@ -67,7 +67,7 @@ Atributos (0..99): pace shoot pass dribble defend physical. Carreira gera attrs 
 - build(scene, renderer, {home, away, quality, time:'dia|tarde|noite', capacity}) -> {update(dt, m), onEvent(e), dispose()} : gramado, linhas, gols/redes, arquibancada, torcida, luzes, placas, céu.
   Luzes da cena são deste módulo (direcional principal com castShadow em quality alta).
 ## CameraRig (global)
-- create(camera) -> {mode, setMode(id), update(dt, m), basis() -> {fwd:{x,z}, right:{x,z}}} ; MODES=[{id,label}]
+- create(camera) -> {mode, setMode(id), update(dt, m), basis() -> {fwd:{x,z}, right:{x,z}}} ; setFree(bool), free, orbit(dx, dy, zoom), orbitEnd() ; MODES=[{id,label}], o primeiro é o padrão ('bola')
 ## HUD (global): mount(rootEl, {m,home,away,competition,settings}) -> {update(m,dt), event(e), input(), destroy()}
 ## Match (global)
 - start({home, away, userTeam, userSubIn, venue:{stadium,capacity,time}, competition, settings}) -> Promise<{result, aborted}>

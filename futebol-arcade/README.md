@@ -10,7 +10,8 @@ Sirva a pasta por HTTP (`python3 -m http.server`) e abra `index.html`. Com o cel
 
 | Arquivo | Papel |
 |---|---|
-| `index.html`, `css/style.css`, `js/app.js`, `fonts/` | Menus e fluxo de telas. Fonte Anybody (OFL). |
+| `index.html`, `css/style.css`, `js/app.js`, `fonts/` | Menus e fluxo de telas. Fontes Anybody, Sedgwick Ave Display (abertura) e Mrs Saint Delafield (assinatura), todas OFL. |
+| `js/social.js`, `css/social.css` | Notícias em forma de rede social, com contas fictícias. |
 | `js/career.js` | Carreira: técnico, medidores, treino, evolução, mercado, competições. Sem DOM. |
 | `js/engine.js` | Motor da partida: física da bola, regras, goleiros, IA. Sem DOM. |
 | `js/match.js`, `js/camera.js`, `js/hud.js`, `css/match.css` | Partida ao vivo: laço, câmeras, placar, controles, replay, som. |
@@ -23,7 +24,14 @@ Sirva a pasta por HTTP (`python3 -m http.server`) e abra `index.html`. Com o cel
 ## Controles
 
 - **Toque:** analógico à esquerda. À direita, com a bola: passe, enfiada, lançar, chute (segure para dar força) e corrida. Sem a bola: pedir, de primeira, pressão, carrinho e corrida.
-- **Teclado:** WASD ou setas, Shift corrida, J passe, K chute, L lançamento, I enfiada, U carrinho, espaço pede ou pressiona, Esc pausa.
+- **Teclado:** WASD ou setas, Shift corrida, J passe, K chute, L lançamento, I enfiada, U carrinho, espaço pede ou pressiona, C solta a câmera, Q e E giram, Esc pausa.
+- **Câmera:** por padrão fica presa na bola. O botão no canto direito solta: arraste a tela para girar e use dois dedos para aproximar. Tocar de novo prende.
+- **Passe:** procura o companheiro no ângulo mais perto da mira (aro branco no gramado). Distância e marcação só desempatam.
+
+## Condução e dificuldade
+
+- A bola acompanha a fase da passada (`gph` em `engine.js`), a mesma usada pela animação em `players3d.js`: o pé toca a bola uma vez por ciclo. A folga entre toques cresce na corrida e diminui com o drible.
+- `LEVELS` em `engine.js` define os cinco níveis: reação, erro, marcação, goleiro e velocidade do rival, proteção no desarme e reforço do seu time.
 
 ## Dados
 
@@ -34,7 +42,7 @@ Sirva a pasta por HTTP (`python3 -m http.server`) e abra `index.html`. Com o cel
 
 ## Limitações conhecidas
 
-- Não foi testado em celular real; desempenho e sensação do controle ainda precisam desse teste.
+- Os testes automáticos usam navegador simulado; a sensação do controle depende de teste no aparelho.
 - A câmera foi feita a partir de descrições da câmera do PES 2021, não de imagens.
 - Só o Brasil é jogável. Goleiro não é oferecido como posição.
 - Peles, cabelos e roupas 3D vêm de um espelho antigo do MakeHuman; ver `docs/CREDITOS-modelos.md`.
