@@ -66,9 +66,9 @@
   });
   function world(o) {
     const H = T(), cvs = document.createElement('canvas'); cvs.className = 'iv-cv'; o.el.prepend(cvs);
-    const ren = new H.WebGLRenderer({ canvas: cvs, antialias: true }); ren.outputEncoding = H.sRGBEncoding; ren.toneMapping = H.ACESFilmicToneMapping; ren.toneMappingExposure = 1.02;
+    const ren = new H.WebGLRenderer({ canvas: cvs, antialias: true }); window.Grade.apply(ren, 'estudio');
     const sc = new H.Scene(), cam = new H.PerspectiveCamera(26, 1.6, .1, 40), junk = [], keep = x => (junk.push(x), x);
-    sc.background = new H.Color('#0c1210');
+    sc.background = new H.Color('#0c1210'); if (window.Imagem) keep(window.Imagem.estudio(ren, sc, .6));
     const box = (w, h, d, c, x, y, z, par, em) => { const m = new H.Mesh(keep(new H.BoxGeometry(w, h, d)), keep(new H.MeshStandardMaterial({ color: new H.Color(c).convertSRGBToLinear(), roughness: .7, emissive: em || '#000' }))); m.position.set(x, y, z); (par || sc).add(m); return m; };
     sc.add(new H.HemisphereLight(0xeaf2ff, 0x40483f, .55));
     [[0xfff0da, 1.05, 2.6, 3.4, 3.4], [0xdce9ff, .4, -3.2, 2.4, 2.6], [0xffffff, .7, -1.6, 3.4, -2.4]].forEach(l => { const d = new H.DirectionalLight(l[0], l[1]); d.position.set(l[2], l[3], l[4]); sc.add(d); });
