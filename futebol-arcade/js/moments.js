@@ -32,7 +32,8 @@ function core(m) {
     }
     if (!o && b.target === u && k && k.team !== 1 - u.team && uu > 14 && !(b.off && b.off.list.indexOf(u) >= 0)) {
       const dist = hyp(b.x - u.x, b.z - u.z);
-      if (dist > 4) return { q: (.5 + clamp((uu - 14) / 26, 0, 1) * .6) * (.55 + .45 * A), kind: 'passe', side: 'ataque', text: uu > 32 ? `A bola viaja para ${name} na área!` : `Lançaram ${name} no ataque`, tip: 'Domine e decida a jogada' };
+      const bola = dist > 6 ? Engine.passeEm(m) : null;       // só abre o lance se dá para fazer dela uma bola boa, na corrida
+      if (bola && bola.safe > .78) return { q: (.5 + clamp((uu - 14) / 26, 0, 1) * .6) * (.55 + .45 * A), kind: 'passe', side: 'ataque', text: uu > 32 ? `A bola viaja para ${name} na área!` : `Lançaram ${name} no ataque`, tip: 'Domine e decida a jogada' };
     }
     if (o && o.team === u.team && o !== u && bu > 28 && uu > 30 && Math.abs(u.z) < 16 && A > .8 && hyp(o.x - u.x, o.z - u.z) < 26)
       return { q: .55 + (Math.abs(b.z) > 14 ? .12 : 0), kind: 'apoio', side: 'ataque', text: `${nick(o)} leva perigo e ${name} pede na área`, tip: 'Peça a bola e ache espaço' };
@@ -82,7 +83,7 @@ function core(m) {
     return { q: 2, kind: 'posse', side: 'ataque', text: bu > 25 ? `${nm} recebe perto da área` : `${nm} parte com a bola no ataque`, tip: 'Avance, passe ou arrisque' };
   }
   function begin(s) {
-    const u = me(); s.t = 0; s.g = m.score.slice(); s.lost = 0; s.won = 0; s.team = u.team; s.t0 = m.t; s.tk = u.st.tackles; s.sh = u.st.shots; s.as = u.st.assists; s.gl = u.st.goals; s.min = Math.floor(m.minute); s.touched = false; s.log = m.log.length;
+    const u = me(); s.t = 0; s.g = m.score.slice(); s.lost = 0; s.won = 0; s.team = u.team; s.t0 = m.t; s.tk = u.st.tackles; s.sh = u.st.shots; s.as = u.st.assists; s.gl = u.st.goals; s.min = Math.floor(m.minute); s.touched = false; s.log = m.log.length; if (s.kind === 'passe') Engine.afina(m);      // ainda fora da tela: a bola passa a ir para o ponto futuro
     S.cur = s; S.live = true; S.n++; return s;
   }
   function done(dt) {                                        // true quando a jogada terminou

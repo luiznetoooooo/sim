@@ -228,7 +228,7 @@ async function start(opts) {
       tmp.applyMatrix4(camera.projectionMatrix);
       return { x: (tmp.x + 1) / 2 * size.w, y: (1 - tmp.y) / 2 * size.h, behind };
     },
-    aim: k => Engine.shotPreview(m, k),
+    aim: k => Engine.shotPreview(m, k), aimPass: (kind, k) => Engine.passPreview(m, kind, k),
     formSlot: (t, i) => { const f = Engine.FORMS && Engine.FORMS[t.formation]; return f && f[i] ? f[i][0] : null; },
     cameras: CameraRig.MODES, getCamera: () => rig.mode, getFree: () => rig.free, setFree: v => rig.setFree(v), orbit: (dx, dy, zoom) => rig.orbit(dx, dy, zoom), orbitEnd: () => rig.orbitEnd(), setCamera: id => { rig.setMode(id); st.camera = id; if (opts.settings) opts.settings.camera = id; },
     getSound: () => audio.on, setSound: v => { audio.set(v); st.sound = v; if (opts.settings) opts.settings.sound = v; },
@@ -413,15 +413,16 @@ async function start(opts) {
 
     /* ---------- Entrada ---------- */
     let target = null;
-    const pending = { pass: false, through: false, lob: false, slide: false, call: false, shootPower: null };
+    const pending = { pass: false, through: false, lob: false, slide: false, call: false, shootPower: null, passPower: null, passHold: 0 };
     function readInput() {
       const i = hud.input(); rig.stick(i.mag, i.ang);
       for (const k of ['pass', 'through', 'lob', 'slide', 'call']) if (i[k]) pending[k] = true;
       if (i.shootPower !== null) pending.shootPower = i.shootPower;
+      if (i.pass || i.through || i.lob) { pending.passPower = i.passPower; pending.passHold = i.passHold; }
       const b = rig.basis();
-      return { mx: b.right.x * i.sx + b.fwd.x * i.sy, mz: b.right.z * i.sx + b.fwd.z * i.sy, sprint: i.sprint, shootHeld: i.shootHeld, tackle: i.tackle };
+      return { mx: b.right.x * i.sx + b.fwd.x * i.sy, mz: b.right.z * i.sx + b.fwd.z * i.sy, sprint: i.sprint, shootHeld: i.shootHeld, tackle: i.tackle, passKind: i.passKind, passLoad: i.passLoad };
     }
-    const flush = () => { pending.pass = pending.through = pending.lob = pending.slide = pending.call = false; pending.shootPower = null; };
+    const flush = () => { pending.pass = pending.through = pending.lob = pending.slide = pending.call = false; pending.shootPower = pending.passPower = null; pending.passHold = 0; };
     function pickTarget(i) {
       const u = vm.userPlayer; if (!u || !u.hasBall) return null;
       if ('passHint' in m) return m.passHint ? ensureView(m.passHint) : null;            // o motor já diz quem recebe

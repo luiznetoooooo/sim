@@ -1,0 +1,11 @@
+global.window=global;let sd=7;Math.random=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+const R=process.env.JSR||'/home/user/sim/futebol-arcade/js/';for(const s of 'abcd')require(R+'data/serie-'+s+'.js');for(const f of ['rating','career','engine']){const x=require(R+f+'.js');if(x.newCareer)global.Career=x;if(x.createMatch)global.Engine=x}
+const K=Career,E=Engine,hy=Math.hypot;
+for(const kind of ['pass','through','lob'])for(const pw of (process.env.PW?JSON.parse(process.env.PW):[null,0,.3,.6,1])){const r={n:0,ok:0,v:0,D:0,al:0,lat:0,no:0,pv:0,pn:0};
+for(let k=0;k<(+process.env.N||30);k++){sd=k*77+5;const C=K.newCareer({name:'T',pos:'CM',foot:'R',height:180,app:{},country:'BRA',division:'B',clubId:K.startOffers({division:'B',pos:'CM'})[0].clubId,settings:{}});
+const s=K.matchSpec(C,K.nextFixture(C)),T=s.userTeam===0?s.home:s.away;const bi=T.bench.findIndex(q=>q.isUser);if(bi>=0)[T.bench[bi],T.lineup[6]]=[T.lineup[6],T.bench[bi]];
+const m=E.createMatch(s.home,s.away,{halfDur:240,userTeam:s.userTeam,difficulty:2,live:false,subs:false,seed:k*3+1});const u=m.userPlayer,d=m.tm[u.team].dir,b=m.ball;for(let i=0;i<600+k*20;i++)E.step(m,1/60);
+E.stage(m,u,u.team,0,[[u,-5*d,0,d,0]]);E.setLive(m,true);for(let i=0;i<50;i++){E.setInput(m,{mx:d*.5*Math.cos(k%5-2),mz:.5*Math.sin(k%5-2),passKind:kind,passLoad:pw});E.step(m,1/60)}if(b.owner!==u)continue;
+const pv=pw!=null?E.passPreview(m,kind,pw):null;E.setInput(m,{mx:d*.5*Math.cos(k%5-2),mz:.5*Math.sin(k%5-2),[kind]:true,passPower:pw,passHold:pw==null?.07:.5});let t=0;while(!b.kick&&t<.5){E.step(m,1/60);t+=1/60;E.setInput(m,{mx:d*.5*Math.cos(k%5-2),mz:.5*Math.sin(k%5-2)})}if(!b.kick)continue;
+r.n++;r.lat+=t;const x0=b.x,z0=b.z;r.v+=hy(b.vx,b.vz);const q=b.target;if(!q)r.no++;else r.al+=hy(q.x-x0,q.z-z0);const ps=u.st.passOk;for(let i=0;i<240&&!b.owner&&m.phase==='play';i++)E.step(m,1/60);r.D+=hy(b.x-x0,b.z-z0);if(pv){r.pn++;r.pv+=hy(pv.x-b.x,pv.z-b.z)}if(u.st.passOk>ps)r.ok++}
+console.log(kind.padEnd(8),String(pw).padEnd(4),'n',r.n,'saída',(r.v/r.n).toFixed(1),'alvo a',(r.al/(r.n-r.no)).toFixed(0),'m sem alvo',r.no,'bola andou',(r.D/r.n).toFixed(0),'certo',(r.ok/r.n*100).toFixed(0)+'%','atraso',(r.lat/r.n).toFixed(2),r.pn?'erro prévia '+(r.pv/r.pn).toFixed(1):'')}

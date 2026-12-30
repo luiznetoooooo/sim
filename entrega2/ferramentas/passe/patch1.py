@@ -169,7 +169,10 @@ function passeEm(m) {
   }
   const d = m.tm[u.team].dir, gx = d * FX - u.x, gz = -u.z * .7, l = hyp(gx, gz) || 1, v = u.vtop * .78;
   let best = null;
-  for (const a of [.8, 1, 1.25]) { const s = passSpot(m, u.team, u, a, [lerp(u.vx, gx / l * v, .75), lerp(u.vz, gz / l * v, .75)], .4); if (!best || s.s > best.s) best = s; }
+  const wx = lerp(u.vx, gx / l * v, .75), wz = lerp(u.vz, gz / l * v, .75);
+  for (const r of [0, .45, -.45]) for (const a of [.8, 1, 1.25, 1.45]) { // rumos perto do gol e quatro forças: fica o mais seguro
+    const c = Math.cos(r), n = Math.sin(r), s = passSpot(m, u.team, u, a, [wx * c - wz * n, wz * c + wx * n], .3); s.s -= Math.abs(r) * .1; if (!best || s.s > best.s) best = s;
+  }
   return best;
 }
 // Ajusta essa bola antes de o lance aparecer: mesma posição, novo rumo e ritmo, com o usuário já em movimento

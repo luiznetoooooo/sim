@@ -47,7 +47,11 @@ Atributos (0..99): pace shoot pass dribble defend physical. Carreira gera attrs 
 - playerRef = {id,name,num,pos,attrs,ovr,height,foot,app,isUser}
 - createMatch(home, away, {halfDur /*s reais por tempo*/, userTeam, difficulty:0..4, live:bool, subs:true, userSubIn: minuto|null}) -> m
 - step(m, dt); setInput(m, input) (só live)
-  input = {mx,mz /*mundo, |v|<=1*/, sprint, pass, through, lob, shootHeld, shootPower /*null ou 0..1 ao soltar*/, tackle, slide, call /*pedir a bola*/}
+  input = {mx,mz /*mundo, |v|<=1*/, sprint, pass, through, lob, shootHeld, shootPower /*null ou 0..1 ao soltar*/, tackle, slide, call /*pedir a bola*/,
+    passPower /*junto de pass/through/lob: null = automático (toque rápido), 0..1 = força ao soltar*/, passHold /*s com o dedo no botão, adianta a preparação até 0,08*/,
+    passKind, passLoad /*passe sendo carregado agora: qual e 0..1; só para m.passHint*/}
+  passPreview(m, kind, força) -> {bx,bz,x,z,y,target,chao:true} | null   ponto de chegada do passe carregado
+  passeEm(m) -> {x,z,v,safe..} | null e afina(m): bola já a caminho do usuário refeita para o ponto futuro (só entre cortes; js/moments.js)
 - m: {t, minute /*0..90+*/, half, phase:'kickoff|play|deadball|goal|halftime|fulltime', restart:{kind,team,x,z}|null, score, stats[2], teams[2],
   players[], ball:{x,y,z,vx,vy,vz,owner}, userPlayer, userRating, log[], finished}
 - jogador em campo p: {ref,team,slot,pos,line,x,z,vx,vz,fx,fz /*direção do corpo*/, onPitch, isUser, energy,
