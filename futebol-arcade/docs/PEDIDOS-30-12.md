@@ -46,3 +46,11 @@ Base: versão atual do artifact. O menu foi aprovado ("muito bom"), então refin
 
 - Camisa (item 13): ombros e mangas largos demais, barra sobrando para fora do calção, e o nome nas costas encosta na borda e corta a primeira letra.
 - Painéis da esquerda e da direita com muito espaço vazio embaixo: aproveitar no item 3 (mais opções no menu).
+
+## Combinado em 29/12, 23:55
+
+- Às 00:51 começam os 21 itens, no jogo atual (Three.js). O usuário só tem iPad, sem computador.
+- Animações são prioridade: procurar capturas de movimento gratuitas, conferir a licença e adaptar ao esqueleto dos jogadores.
+- **Depois dos 21 itens entregues:** teste pequeno na Godot 4, em artifact separado, só com campo, um jogador, bola e chute, para o usuário comparar no iPad. Não migrar o jogo sem ele decidir.
+  - Verificado: o editor 4.4.1 e os templates de exportação estão acessíveis no GitHub.
+  - A testar: arquivo wasm perto ou acima do limite de 32 MiB por arquivo, execução dentro da moldura do Claude, peso no iPad. Exportar sem threads.
