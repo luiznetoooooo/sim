@@ -1,0 +1,1 @@
+window.CEL=[];window.COLS=6;for(const v of [0,4])for(const [c,p,y] of [['fe_ceu',.5,20],['idle',.2,30],['peito',.4,40],['sprint',0,160],['header',.5,60],['fe_dedo',.4,-20]])CEL.push([c,p,y,'t',{kit:'branco',v}]);

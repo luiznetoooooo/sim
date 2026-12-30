@@ -602,17 +602,18 @@ function forMatch(ctx) {
   /* Gente de fora do jogo: técnico, 4º árbitro, quem entrega o prêmio. O modelo é criado uma vez e fica escondido. */
   const ROUPA = c => ({ shirt: c, shirt2: c, pattern: 'solid', shorts: '#15181f', socks: '#15181f', calca: '#15181f', num: '#ffffff' });
   const GENTE = {
-    tecnico: () => { const T = m.teams[userTeam], id = 'tec-' + ((T.coach && T.coach.name) || T.coach || T.name); let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return { ref: { id, name: '', num: '', height: 174 + h % 12, app: { skin: h % 5, hair: [2, 4, 1, 5][h >> 3 & 3], hairColor: h >> 5 & 1, beard: h >> 7 & 3, boots: 1, sleeves: 'longa' } }, kit: ROUPA('#1c2436') }; },
+    tecnico: () => { const T = m.teams[userTeam], id = 'tec-' + ((T.coach && T.coach.name) || T.coach || T.name); let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return { ref: { id, name: '', num: '', height: 174 + h % 12, app: { skin: h % 5, hair: [2, 4, 1, 5][h >> 3 & 3], hairColor: h >> 5 & 1, beard: h >> 7 & 3, boots: 1, sleeves: 'longa' } }, kit: ROUPA('#34435f') }; },
     rival: () => ({ ref: { id: 'tec-rival', name: '', num: '', height: 179, app: { skin: 2, hair: 2, hairColor: 1, beard: 2, boots: 1, sleeves: 'longa' } }, kit: ROUPA('#3b3f45') }),
     quarto: () => ({ ref: { id: 'ref-quarto', name: '', num: '', height: 180, app: { skin: 3, hair: 1, hairColor: 0, beard: 0, boots: 1, sleeves: 'longa' } }, kit: { ...ROUPA('#17191d'), shirt2: '#d7f23c' } }),
-    premio: () => ({ ref: { id: 'premio', name: '', num: '', height: 175, app: { skin: 1, hair: 4, hairColor: 1, beard: 0, boots: 1, sleeves: 'longa' } }, kit: ROUPA('#26324d') })
+    premio: () => ({ ref: { id: 'premio', name: '', num: '', height: 175, app: { skin: 1, hair: 4, hairColor: 1, beard: 0, boots: 1, sleeves: 'longa' } }, kit: ROUPA('#39496b') })
   };
   const cria = id => { const g = GENTE[id](), model = Players3D.create({ ...g, quality: ctx.quality || 'media', noName: true }); model.root.visible = false; scene.add(model.root); return (elenco[id] = { model, view: { ref: g.ref, x: 0, z: 40, fx: 0, fz: -1, vx: 0, vz: 0, act: null, onPitch: true, hasBall: false, calm: true } }); };
-  function pessoa(id, nome = id) { const e = elenco[id] || cria(id), a = dir.actor(nome, e); a.livre = true; a.perto = true; return a; }
+  function pessoa(id, nome = id) { if (id === 'tecnico') esconde(TEC); if (id === 'quarto') esconde('quarto'); const e = elenco[id] || cria(id), a = dir.actor(nome, e); a.livre = true; a.perto = true; return a; }
   if (modo === 'todas' && !ctx.momentos && Players3D.create) { cria('tecnico'); cria('quarto'); const u = vm.userPlayer; if (u && u.onPitch === false && !m.userOut) { u.onPitch = true; const k = ensureModel(u); u.onPitch = false; if (k) k.root.visible = false; } }      // prontos antes de a bola rolar: a cena não engasga
   /* Jogador da partida, mesmo no banco ou recém-substituído. */
   function atleta(id, p) { const v = p.src ? p : ensureView(p); v.onPitch = true; const a = borrow(id, v); a.livre = true; a.perto = true; a.view.act = null; v.gph = null; return a; }
-  const LADO = userTeam ? 1 : -1, P0 = () => { const p = ctx.pontos && ctx.pontos() || {}; return { quarto: p.quarto || [0, 35.25], tecnico: (p.tecnico && p.tecnico[userTeam]) || [LADO * 9, 35.2], painel: p.painel || [0, 36.75] }; };
+  const LADO = userTeam ? 1 : -1, P0 = () => { const p = ctx.pontos && ctx.pontos() || {}, xz = (o, d) => (o && o.x != null ? [o.x, o.z] : d), e = p.entrevista && p.entrevista.painel; return { quarto: xz(p.quarto, [0, 35.25]), tecnico: xz(userTeam ? p.tecnicoVisitante : p.tecnico, [LADO * 9, 35.4]), painel: e ? [e.x, e.z] : [0, 36.75], proprio: !e }; };      // stadium.pontos, quando há
+  const TEC = userTeam ? 'tecnicoVisitante' : 'tecnico', esconde = (q, sim) => { if (ctx.esconde) ctx.esconde(q, sim); };
   const para = (a, x, z) => { a.raio = 0.1; return a.corre([a.x, a.z], { vel: 0.05 }).encara([x, z]); };
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), palma = (a, l) => a.model.bone(l ? 'handL' : 'handR');
   const gesto = (a, nome, dur = 20, p = {}) => { a.act(nome, dur); Object.assign(a.view.act, { ph0: Math.random(), rt: 0.9 + Math.random() * 0.2 }, p); return a; };
@@ -628,7 +629,7 @@ function forMatch(ctx) {
   const naMao = a => { const h = a.hands(); ball.set(h.x, h.y, h.z); };
   /* Tarja de transmissão durante a cena. */
   function tarja(html, cls = '') { const e = document.createElement('div'); e.className = 'sc-tarja ' + cls; e.innerHTML = html; const o = dir.ui.querySelector('.sc-tarja'); if (o) o.remove(); dir.ui.appendChild(e); }
-  const limpa = () => { const e = dir.ui.querySelector('.sc-tarja'); if (e) e.remove(); obj.some(); for (const k in elenco) elenco[k].model.root.visible = false; };
+  const limpa = () => { const e = dir.ui.querySelector('.sc-tarja'); if (e) e.remove(); obj.some(); esconde(TEC, false); esconde('quarto', false); for (const k in elenco) elenco[k].model.root.visible = false; };
   /* Toca uma cena de um só bloco e devolve a partida. */
   function cena(tipo, batidas, foca, depois) { conta(tipo); foco = foca || null; return dir.play(batidas).then(() => { if (dead) return; for (const v of borrowed) delete v.calm; limpa(); end(depois); }); }
   const tempoAte = (d, v, k = 1.6) => { const d0 = Math.max(0, (v - 0.5) / k), q = Math.min(d, d0); return Math.max(0, d - d0) / v + Math.log((0.5 + k * q) / 0.5) / k; };
@@ -653,9 +654,9 @@ function forMatch(ctx) {
     const T1 = `<i class="in"></i><b>${nm(pe)}</b><em>${esc(pe.ref.num == null ? '' : pe.ref.num)}</em><br><i class="out"></i><b>${nm(ps)}</b><em>${esc(ps.ref.num == null ? '' : ps.ref.num)}</em>`;
     const cPlaca = { at: [qx - 1.25, 1.5, 30.7], look: [qx + 0.45, 1.62, qz], fov: 27, to: { at: [qx - 0.9, 1.55, 31.1] }, mao: 0.8 }, cMeio = { at: [mx + 3.1, 1.5, 32.9], look: [mx - 0.05, 1.22, 34.2], fov: 32, to: { at: [mx + 2.7, 1.45, 32.7] }, mao: 0.9 };
     const planos = curta ? [{ dur: 1.55, ...cPlaca }, { dur: 9, ...cMeio }]
-      : caso === 'sai' ? [{ dur: 1.5, ...cPlaca }, { p: s < 0 ? 'lateral' : 'medio', dur: 2.0, alvo: 'sai' }, { dur: 1.75, ...cMeio }, { dur: 9, at: [mx - 2.5, 1.5, 33.6], look: [mx + 0.55, 1.35, 35.7], fov: 30, to: { at: [mx - 2.2, 1.5, 33.9] }, mao: 0.9 }]
+      : caso === 'sai' ? [{ dur: 1.5, ...cPlaca }, { p: s < 0 ? 'lateral' : 'medio', dur: 2.0, alvo: 'sai' }, { dur: 1.75, ...cMeio }, { dur: 9, at: [mx + 3.7, 1.5, 33.7], look: [mx + 1.15, 1.32, 35.65], fov: 28, to: { at: [mx + 3.3, 1.5, 33.8] }, mao: 0.9 }]
       : [{ dur: 1.9, at: [mx + 0.35, 1.52, 32.6], look: [mx + 0.1, 1.48, 35.6], fov: 27, to: { at: [mx - 0.1, 1.5, 32.9] }, mao: 0.8 }, { dur: 1.7, ...cPlaca }, { dur: 2.0, ...cMeio }, { p: 'frente', dur: 9, alvo: 'entra' }];
-    const dur = curta ? 4.4 : caso === 'sai' ? 7.4 : 8.2, z0 = caso === 'entra' ? 1.75 : 0.2; let passo = 0, tq = 0, dtq = 0;
+    const dur = curta ? 4.4 : caso === 'sai' ? 7.9 : 8.2, z0 = caso === 'entra' ? 1.75 : 0.2; let passo = 0, tq = 0, dtq = 0;
     const roteiro = (_, t) => {
       dtq = t - tq; tq = t;
       if (passo === 0 && t > z0) { passo = 1; gesto(Q, 'placa', 30, { ph0: 0, rt: 1 }); if (caso !== 'sai') tarja(T1, 'sub'); }
@@ -663,7 +664,7 @@ function forMatch(ctx) {
       if (passo === 2 && t > tM) { passo = 3; S.view.act = E.view.act = null; S.look('entra'); para(S, mx, 90); para(E, mx - off, -90); E.look('sai'); }
       if (passo === 3 && t > tM + 0.14) { passo = 4; S.act(abr ? 'abraco' : 'bate_mao', abr ? 1.7 : 0.85); E.act(abr ? 'abraco' : 'bate_mao', abr ? 1.7 : 0.85); }
       if (passo === 4 && t > tM + (abr ? 1.6 : 0.8)) {
-        passo = 5; E.view.calm = S.view.calm = false; E.livre = false; E.encara(null).corre([[E.x, E.z], [mx - 1.1, 31], [mx - 3.5, 24], [mx - 8, 14]], { vel: 6, ac: 4.6 }).look(null); if (caso === 'entra') gesto(E, 'clap', 1.5);
+        passo = 5; Q.view.act = null; placa.visible = false; E.view.calm = S.view.calm = false; E.livre = false; E.encara(null).corre([[E.x, E.z], [mx - 1.1, 31], [mx - 3.5, 24], [mx - 8, 14]], { vel: 6, ac: 4.6 }).look(null); if (caso === 'entra') gesto(E, 'clap', 1.5);
         S.look(null); S.walk(mx + (T ? 0.98 : 1.9), 35.25, 1.35, 2.2); S.view.calm = true; if (T && caso === 'sai') { para(T, S.x, 34.6); T.view.act = null; T.look('sai'); }
       }
       if (passo === 5 && T && caso === 'sai' && t > tM + (abr ? 2.55 : 1.8)) { passo = 6; para(S, T.x + 0.1, T.z); para(T, S.x, S.z); S.act('shake', 1.3); T.act('shake', 1.3); }
@@ -748,7 +749,7 @@ function forMatch(ctx) {
   }
   /* Prêmio de melhor em campo: painel na beira do gramado, entrega, troféu ao alto. */
   function premio(p, txt, M) {
-    const [px, pz] = P0().painel, obT = obj.trofeu(), pa = obj.painel(), z = pz - 1.15; pa.visible = true; pa.position.set(px, 0, pz); pa.rotation.y = Math.PI;
+    const [px, pz] = P0().painel, obT = obj.trofeu(), pa = obj.painel(), z = pz - 0.95; pa.visible = P0().proprio; pa.position.set(px, 0, pz); pa.rotation.y = Math.PI;
     for (const k in dir.actors) if (dir.actors[k].z > 28 && k !== 'eu') dir.actors[k].place(dir.actors[k].x, 20, 0, -1);
     const U = dir.actors.eu && dir.actors.eu.view === vm.userPlayer ? dir.actors.eu : atleta('craque', vm.userPlayer), W = pessoa('premio'), id = U.id; U.livre = true; U.raio = W.raio = 0.1; let passo = 0; foco = U;
     const x0 = px - 0.52, x1 = px + 0.54; U.place(x0, z, 1, 0); W.place(x1, z, -1, 0); para(U, px + 90, z); para(W, px - 90, z); U.look('premio'); W.look(id); gestoFace(U, 'feliz'); gestoFace(W, 'feliz'); W.act('entrega', 1.5); U.act('recebe', 1.5);

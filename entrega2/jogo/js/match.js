@@ -270,7 +270,7 @@ async function start(opts) {
     // Texturas do estádio: se demorarem ou falharem, a partida começa assim mesmo
     const ready = p => Promise.race([Promise.resolve().then(p).catch(e => { console.warn(e); return false; }), new Promise(r => setTimeout(r, 6000, false))]);
     await Promise.all([Players3D.load ? Promise.race([Players3D.load(), new Promise((_, no) => setTimeout(no, 30000, new Error('Os jogadores 3D não carregaram')))]) : null, Stadium3D.preload ? ready(() => Stadium3D.preload()) : null]);
-    stadium = Stadium3D.build(scene, renderer, { home, away, quality: st.quality, time: venue.time || 'noite', capacity: venue.capacity || 30000 });
+    stadium = Stadium3D.build(scene, renderer, { home, away, quality: st.quality, time: venue.time || 'noite', capacity: venue.capacity || 30000, competition: opts.competition, label: opts.label });
     dbg.stadium = stadium;
     im = dbg.im = Imagem.create(renderer, { look: venue.time || 'noite', quality: st.quality }); sombras = Imagem.sombras(scene);
     if (stadium.limit) Object.assign(rig.limit, stadium.limit);
@@ -466,7 +466,7 @@ async function start(opts) {
       vb.x = lerp(prev.bx, b.x, far); vb.y = lerp(prev.by, b.y, far); vb.z = lerp(prev.bz, b.z, far);
     }
     // Cutscenes (js/scenes.js): param o motor, tomam a câmera e devolvem o lance
-    const cenas0 = window.Scenes && opts.scenes !== false && st.scenes !== false, ctxCenas = cenas0 && { m, quer: () => !['gols', 'nenhuma'].includes(st.scenes), modo: { gols: 'gols', nenhuma: 'nenhuma' }[st.scenes] || 'todas', momentos: !!mom || !!opts.drill, quality: st.quality, pontos: () => stadium.pontos, titulo: s => tituloDe(opts, userTeam, s), vm, scene, camera, host: root, hud, rig, director, ensureView, ensureModel, rel: opts.rel, toPlay,
+    const cenas0 = window.Scenes && opts.scenes !== false && st.scenes !== false, ctxCenas = cenas0 && { m, quer: () => !['gols', 'nenhuma'].includes(st.scenes), modo: { gols: 'gols', nenhuma: 'nenhuma' }[st.scenes] || 'todas', momentos: !!mom || !!opts.drill, quality: st.quality, pontos: () => stadium.pontos, esconde: (q, sim) => stadium.esconde && stadium.esconde(q, sim), titulo: s => tituloDe(opts, userTeam, s), vm, scene, camera, host: root, hud, rig, director, ensureView, ensureModel, rel: opts.rel, toPlay,
       cap: venue.capacity || 30000, userName: m.userPlayer ? m.userPlayer.ref.name : '', ball: { set(x, y, z) { vb.x = x; vb.y = y; vb.z = z; } },
       resync() { for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; } prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z; acc = 0; sync(1); }, juiz: referee ? { view: refP, model: referee } : null, som: k => { if (k === 'apito') audio.whistle([0.5]); } };
     let cenas = cenas0 ? Scenes.forMatch(ctxCenas) : null; if (cenas && window.Scenes2 && !opts.drill) cenas = Scenes2.junta(cenas, ctxCenas);      // confusão, cartão e camisa (js/scenes2.js)

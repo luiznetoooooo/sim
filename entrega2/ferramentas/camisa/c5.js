@@ -1,0 +1,1 @@
+window.CEL=[];window.COLS=6;const z=[['sprint',0,120],['sprint',0,60],['sprint',.1,20],['sprint',.5,-100],['coxa',.4,-30],['fe_soco',.4,20],['fe_joelho',.7,30],['sit',.2,40],['shoot',.6,-70],['pickup',.5,60],['side',.9,20],['gk_low',.6,40]];for(const k of ['listra','branco'])for(const [c,p,y] of z)CEL.push([c,p,y,'b',{kit:k}]);

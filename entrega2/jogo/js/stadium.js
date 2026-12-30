@@ -16,9 +16,9 @@ const TIMES = {
 };
 const QUAL = { // povo: detalhe das pessoas 3D; tufos: grama em volume perto da câmera; fx: feixes e papel picado
   baixa: { crowd: 12000, seg: 2, flags: 14, tex: .5, shadow: 0, aniso: 2, net: 10, povo: 0, tufos: 0, fx: 0 },
-  media: { crowd: 20000, seg: 2, flags: 34, tex: .5, shadow: 0, aniso: 4, net: 14, povo: 1, tufos: 70, fx: 1 },
-  alta:  { crowd: 36000, seg: 4, flags: 60, tex: 1, shadow: 2048, aniso: 8, net: 20, povo: 1, tufos: 120, fx: 2 },
-  ultra: { crowd: 48000, seg: 5, flags: 80, tex: 1, shadow: 2048, aniso: 16, net: 24, povo: 2, tufos: 170, fx: 2 },
+  media: { crowd: 20000, seg: 2, flags: 34, tex: .5, shadow: 0, aniso: 4, net: 14, povo: 1, tufos: 60, fx: 1 },
+  alta:  { crowd: 36000, seg: 4, flags: 60, tex: 1, shadow: 2048, aniso: 8, net: 20, povo: 1, tufos: 100, fx: 2 },
+  ultra: { crowd: 48000, seg: 5, flags: 80, tex: 1, shadow: 2048, aniso: 16, net: 24, povo: 2, tufos: 150, fx: 2 },
 };
 // Anunciantes FICTÍCIOS
 const ADS = [
@@ -53,7 +53,7 @@ function assetTex(name, scale, srgb, opts) {
     if (t.userData.dead) return;
     // não passar por canvas: ele destruiria a cor sob alfa 0
     t.image = img;
-    if (scale < 1 && window.createImageBitmap && img.width > 1024) {
+    if (scale < 1 && window.createImageBitmap && img.width >= 1024) {
       createImageBitmap(img, { resizeWidth: img.width * scale, resizeHeight: img.height * scale, premultiplyAlpha: 'none', imageOrientation: 'flipY', resizeQuality: 'high' })
         .then(b => { if (t.userData.dead) return; t.image = b; t.flipY = false; t.needsUpdate = true; }, () => { t.needsUpdate = true; });
     } else t.needsUpdate = true;
@@ -170,7 +170,7 @@ const PISO = `
 /* tufos instanciados: malha de grama que acompanha a câmera; some com a distância e com a câmera alta */
 function buildTufts(cx, U, cor) {
   const n = cx.q.tufos, L = n * .078, r = rngOf(15), P = [], K = [], g = cx.own(new T.InstancedBufferGeometry()), O = new Float32Array(n * n * 3);
-  for (let i = 0; i < 5; i++) { const a = r() * 6.28, d = .012 + r() * .028, x = Math.cos(a) * d, z = Math.sin(a) * d, b = r() * 6.28, w = .0042 + r() * .002, c = Math.cos(b) * w, s = Math.sin(b) * w, k = r();
+  for (let i = 0; i < 4; i++) { const a = r() * 6.28, d = .012 + r() * .028, x = Math.cos(a) * d, z = Math.sin(a) * d, b = r() * 6.28, w = .0042 + r() * .002, c = Math.cos(b) * w, s = Math.sin(b) * w, k = r();
     P.push(x - c, 0, z - s, x + c, 0, z + s, x + (r() - .5) * .03, 1, z + (r() - .5) * .03); K.push(k, k, k); }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) O.set([(i + r()) * .078, (j + r()) * .078, r()], (j * n + i) * 3);
   g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aK', new T.Float32BufferAttribute(K, 1)); g.setAttribute('normal', new T.Float32BufferAttribute(P.map((v, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('iO', new T.InstancedBufferAttribute(O, 3)); g.instanceCount = 0;
@@ -181,16 +181,16 @@ function buildTufts(cx, U, cor) {
       .replace('#include <begin_vertex>', `const float L=${L.toFixed(3)};vec2 o=iO.xy+floor((uF-iO.xy)/L+.5)*L,q0=abs(o);
         vec3 vd=vec3(o.x,0.,o.y)-cameraPosition;float dc=length(vd);vd/=dc;vec4 n1=texture2D(tNoise,o/83.),n2=texture2D(tNoise,o.yx/19.+.37),n3=texture2D(tNoise,o/5.3);float we;
         vCor=piso(o,vd.xz,vec2(.02),n1,n2,n3,we);float li=lines(o,vec2(.03));vCor=mix(vCor,vec3(.66,.69,.62),li*.8);
-        float e=(1.-smoothstep(L*.34,L*.49,max(abs(o.x-uF.x),abs(o.y-uF.y))))*(1.-smoothstep(${(L * .55).toFixed(2)},${(L * .92).toFixed(2)},dc))*(1.-we*1.3)*step(q0.x,59.4)*step(q0.y,40.2);
+        float e=(1.-smoothstep(L*.34,L*.49,max(abs(o.x-uF.x),abs(o.y-uF.y))))*(1.-smoothstep(${(L * .55).toFixed(2)},${(L * .92).toFixed(2)},dc))*(1.-we*1.3)*step(q0.x,59.4)*step(q0.y,40.2)*(1.-smoothstep(1.9,3.1,cameraPosition.y));
         float hh=(.026+.022*fract(iO.z*7.+aK))*e,cs=cos(iO.z*6.28),sn=sin(iO.z*6.28);float mw=step(.5,abs(fract(o.x/10.5)-.5)*2.)*2.-1.;
         vec3 transformed=vec3(position.x*cs-position.z*sn,position.y*hh,position.x*sn+position.z*cs);transformed.xz*=step(.05,e)*(1.+.6*smoothstep(2.,7.,dc));transformed.z+=position.y*hh*mw*.45;transformed.x+=position.y*hh*sin(uT*1.7+o.x*1.3+o.y)*.18;
-        transformed.xz+=o;vCor*=mix(.62,1.42+.35*(aK-.5),position.y);vWp=transformed;`);
+        transformed.xz+=o;vCor*=mix(.86,1.62+.35*(aK-.5),position.y);vWp=transformed;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCor,vWp;uniform sampler2D tBake;').replace('#include <map_fragment>', 'diffuseColor.rgb*=vCor;')
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;')
       .replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, geometry, directLight );', 'getDirectionalLightInfo( directionalLight, geometry, directLight ); directLight.color*=texture2D(tBake,vWp.xz/vec2(132.,92.)+.5).r;')); };
-  const m = new T.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; m.renderOrder = .5; m.name = 'tufos'; cx.add(m);
+  const m = new T.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; m.renderOrder = 0; m.name = 'tufos'; cx.add(m);
   const f = new T.Vector3();
-  cx.tufos = cam => { const y = cam.position.y; f.set(0, 0, -1).applyQuaternion(cam.quaternion); const h = Math.hypot(f.x, f.z) || 1, alvo = f.y < -.05 ? Math.min(y / -f.y * h, L * .42) : L * .42; uF.value.set(cam.position.x + f.x / h * alvo, cam.position.z + f.z / h * alvo); g.instanceCount = y < L * .62 && cam.fov ? n * n : 0; };
+  cx.tufos = cam => { const y = cam.position.y; f.set(0, 0, -1).applyQuaternion(cam.quaternion); const h = Math.hypot(f.x, f.z) || 1, alvo = f.y < -.05 ? Math.min(y / -f.y * h, L * .42) : L * .42; uF.value.set(cam.position.x + f.x / h * alvo, cam.position.z + f.z / h * alvo); g.instanceCount = y < 3.1 && cam.fov ? n * n : 0; };
 }
 function buildPitch(cx) {
   const { q, tm, pl } = cx;
@@ -384,10 +384,10 @@ function buildStands(cx) {
         if (pl.lv < 3) for (const t of [.02]) { const a = m.at(t, dI + 1.5), yy = yI - .1 + 1.5 * -pl.roof.slope; conc.box(a[0], yy / 2 + 1, a[1], .22, yy - 2, .22, mul(lin('#c9ccce'), .8)); }
       }
       if (hasRoof && pl.lv > 2 && window.StadiumProps) for (const t of S > 1 ? [t1] : [0, .5]) { // treliças da cobertura
-        const dO = tp.d + 1.6, dI = pl.roof.inn, yO = tp.y + pl.roof.h - .1, yI = yO + (dO - dI) * pl.roof.slope, nv = 6, h0 = 1.0, h1 = 2.6, br = StadiumProps.barra, cT = mul(lin('#c4cacf'), cx.time === 'noite' ? .42 : .6);
+        const dO = tp.d + 1.6, dI = pl.roof.inn, yO = tp.y + pl.roof.h - .1, yI = yO + (dO - dI) * pl.roof.slope, nv = 6, h0 = .7, h1 = 1.7, br = StadiumProps.barra, cT = mul(lin('#c4cacf'), cx.time === 'noite' ? .42 : .40);
         const up = k => pt(t, dI + (dO - dI) * k, yI + (yO - yI) * k), lo = k => pt(t, dI + (dO - dI) * k, yI + (yO - yI) * k - h0 - (h1 - h0) * k);
-        br(conc, up(0), up(1), .16, 0, cT); br(conc, lo(0), lo(1), .2, 0, cT);
-        for (let j = 0; j < nv; j++) { br(conc, lo(j / nv), up((j + .5) / nv), .1, 0, cT); br(conc, up((j + .5) / nv), lo((j + 1) / nv), .1, 0, cT); } }
+        br(conc, up(0), up(1), .11, 0, cT); br(conc, lo(0), lo(1), .13, 0, cT);
+        for (let j = 0; j < nv; j++) { br(conc, lo(j / nv), up((j + .5) / nv), .07, 0, cT); br(conc, up((j + .5) / nv), lo((j + 1) / nv), .07, 0, cT); } }
       // vomitórios
       if (k === (S >> 1)) pl.tiers.forEach((t, ti) => { const rows = rowsOf(pl, ti, m.side); if (!isVom(ti, 8, rows, .5)) return;
         const a = m.at(S > 1 ? .5 : .5, t.d + 9 * t.dep), y = rowY(t, 7), ry = Math.atan2(-a[2], -a[3]), h = 2.3; const c = mul(cc, .62);
@@ -446,12 +446,12 @@ function buildCrowd(cx) {
         let p = pl.fill * (away ? .8 : ultra ? 1.04 : 1) * (ti === pl.tiers.length - 1 && ti ? .93 - .18 * (ro / rows) : 1) * (.86 + .28 * Math.sin(mi * 2.3 + ro * .21 + u * 2) * .5 + .07);
         const pr = r() * (ti === 0 ? .55 : ti === 1 ? .85 : 1) * (away || ultra ? .6 : 1) * (m.side === 'S' ? 1.15 : 1);
         const ban = (cx.bans[mi] && cx.bans[mi].ti === ti && ro >= cx.bans[mi].r0 - 1 && ro <= cx.bans[mi].r1) ? .1 + .9 * clamp((ro - cx.bans[mi].r0) / (cx.bans[mi].r1 - cx.bans[mi].r0), 0, 1) : 0;
-        if (r() < p) seats.push({ x: x + (r() - .5) * .16, y, z: z + (r() - .5) * .16, l: cx.sunLit(x, y + 1.2, z), occ, side: away ? 128 : ultra ? 64 : 0, pr, ban });
+        if (r() < p) seats.push({ x: x + (r() - .5) * .16, y, z: z + (r() - .5) * .16, l: cx.sunLit(x, y + 1.2, z), occ, side: away ? 128 : ultra ? 64 : 0, pr, ban, up: ti > 0 ? 1 : 0 });
       }
     }
   }));
   if (seats.length > q.crowd) { seats.sort((a, b) => a.pr - b.pr); seats.length = q.crowd; }
-  const quad = [[], [], [], []]; seats.forEach(s => quad[Math.abs(s.x) / 62 > Math.abs(s.z) / 43 ? (s.x > 0 ? 0 : 1) : (s.z > 0 ? 2 : 3)].push(s));
+  const quad = [[], [], [], [], [], [], [], []]; seats.forEach(s => quad[(s.up ? 4 : 0) + (Math.abs(s.x) / 62 > Math.abs(s.z) / 43 ? (s.x > 0 ? 0 : 1) : (s.z > 0 ? 2 : 3))].push(s));
   const tx = n => cx.own(assetTex(n, q.tex, !n.startsWith('mask'), { anisotropy: 2 }));
   // mosaico: a arquibancada de frente para a TV levanta cartões e forma o bandeirão do clube
   const tM = pl.tiers[pl.tiers.length > 2 ? 0 : pl.tiers.length - 1], mosY = [rowY(tM, 1), rowY(tM, tM.rows - 1)];
@@ -475,9 +475,9 @@ function buildCrowd(cx) {
         float tomb=0.,sai=away?0.:(uFora-h(s+13.))*9.;if(sai>0.){row=14.;jump=0.;tomb=step(1.,sai);}
         // cartões do mosaico
         vCard=vec4(0.);float mo=iPos.z<0.&&abs(iPos.x)<uMosY.z&&iPos.y>uMosY.x-.2&&iPos.y<uMosY.y+.2&&!away?step(h(s+21.)*.6+(iPos.x/uMosY.z*.5+.5)*.4,uMos):0.;
-        if(mo>.5){row=5.;jump=0.;vec2 mu=vec2(.5+.5*(iPos.x/uMosY.z*.5+.5),.625*(iPos.y-uMosY.x)/(uMosY.y-uMosY.x));vCard=vec4(textureLod(tMos,clamp(mu,vec2(.502,.003),vec2(.998,.622)),2.).rgb,1.);}
+        if(mo>.5){row=5.;jump=0.;vec2 mu=vec2(.5+.5*(iPos.x/uMosY.z*.5+.5),.18+.27*(iPos.y-uMosY.x)/(uMosY.y-uMosY.x));vCard=vec4(textureLod(tMos,clamp(mu,vec2(.502,.003),vec2(.998,.622)),2.).rgb,1.);}
         vec3 toC=cameraPosition-iPos.xyz;float dist=length(toC);vec2 f=normalize(toC.xz);vec3 rt=vec3(f.y,0.,-f.x);
-        float sc=(.93+.14*h(s+7.));if(uClip>0.&&dist<uClip+3.)sc=0.;if(iPos.w>.05&&iPos.w<=uBan*1.05||tomb>.5)sc=0.;
+        float sc=(.93+.14*h(s+7.));if(uClip>0.&&dist<uClip+3.)sc=0.;if(iPos.w>.05&&iPos.w<=uBan*1.05){if(iPos.w>.5)sc=0.;else{row=5.;jump=0.;}}if(tomb>.5)sc=0.;
         // quem está de pé joga o peso: o tronco inclina a partir da cintura, o corpo encolhe e estica
         float alt=max(position.y-.42,0.),ritmo=uT*(.8+h(s)*.9)+s*20.,sway=sin(ritmo)*(.05+.10*ex)*alt+sin(ritmo*.43+2.)*.03*alt,comp=1.-.035*(.5+.5*sin(ritmo*2.3))*(.4+ex);
         vec3 p=iPos.xyz+rt*((position.x*.8925*(1.+.05*sin(ritmo*.7))+sway*2.)*sc)+vec3(0.,(position.y*2.38*comp-.04)*sc+jump,0.);
@@ -497,7 +497,7 @@ function buildCrowd(cx) {
         a=max(a,max(card,step(.35,cel)));if(a<.4)discard;
         float sel=vPt<.5?0.:vPt<1.5?smoothstep(.35,.65,m.g):vPt<2.5?smoothstep(.35,.65,m.b):smoothstep(.45,.55,fract(vUv.x*2048./96.));
         vec3 pele=c.rgb*mix(vTom,1.,.35);vec3 sh=mix(vC1,vC2,sel)*c.rgb*1.95+c.rgb*.012;
-        vec3 o=mix(pele,sh,smoothstep(.15,.7,m.r));
+        sh/=1.+.55*dot(sh,vec3(.3,.6,.1));vec3 o=mix(pele,sh,smoothstep(.15,.7,m.r));
         o=mix(vec3(dot(o,vec3(.3,.6,.1))),o,.90);o=mix(o,vCard.rgb*.62,card);
         // luz: sol/refletor + ambiente, com sombra da fileira da frente nas pernas
         o*=(uAmb+uSun*vL.x)*vL.y*mix(.26,1.04,smoothstep(.02,.52,vH));
@@ -507,7 +507,7 @@ function buildCrowd(cx) {
         #include <tonemapping_fragment>
         #include <encodings_fragment>
       }` }));
-  const base = new T.PlaneGeometry(1, 1, 1, 2); base.translate(0, .5, 0);
+  const base = new T.PlaneGeometry(1, 1, 1, 2); base.translate(0, .5, 0); const base1 = new T.PlaneGeometry(1, 1); base1.translate(0, .5, 0);
   for (const L of quad) {
     const n = L.length; if (!n) continue; const P = new Float32Array(n * 4), a = new Uint8Array(n * 4), b = new Uint8Array(n * 4), c = new Uint8Array(n * 4);
     // de frente para trás ajuda o teste de profundidade
@@ -516,7 +516,7 @@ function buildCrowd(cx) {
       let k1, k2, pt = 0; const v = r(), aw = s.side === 128, K = aw ? A : H, fan = s.side === 64 || aw ? .86 : pl.lv === 1 ? .42 : .6;
       if (s.c) { k1 = k2 = s.c; } else if (v < fan) { if (r() < .82) { k1 = K.a; k2 = K.b; pt = K.p; } else { k1 = K.b; k2 = K.a; } } else { k1 = plain[(Math.pow(r(), 1.35) * plain.length) | 0]; k2 = k1; }
       b.set([...k1, s.side], i * 4); c.set([...k2, pt], i * 4); });
-    const g = cx.own(new T.InstancedBufferGeometry()); g.setAttribute('position', base.attributes.position); g.setIndex(base.index);
+    const g = cx.own(new T.InstancedBufferGeometry()); const bs = L[0].up ? base1 : base; g.setAttribute('position', bs.attributes.position); g.setIndex(bs.index);
     g.setAttribute('iPos', new T.InstancedBufferAttribute(P, 4)); g.setAttribute('iA', new T.InstancedBufferAttribute(a, 4, true)); g.setAttribute('iC1', new T.InstancedBufferAttribute(b, 4, true)); g.setAttribute('iC2', new T.InstancedBufferAttribute(c, 4, true));
     g.instanceCount = n; const bx = new T.Box3().setFromArray(L.flatMap(s => [s.x, s.y, s.z])).expandByScalar(2.5); g.boundingBox = bx; g.boundingSphere = bx.getBoundingSphere(new T.Sphere());
     const mesh = new T.Mesh(g, mat); mesh.name = 'torcida'; cx.add(mesh);
@@ -529,8 +529,8 @@ function buildFlags(cx) {
   const { pl, mods, q } = cx, r = rngOf(5), F = [], k = cx.home.kits[0], ak = cx.awayKit;
   const add = (o, R, U, ph, kind, c1, c2, pt) => F.push({ o, R, U, ph, kind, c1: lin(c1), c2: lin(c2), pt });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add([sx * FX, 1.18, sz * FZ], [-sx * .42, 0, -sz * .12], [0, .34, 0], r() * 6, 0, '#e8321f', '#f7d51d', 0);
-  const pool = []; mods.forEach(m => { const away = m.side === 'C' && m.cx > 0 && m.cz < 0, end = m.side === 'E' || m.side === 'W', t = pl.tiers[0], rows = rowsOf(pl, 0, m.side);
-    for (let i = 0; i < (away || end ? 7 : 2); i++) { const ro = 2 + r() * (rows - 3), a = m.at(.08 + .84 * r(), t.d + ro * t.dep); pool.push({ a, y: rowY(t, ro) + 2.3 + r() * .6, away, w: (away || end ? 0 : .5) + r() }); } });
+  const pool = []; mods.forEach((m, mi) => { const away = m.side === 'C' && m.cx > 0 && m.cz < 0, end = m.side === 'E' || m.side === 'W', t = pl.tiers[0], rows = rowsOf(pl, 0, m.side);
+    for (let i = 0; i < (away || end ? 7 : 2); i++) { const ro = 2 + r() * (rows - 3), a = m.at(.08 + .84 * r(), t.d + ro * t.dep); if (cx.bans[mi] && ro > cx.bans[mi].r0 - 5 && ro < cx.bans[mi].r1 + 3) continue; pool.push({ a, y: rowY(t, ro) + 2.3 + r() * .6, away, w: (away || end ? 0 : .5) + r() }); } });
   pool.sort((a, b) => a.w - b.w); const nf = pl.lv === 1 ? 8 : q.flags;
   pool.slice(0, nf).forEach(p => { const K = p.away ? ak : k, s = .95 + r() * .95, dir = r() < .5 ? 1 : -1, tilt = (r() - .5) * .5; const rx = -p.a[3] * dir, rz = p.a[2] * dir;
     add([p.a[0], p.y, p.a[1]], [rx * s * 1.45, 0, rz * s * 1.45], [rx * tilt, s, rz * tilt], r() * 6, 1, K.shirt, K.shirt2 || '#ffffff', r() < .3 ? 4 : r() < .5 ? 2 : 1); });
@@ -566,7 +566,7 @@ function planBans(cx) {
 }
 function buildBan(cx) {
   if (!cx.panos.length || !cx.panoTex) return; const t = cx.pl.tiers[0], P = [], U = [], I = [], nx = cx.q.fx > 1 ? 44 : 24, ny = cx.q.fx > 1 ? 18 : 10;
-  for (const b of cx.panos) { const o = P.length / 3, d0 = t.d + (b.r0 - .4) * t.dep, d1 = t.d + (b.r1 + 1.1) * t.dep, y0 = rowY(t, b.r0) + 2.35, y1 = rowY(t, b.r1 + 1) + 2.5, A = b.b.at(.97, d0), B = b.a.at(.03, d0), C = b.b.at(.97, d1), D = b.a.at(.03, d1);
+  for (const b of cx.panos) { const o = P.length / 3, d0 = t.d + (b.r0 - .4) * t.dep, d1 = t.d + (b.r1 + 1.1) * t.dep, y0 = rowY(t, b.r0) + 2.55, y1 = rowY(t, b.r1 + 1) + 2.6, A = b.b.at(.97, d0), B = b.a.at(.03, d0), C = b.b.at(.97, d1), D = b.a.at(.03, d1);
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / ny, l = (p, q, k) => p + (q - p) * k; P.push(l(l(A[0], B[0], u), l(C[0], D[0], u), v), l(y0, y1, v), l(l(A[1], B[1], u), l(C[1], D[1], u), v)); U.push(1 - u, v); }
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = o + j * (nx + 1) + i; I.push(a, a + 1, a + nx + 2, a, a + nx + 2, a + nx + 1); } }
   const g = cx.own(new T.BufferGeometry()); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
@@ -675,12 +675,14 @@ function lum(h) { const c = new T.Color(h); return .3 * c.r + .59 * c.g + .11 * 
 // ---------- céu, entorno e luzes ----------
 function buildSky(cx) {
   const { tm, pl } = cx, L = cx.L;
-  const mat = cx.own(new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { a: { value: lin(tm.top) }, b: { value: lin(tm.hor) }, tN: { value: cx.noise }, uL: { value: L }, uC: { value: tm.cloud }, uS: { value: lin(tm.sunC) }, uT: cx.uT, uN: { value: cx.time === 'noite' ? 1 : 0 } },
+  const mat = cx.own(new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { a: { value: lin(tm.top) }, b: { value: lin(tm.hor) }, tN: { value: cx.noise }, uL: { value: L }, uC: { value: tm.cloud }, uS: { value: lin(tm.sunC) }, uT: cx.uT, uN: { value: cx.time === 'noite' ? 1 : 0 }, uG: { value: cx.time === 'tarde' ? 1.18 : 1.4 } },
     vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=p.xyww;}',
-    fragmentShader: `uniform vec3 a,b,uL,uS;uniform sampler2D tN;uniform float uC,uT,uN;varying vec3 d;void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec3 c=mix(b,a,pow(y,.55));
+    fragmentShader: `uniform vec3 a,b,uL,uS;uniform sampler2D tN;uniform float uC,uT,uN,uG;varying vec3 d;void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec3 c=mix(b,a,pow(y,.55));
       float s=max(dot(n,uL),0.);if(uN<.5)c+=uS*(pow(s,350.)*6.+pow(s,9.)*.22);
       vec2 u=n.xz/(n.y+.18)*.13+uT*.0006;float q=texture2D(tN,u).r*.65+texture2D(tN,u*3.1).r*.35;float k=smoothstep(.53,.80,q)*uC*smoothstep(0.,.16,y);
-      float q2=texture2D(tN,u+uL.xz*.02).r*.65+texture2D(tN,u*3.1).r*.35;vec3 cl=mix(uS*1.1,mix(a,b,.62)*.78,clamp((q2-.45)*2.2,0.,1.));c=mix(c,uN>.5?b*1.4:cl,k);c=mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.25);gl_FragColor=vec4(max(c,0.)*1.45,1.);
+      float q2=texture2D(tN,u+uL.xz*.02).r*.65+texture2D(tN,u*3.1).r*.35;vec3 cl=mix(uS*1.1,mix(a,b,.62)*.78,clamp((q2-.45)*2.2,0.,1.));c=mix(c,uN>.5?b*1.4:cl,k);float ci=texture2D(tN,vec2(u.x*2.2+u.y*.6,u.y*.45)).g;c=mix(c,uS*1.05,smoothstep(.50,.78,ci)*.34*uC*(1.-uN)*smoothstep(.04,.3,y)*(1.-k));
+      if(uN<.5)c+=uS*pow(s,3.)*exp(-y*5.)*.20;else{c+=vec3(.055,.038,.022)*exp(-y*9.);vec2 g=n.xz/(n.y+.4)*90.,f=fract(g)-.5;float e=fract(sin(dot(floor(g),vec2(12.9,78.2)))*43758.5);c+=vec3(.75,.85,1.)*step(.985,e)*smoothstep(.09,.0,length(f))*.5*smoothstep(.1,.5,y)*(1.-k);}
+      c=mix(vec3(dot(c,vec3(.3,.55,.15))),c,uN>.5?1.2:1.06);gl_FragColor=vec4(max(c,0.)*uG,1.);
       #include <tonemapping_fragment>
       #include <encodings_fragment>
       }` }));
@@ -745,7 +747,7 @@ function build(scene, renderer, o) {
   const nets = buildGoals(cx), drawScreen = buildScreens(cx); drawScreen(null, 0);
   // a câmera usada em cada quadro chega por onBeforeRender
   const v2 = new T.Vector2(); group.children.find(m => m.name === 'gramado').onBeforeRender = (r, s, cam) => {
-    if (cam.isOrthographicCamera) return; r.getDrawingBufferSize(v2); cx.uH.value = v2.y; if (cx.tufos) cx.tufos(cam); const p = cam.position; cx.uClip.value = ringDist(pl, p.x, p.z) > -.5 ? 13 : 0; };
+    if (cam.isOrthographicCamera) return; r.getDrawingBufferSize(v2); cx.uH.value = v2.y; if (cx.tufos) cx.tufos(cam); if (cx.povoLod) cx.povoLod(cam); const p = cam.position; cx.uClip.value = ringDist(pl, p.x, p.z) > -.5 ? 13 : 0; };
   let ex = [0, 0], hold = [0, 0], tens = 0, flash = 0, flashT = 0, smokeT = pl.lv > 1 ? 14 : 0, wave = -99, waveAt = 60 + Math.random() * 60, tt = 0;
   // relógios do clima: bandeirão, mosaico, papel picado, sinalizadores, mãos na cabeça e torcida indo embora
   const dec = cx.decisao, ca = pl.lv > 1; let banT = ca ? (dec ? 40 : 26) : 0, mosT = dec && pl.lv > 2 ? 17 : 0, papT = dec ? 30 : 0, sinT = dec ? 45 : 0, banDe = 0, voltaT = 0; const quase = [0, 0];

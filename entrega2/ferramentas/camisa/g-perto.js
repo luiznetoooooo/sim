@@ -1,0 +1,3 @@
+// partida real, câmera perto de jogadores em jogo
+module.exports=async(p,shot)=>{for(const [k,n] of [[0,260],[1,110],[2,140],[3,120]]){await p.evaluate(n=>go(n),n);
+await p.evaluate(k=>{const d=Match._cur,C=d.camera,ps=(d.m.players||[...d.m.tm[0].on,...d.m.tm[1].on]).filter(q=>q.line!=='G').sort((a,b)=>Math.hypot(b.vx,b.vz)-Math.hypot(a.vx,a.vz)),q=ps[k];const a=[.6,2.4,-1.2,3.6][k]+Math.atan2(q.vx,q.vz);C.position.set(q.x+Math.sin(a)*3.2,1.5,q.z+Math.cos(a)*3.2);C.lookAt(q.x,1.05,q.z);C.fov=30;C.updateProjectionMatrix();C.updateMatrixWorld(true);const u=d.rig.update;d.rig.update=()=>{};go(1);d.rig.update=u},k);await shot(k)}};

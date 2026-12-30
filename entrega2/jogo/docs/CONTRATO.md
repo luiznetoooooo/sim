@@ -85,8 +85,14 @@ Atributos (0..99): pace shoot pass dribble defend physical. Carreira gera attrs 
   O motor planeja o toque em `p.dom = {name, t, x, z, bx, bz, y, dy, cx, cz, at, go}` (prepDom/moveDom) e começa a ação `at` s antes; o toque cai em `ACT[nome].at` do clipe. `act.k = {dy: salto extra (m), mir: sai para a direita}`. Depois do toque a bola já é do jogador e desce por gravidade.
 - Contrato de fase mantido: `p.gph` (passada, 0 = pé esquerdo mais à frente) e `at` em ACT (contato do motor -> fase do clipe).
 ## Stadium3D (global)
-- build(scene, renderer, {home, away, quality, time:'dia|tarde|noite', capacity}) -> {update(dt, m), onEvent(e), dispose()} : gramado, linhas, gols/redes, arquibancada, torcida, luzes, placas, céu.
+- build(scene, renderer, {home, away, quality, time:'dia|tarde|noite', capacity, competition?, label?, decisive?}) -> {update(dt, m), onEvent(e), dispose(), pontos, esconde, festa, wave} : gramado, linhas, gols/redes, arquibancada, torcida, luzes, placas, céu.
   Luzes da cena são deste módulo (direcional principal com castShadow em quality alta).
+  Decisão (mosaico, papel picado, sinalizadores): `decisive:true` ou competition/label com final, semifinal, decisão ou clássico.
+- `stadium.pontos`: onde encenar na beira do campo. Cada ponto é {x, z, y, fx, fz} (fx, fz = para onde olha); vale para qualquer tamanho de estádio. O banco fica do lado z positivo; o da casa em x negativo.
+  `banco[]` e `bancoVisitante[]` (assentos, y = altura do piso), `tecnico`, `tecnicoVisitante`, `sub` e `subVisitante` (quem espera para entrar), `quarto` (4º árbitro com a placa; `quarto.mesa`), `tunel`, `entrevista` (`entrevista.painel` {x, z, w, h}, câmera em z menor), `torcidaCasa` e `torcidaVisitante` (na grama, junto às placas; `.arquibancada` = ponto da torcida para onde jogar a camisa), `limite.z` (até onde a câmera cabe em frente aos bancos).
+- `stadium.esconde(quem, sim = true)`: tira de cena a figura parada quando a cena põe um Players3D no lugar; false devolve. quem: 'tecnico', 'tecnicoVisitante', 'banco', 'bancoVisitante', 'quarto'.
+- `stadium.festa({bandeirao, mosaico, papel, sinalizador, fumaca})`: segundos de cada efeito. onEvent já cuida de gol, defesa, trave e fim de jogo; com 3 gols ou mais de desvantagem em casa, a torcida sai a partir dos 65 min.
+- `js/stadium-props.js` (StadiumProps.build(cx)) monta a beira do campo; sem ele ou sem os assets, o estádio abre do mesmo jeito, sem esses itens.
 ## CameraRig (global)
 - create(camera) -> {mode, setMode(id), update(dt, m), basis() -> {fwd:{x,z}, right:{x,z}}} ; setFree(bool), free, orbit(dx, dy, zoom), orbitEnd() ; MODES=[{id,label}], o primeiro é o padrão ('bola')
 ## HUD (global): mount(rootEl, {m,home,away,competition,settings}) -> {update(m,dt), event(e), input(), destroy()}

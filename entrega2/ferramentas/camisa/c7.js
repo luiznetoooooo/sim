@@ -1,0 +1,1 @@
+window.CEL=[];window.COLS=8;for(const [c,p,y] of [['ready',0,20],['dive_l',.4,20],['gk_chigh',.5,30],['gk_high',.5,150]])CEL.push([c,p,y,'g',{kit:'listra',gk:1,long:1}]);for(const l of [1,2])for(const [c,p] of [['fe_ceu',.5],['sprint',0]])CEL.push([c,p,60,'t',{kit:'listra',lod:l}]);

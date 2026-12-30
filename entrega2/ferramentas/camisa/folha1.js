@@ -1,0 +1,2 @@
+window.CEL=[];window.COLS=6;for(const [c,p,y,f,o] of [['fe_ceu',.5,20,'o',{kit:'azul'}],['fe_ceu',.5,180,'t',{kit:'branco',long:1}],['throwin',.4,0,'t',{kit:'listra',long:1}],['fe_aviao',.3,20,'t',{kit:'azul'}],['fe_dedo',.4,-20,'t',{kit:'branco'}],['fall',.5,60,'t',{kit:'azul'}],
+['jog',.3,60,'t',{kit:'branco',long:1}],['sprint',.7,150,'t',{kit:'azul'}],['sprint',0,60,'b',{kit:'listra'}],['shoot',.5,30,'t',{kit:'branco'}],['pass',.5,-30,'t',{kit:'azul'}],['peito',.4,40,'t',{kit:'listra'}]])CEL.push([c,p,y,f,o]);

@@ -56,6 +56,7 @@ for i in range(40):
     y=1-(i+.5)/40;a=i*2.39996;s=math.sqrt(1-y*y);rays.append((s*math.cos(a),y,s*math.sin(a)))
 rays=np.array(rays);res={};tot=0;blob=b''
 for nome,pi,spec in K:
+    BARRA=.25 if nome[:4] in('sent','foto') or nome=='gandulaAg' else -.55
     P,parts,skin=person(pi);base=pose(P,spec);ground=base[np.unique(body)][:,1].min()
     hand=lambda s:(base[J['wrist.'+s+'____tail']].mean(0)-[0,ground,0]);olho=base[np.unique(F['helper-l-eye'])].mean(0)-[0,ground,0];olho[0]=(olho[0]+base[np.unique(F['helper-r-eye'])].mean(0)[0])/2
     pr=[]

@@ -11,7 +11,7 @@ function modelos() { // decodifica uma vez só
   raw = {}; for (const k in A.idx) raw[k] = A.idx[k].map(([o, nv, nt]) => { const b = u.buffer; let p = o; const P = new Int16Array(b.slice(p, p += nv * 6)), I = new Uint16Array(b.slice(p, p += nt * 6)), N = new Int8Array(b.slice(p, p += nv * 3)), C = new Uint8Array(b.slice(p, p += nv * 4)), M = new Uint8Array(b.slice(p, p + nv)); return { P, I, N, C, M, nv, nt }; });
   A.b64 = ''; return raw;                                            // libera o texto da memória
 }
-const PELE = [1, .82, 1.12, .7, .92, 1.05, .6];
+const PELE = [.92, .8, 1, .66, .86, .96, .58];
 
 function build(cx) {
   const { pl, q, k: { Geo, lin, clamp, rngOf, canvas, ctex, mixHex, clipNear, lum } } = cx, r = rngOf(31), rico = pl.lv >= 3;
@@ -45,7 +45,7 @@ function build(cx) {
       if (i === 2 || (N > 10 && i === N - 3)) continue;                                      // lugares vagos
       const com = i < 2, colete = r() < .55; quem(['sentA', 'sentB', 'sentC', 'sentD'][(i * 3 + t) % 4], x + (r() - .5) * .08, BZ0 + 1.12, (r() - .5) * .3, -1, com ? '#20262e' : colete ? (t ? '#d6e23a' : '#ef7a1f') : cor[t], 3 + t, t, .10, true); }
     // técnico e auxiliar na área técnica
-    const tx = s * 9.4; quem(t ? 'tecAponta' : 'tecCruz', tx, 36.7, -s * .25, -1, t ? '#28303b' : '#e9e9ea', 1 + t, t, 0, true); pontos[t ? 'tecnicoVisitante' : 'tecnico'] = { x: tx, z: 36.7, y: 0, fx: 0, fz: -1 };
+    const tx = s * 9.4; quem(t ? 'tecAponta' : 'tecCruz', tx, 36.7, -s * .25, -1, t ? '#28303b' : '#1b2430', 1 + t, t, 0, true); pontos[t ? 'tecnicoVisitante' : 'tecnico'] = { x: tx, z: 36.7, y: 0, fx: 0, fz: -1 };
     quem('emPe', s * 18.7, 37.9, -s * .5, -1, cor[t], 0, t, 0, true);
     // caixa térmica, garrafas, sacola de bolas e bolsa médica
     const gx = X0 + s * (W / 2 + .7); G.box(gx, .22, BZ0 + .4, .62, .40, .42, c3('#d8402f')); G.box(gx, .46, BZ0 + .4, .66, .08, .46, branco);
@@ -70,18 +70,19 @@ function build(cx) {
 
   // ---------- tecidos: um atlas com faixas, painel e bandeirão ----------
   const nome = (cx.home.name || 'Time').toUpperCase(), cid = (cx.home.city || nome).toUpperCase(), A1 = tint(kh.shirt), A2 = kh.shirt2 && Math.abs(lum(kh.shirt2) - lum(kh.shirt)) > .2 ? kh.shirt2 : lum(kh.shirt) > .5 ? '#15171b' : '#ffffff';
+  const LT = lum(A1) > .5 ? '#101216' : '#ffffff';                   // letra sempre legível sobre a cor do clube
   const FAIXAS = [`VAMOS, ${nome}`, 'JOGAMOS JUNTOS ATÉ O FIM', `${cid} É A NOSSA CASA`, 'RAÇA E CORAÇÃO', 'SEMPRE AO SEU LADO', 'ESTA CAMISA TEM HISTÓRIA'];
   const atlas = canvas(2048, 1024, (g, w) => { // 6 faixas (2 colunas x 3), painel à esquerda e bandeirão à direita
     const texto = (t, x, y, L, H, f = .78) => { g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${H * f}px Anybody,"Arial Black",Arial,sans-serif`; const m = g.measureText(t).width, e = Math.min(1, (L - H * .5) / m); g.translate(x + L / 2, y + H * .54); g.scale(e, 1); g.fillText(t, 0, 0); g.restore(); };
     const pano = (x, y, L, H) => { for (let i = 0; i < 26; i++) { const p = x + r() * L, gr = g.createLinearGradient(p - 18, 0, p + 18, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, `rgba(0,0,0,${.05 + r() * .1})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(p - 18, y, 36, H); } };
-    FAIXAS.forEach((t, i) => { const x = (i % 2) * 1024, y = (i / 2 | 0) * 128, inv = i % 3 === 1; g.fillStyle = inv ? A2 : A1; g.fillRect(x, y, 1024, 128); g.fillStyle = inv ? A1 : A2; g.fillRect(x, y + 6, 1024, 6); g.fillRect(x, y + 116, 1024, 6); texto(t, x, y + 12, 1024, 104); pano(x, y, 1024, 128); });
+    FAIXAS.forEach((t, i) => { const x = (i % 2) * 1024, y = (i / 2 | 0) * 128, inv = i % 3 === 1; g.fillStyle = inv ? A2 : A1; g.fillRect(x, y, 1024, 128); g.fillStyle = inv ? A1 : A2; g.fillRect(x, y + 6, 1024, 6); g.fillRect(x, y + 116, 1024, 6); g.fillStyle = inv ? (lum(A2) > .5 ? '#101216' : '#ffffff') : LT; texto(t, x, y + 12, 1024, 104); pano(x, y, 1024, 128); });
     g.fillStyle = '#f3f4f5'; g.fillRect(0, 384, 1024, 640); const M = [['ZUMBRA', '#101014', '#d7ff1e'], ['BANCO LUMIVO', '#4b1fa8', '#fff'], ['VOAVIA', '#0b3f8f', '#ffd23c'], ['FIBRALUX', '#0a0f2c', '#38d6ff'], ['CAFÉ BRAVILHO', '#4a2412', '#ffe2b0']];
     for (let j = 0; j < 6; j++) for (let i = 0; i < 4; i++) { const m = M[(i + j * 2) % 5], x = i * 256 + 14, y = 384 + j * 106 + 12; g.fillStyle = m[1]; g.fillRect(x, y, 228, 82); g.fillStyle = m[2]; texto(m[0], x, y, 228, 82, .42); }
     // bandeirão: padrão da camisa e o nome do time
     const bx = 1024, by = 384, bw = 1024, bh = 640; g.fillStyle = A1; g.fillRect(bx, by, bw, bh); g.fillStyle = A2;
     if (kh.pattern === 'stripes') for (let i = 0; i < 9; i += 2) g.fillRect(bx + (i + .5) * bw / 9, by, bw / 9, bh); else if (kh.pattern === 'hoops') for (let i = 0; i < 7; i += 2) g.fillRect(bx, by + (i + .5) * bh / 7, bw, bh / 7);
     else { g.save(); g.beginPath(); g.rect(bx, by, bw, bh); g.clip(); g.beginPath(); g.moveTo(bx, by + bh); g.lineTo(bx + 230, by + bh); g.lineTo(bx + bw, by); g.lineTo(bx + bw - 230, by); g.fill(); g.restore(); }
-    g.fillStyle = A1; g.fillRect(bx, by + bh * .30, bw, bh * .40); g.fillStyle = A2; g.fillRect(bx, by + bh * .30, bw, 10); g.fillRect(bx, by + bh * .70 - 10, bw, 10); texto(nome, bx, by + bh * .32, bw, bh * .36, .95); pano(bx, by, bw, bh); });
+    g.fillStyle = A1; g.fillRect(bx, by + bh * .30, bw, bh * .40); g.fillStyle = A2; g.fillRect(bx, by + bh * .30, bw, 10); g.fillRect(bx, by + bh * .70 - 10, bw, 10); g.fillStyle = LT; texto(nome, bx, by + bh * .32, bw, bh * .36, .95); pano(bx, by, bw, bh); });
   const map = cx.own(ctex(atlas, false, Math.min(8, cx.maxAniso))); cx.panoTex = map;
   const fx = (i) => { const x = (i % 2) * .5, y = 1 - ((i / 2 | 0) + 1) * .125; return [x + .001, y + .002, x + .499, y + .123]; };
   { let i = 0; const H = Math.min(1.05, pl.tiers[0].y * .82), y0 = .16; const faixa = (x0, z0, x1, z1) => X.quad([x0, y0, z0], [x1, y0, z1], [x1, y0 + H, z1], [x0, y0 + H, z0], fx(i++ % 6), [1, 1, 1]);
@@ -111,7 +112,7 @@ function build(cx) {
 
   // ---------- malhas ----------
   const luz = { vertexColors: true }, mk = (g, m, n) => { if (!g.i.length) return null; const o = new T.Mesh(cx.own(g.build()), cx.own(m)); o.name = n; cx.add(o); return o; };
-  const mp = mk(G, clipNear(cx, new T.MeshLambertMaterial(luz)), 'beira'); if (q.shadow) mp.castShadow = mp.receiveShadow = true;
+  const mp = mk(G, clipNear(cx, new T.MeshLambertMaterial(luz)), 'beira'); if (q.shadow) mp.receiveShadow = true;
   mk(X, clipNear(cx, new T.MeshLambertMaterial({ ...luz, map, side: T.DoubleSide })), 'faixas');
   const vd = mk(V, new T.MeshLambertMaterial({ ...luz, transparent: true, opacity: .30, side: T.DoubleSide, depthWrite: false }), 'vidro'); if (vd) vd.renderOrder = 7;
   sombras(cx, manchas); const esconde = pessoas(cx, gente);
@@ -135,30 +136,35 @@ function bola(G, x, y, z) {
 function sombras(cx, L) {
   const G = new cx.k.Geo(); for (const [x, z, s] of L) G.quad([x - s, .018, z + s], [x + s, .018, z + s], [x + s, .018, z - s], [x - s, .018, z - s], [0, 0, 1, 1], [1, 1, 1]);
   const map = cx.own(new T.CanvasTexture(cx.k.canvas(64, 64, g => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,.62)'); r.addColorStop(.45, 'rgba(0,0,0,.30)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); })));
-  const m = new T.Mesh(cx.own(G.build()), cx.own(new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); m.renderOrder = 1; m.name = 'contato'; cx.add(m);
+  const m = new T.Mesh(cx.own(G.build()), cx.own(new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); m.renderOrder = 0; m.name = 'contato'; cx.add(m);
 }
 /* todas as pessoas em uma malha; balanço e reação no vértice */
 function pessoas(cx, L) {
   const M = modelos(); if (!M || !L.length) return () => {};
-  const alto = cx.q.povo, sel = L.map(p => M[p.m][alto > 1 || (alto && p.near) ? 0 : 1]); let nv = 0, ni = 0; for (const m of sel) { nv += m.nv; ni += m.nt * 3; }
+  // um grupo por lado do campo; de perto troca para o modelo detalhado (a câmera chega por cx.povoLod)
+  const lado = p => Math.abs(p.x) > 50 ? (p.x > 0 ? 0 : 1) : p.z > 0 ? 2 : 3, hid = { value: new Float32Array(8) }, G = [];
+  for (let s = 0; s < 4; s++) { const l = L.filter(p => lado(p) === s); if (!l.length) continue; const lo = malha(cx, l, M, 1, hid), hi = cx.q.povo ? malha(cx, l, M, 0, hid) : null; if (hi) hi.visible = false; G.push({ lo, hi, b: lo.geometry.boundingBox }); }
+  const perto = cx.q.povo > 1 ? 34 : 20; cx.povoLod = c => { for (const g of G) if (g.hi) { const d = g.b.distanceToPoint(c.position) * (c.fov || 45) / 45, v = d < perto + (g.hi.visible ? 2 : 0); g.hi.visible = v; g.lo.visible = !v; } };
+  cx.info.pessoas = L.length;
+  const ID = { tecnico: 1, tecnicoVisitante: 2, banco: 3, bancoVisitante: 4, quarto: 5 };
+  return (quem, sim) => { if (ID[quem]) hid.value[ID[quem]] = sim === false ? 0 : 1; };
+}
+function malha(cx, L, M, lod, hid) {
+  const sel = L.map(p => M[p.m][lod]); let nv = 0, ni = 0; for (const m of sel) { nv += m.nv; ni += m.nt * 3; }
   const P = new Float32Array(nv * 3), N = new Int8Array(nv * 3), C = new Uint8Array(nv * 3), A = new Float32Array(nv * 4), I = new Uint32Array(ni); let v = 0, k = 0; const r = cx.k.rngOf(12);
   L.forEach((p, j) => { const m = sel[j], s = Math.sin(p.a), c = Math.cos(p.a), t = new T.Color(p.tinta), e = .96 + r() * .08, ph = r() * 6.28, pe = PELE[j % 7];
     for (let i = 0; i < m.nv; i++) { const a = i * 3, b = (v + i) * 3, x = m.P[a] / 1e4 * e, y = m.P[a + 1] / 1e4 * e, z = m.P[a + 2] / 1e4 * e; P[b] = p.x + x * c + z * s; P[b + 1] = p.y + y; P[b + 2] = p.z - x * s + z * c;
       const nx = m.N[a], nz = m.N[a + 2]; N[b] = nx * c + nz * s; N[b + 1] = m.N[a + 1]; N[b + 2] = -nx * s + nz * c;
-      const q = i * 4, f = m.M[i] / 255, ao = m.C[q + 3] / 255; for (let h = 0; h < 3; h++) { const o = m.C[q + h], tt = [t.r, t.g, t.b][h] * 255 * (.35 + .65 * o / 186), pele = f < .1 && m.C[q] > m.C[q + 2] * 1.25 && m.C[q] > 80 ? pe : 1; C[b + h] = Math.min(255, (o * pele * (1 - f) + tt * f) * ao); }
+      const q = i * 4, f = m.M[i] / 255, ao = m.C[q + 3] / 255; for (let h = 0; h < 3; h++) { const o = m.C[q + h], tt = [t.r, t.g, t.b][h] * 255 * (.35 + .65 * o / 186), pele = f < .1 && m.C[q] > m.C[q + 2] * 1.25 && m.C[q] > 80 ? pe : 1; C[b + h] = Math.min(255, (o * .88 * pele * (1 - f) + tt * .92 * f) * ao); }
       const w = (v + i) * 4; A[w] = ph; A[w + 1] = p.y + y; A[w + 2] = p.id; A[w + 3] = p.g; }
     for (let i = 0; i < m.nt * 3; i++) I[k++] = m.I[i] + v; v += m.nv; });
   const g = cx.own(new T.BufferGeometry()); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3, true)); g.setAttribute('color', new T.BufferAttribute(C, 3, true)); g.setAttribute('aP', new T.BufferAttribute(A, 4)); g.setIndex(new T.BufferAttribute(I, 1));
-  const hid = { value: new Float32Array(8) }, mat = cx.k.clipNear(cx, cx.own(new T.MeshLambertMaterial({ vertexColors: true }))), prev = mat.onBeforeCompile;
+  const mat = cx.k.clipNear(cx, cx.own(new T.MeshLambertMaterial({ vertexColors: true }))), prev = mat.onBeforeCompile;
   const MOVE = `float eq=aP.w<-.5?0.:aP.w<.5?uEx.x:uEx.y;float alt=smoothstep(.1,1.6,aP.y);transformed.x+=sin(uT*(.7+fract(aP.x)*.6)+aP.x)*.022*alt;transformed.z+=sin(uT*(.5+fract(aP.x*3.)*.5)+aP.x*2.)*.018*alt;
     transformed.y+=smoothstep(.3,.9,eq)*abs(sin(uT*(5.+fract(aP.x*5.)*2.)+aP.x))*.26;int hi=int(aP.z+.5);if(hi>0&&uHid[hi]>.5)transformed=vec3(0.,-50.,0.);`;
   const inj = s => { Object.assign(s.uniforms, { uT: cx.uT, uEx: cx.uEx, uHid: hid }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aP;uniform float uT;uniform vec2 uEx;uniform float uHid[8];').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + MOVE); };
   mat.onBeforeCompile = s => { inj(s); prev(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb*=pow(vColor,vec3(2.2));'); }; mat.customProgramCacheKey = () => 'beira-povo';
-  const m = new T.Mesh(g, mat); m.name = 'pessoas'; m.frustumCulled = false;
-  if (cx.q.shadow) { m.castShadow = true; const d = cx.own(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking })); d.onBeforeCompile = inj; m.customDepthMaterial = d; }
-  cx.add(m); cx.info.pessoas = L.length;
-  const ID = { tecnico: 1, tecnicoVisitante: 2, banco: 3, bancoVisitante: 4, quarto: 5 };
-  return (quem, sim) => { if (ID[quem]) hid.value[ID[quem]] = sim === false ? 0 : 1; };
+  const m = new T.Mesh(g, mat); m.name = 'pessoas'; g.computeBoundingBox(); g.boundingBox.expandByScalar(.5); g.boundingSphere = g.boundingBox.getBoundingSphere(new T.Sphere()); cx.add(m); return m;
 }
 return { build, barra };
 })();

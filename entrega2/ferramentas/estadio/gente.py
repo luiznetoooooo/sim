@@ -154,7 +154,7 @@ def person(pi):
         A=a*[s,1,1];Bb=b*[s,1,1]; d=Bb-A; t=((T-A)@d)/(d@d); m=(T[:,0]*s>0); sl=np.where(m,t,sl)
     longs=pi in (5,11,14,17)
     isarm=wArm>.5
-    hem=hip-.55
+    hem=hip+globals().get("BARRA",-.55)
     shirtv=np.where(isarm, (sl<(.72 if not longs else 1.95)), T[:,1]>hem)
     pantv=(~isarm)&(T[:,1]<hem+.5)&(T[:,1]>((knee-.2) if pi in SHORTS else ank+.25))
     ST=T+N*(.17+.05*nz[:,None]+ .16*np.clip(isarm*sl,0,1)[:,None]); 
