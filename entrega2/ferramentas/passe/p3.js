@@ -1,0 +1,18 @@
+// partida inteira ao vivo: usuário corre para o gol até a linha do impedimento e pede a bola; mede passes recebidos e os que ele dá
+global.window=global;let sd=7;Math.random=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+const R=process.env.JSR||'/home/user/sim/futebol-arcade/js/';for(const s of 'abcd')require(R+'data/serie-'+s+'.js');for(const f of ['rating','career','engine']){const x=require(R+f+'.js');if(x.newCareer)global.Career=x;if(x.createMatch)global.Engine=x}
+const K=Career,E=Engine,N=+process.env.N||8,hy=Math.hypot,DIF=process.env.DIF?+process.env.DIF:4;const r={n:0,ok:0,por:{},v:0,stop:0,un:0,uok:0,gf:0,ga:0,nan:0,imp:0,upor:{}};
+for(let k=0;k<N;k++){sd=k*77+5;const C=K.newCareer({name:'T',pos:'ST',foot:'R',height:180,app:{},country:'BRA',division:'B',clubId:K.startOffers({division:'B',pos:'ST'})[0].clubId,settings:{}});
+const s=K.matchSpec(C,K.nextFixture(C)),T=s.userTeam===0?s.home:s.away;const bi=T.bench.findIndex(q=>q.isUser);if(bi>=0)[T.bench[bi],T.lineup[10]]=[T.lineup[10],T.bench[bi]];
+const m=E.createMatch(s.home,s.away,{halfDur:240,userTeam:s.userTeam,difficulty:DIF,live:true,subs:false,seed:k*3+1});const u=m.userPlayer,d=m.tm[u.team].dir,b=m.ball;let cur=null,t=0,inp={mx:0,mz:0},up=null;
+for(let i=0;i<60*600&&!m.finished;i++){t-=1/60;const has=b.owner===u,mine=b.owner?b.owner.team===u.team:m.poss===u.team;
+ if(t<=0){t=.25;inp={mx:0,mz:0};const vem=b.target===u&&!b.owner;if(has){let bq=null,bs=-9;for(const q of m.tm[u.team].on){if(q===u)continue;let f=9;for(const o of m.tm[1-u.team].on)f=Math.min(f,hy(o.x-q.x,o.z-q.z));const D=hy(q.x-u.x,q.z-u.z);if(D>5&&D<28&&f-D*.12>bs){bs=f-D*.12;bq=q}}if(bq){const D=hy(bq.x-u.x,bq.z-u.z);inp={mx:(bq.x-u.x)/D,mz:(bq.z-u.z)/D,pass:u.holdT>.5}}}
+  else if(mine||vem){const l=hy(d*52.5-u.x,u.z);if(vem||u.x*d<(m.tm[u.team].offU||0)-1.5)inp={mx:(d*52.5-u.x)/l,mz:-u.z/l,sprint:(i%900)<200};if(!vem&&i%120<16)inp.call=true}
+  else{const x=b.x*.5+d*8-u.x,z=b.z*.4-u.z,l=hy(x,z)||1;if(l>4)inp={mx:x/l*.7,mz:z/l*.7}}}
+ const po=u.st.passes;E.setInput(m,inp);E.step(m,1/60);inp.pass=inp.call=false;
+ if(u.st.passes>po)up={t:m.t,ok:u.st.passOk,k:b.kick&&b.kick.kind};if(up&&(!m.pass||m.pass.from!==u)){r.un++;const g=u.st.passOk>up.ok;if(g)r.uok++;up=null}
+ if(!cur&&b.kick&&b.target===u&&!b.owner&&m.phase==='play'&&b.kick.kind!=='throwin'&&b.kick.p!==u&&m.t-b.kick.t<.1)cur={k:b.kick.kind,mv:99,t:0};
+ else if(cur){cur.t+=1/60;if(process.env.TR){let q=null,qd=99;for(const o of m.tm[1-u.team].on){const e=hy(o.x-b.x,o.z-b.z);if(e<qd){qd=e;q=o}}(cur.tr=cur.tr||[]).push([cur.t.toFixed(2),'b',(b.x*d).toFixed(1),(b.z*d).toFixed(1),hy(b.vx,b.vz).toFixed(1),'u',(u.x*d).toFixed(1),(u.z*d).toFixed(1),(u.vx*d).toFixed(1),(u.vz*d).toFixed(1),'st',(inp.mx*d).toFixed(1),(inp.mz*d).toFixed(1),inp.sprint?'S':'','alvo',(u.ix*d||0).toFixed(1),(u.iz*d||0).toFixed(1),(u.itT||0).toFixed(2),'c',(u.uiC||0).toFixed(2),'riv',qd.toFixed(1),q.line].join(' '))}const v=hy(u.vx,u.vz);if(cur.t>.3)cur.mv=Math.min(cur.mv,v);if(b.owner||m.phase!=='play'||cur.t>4||!b.kick){r.n++;const w=b.owner===u||b.last===u;const q=r.por[cur.k]=r.por[cur.k]||[0,0];q[1]++;if(process.env.TR&&!w&&cur.k==='pass'&&(r.tn=(r.tn||0)+1)<7)console.log('---'+m.phase+'\n'+cur.tr.filter((_,i)=>i%12===0||i>cur.tr.length-2).join('\n'));if(w){q[0]++;r.ok++;r.v+=v;if(cur.mv<2)r.stop++}cur=null}}
+ if(!(b.x===b.x&&u.x===u.x))r.nan++}
+r.gf+=m.score[u.team];r.ga+=m.score[1-u.team];r.imp+=m.stats[u.team].offsides}
+console.log('recebe',r.n,'domina',(r.ok/r.n*100).toFixed(0)+'%','quase parado',(r.stop/r.ok*100).toFixed(0)+'%','v',(r.v/r.ok).toFixed(1),JSON.stringify(r.por),'| dá',r.un,'certos',(r.uok/r.un*100).toFixed(0)+'%','| gols',r.gf,r.ga,'imp',r.imp,'NaN',r.nan)

@@ -1,0 +1,6 @@
+src=open('/tmp/claude-0/s/508990973152/scratchpad/r6/festa/clip.py').read(); exec(src[:src.index("st=dict(")])
+b=dict(h=(8,0,0),sp=(10,0,0),nk=(2,12,8),tL=(20,10,8),tR=(-4,8,10),kL=22,kR=16,cL=6,cR=6)
+aL,eL=mao(b,'L',(.09,-.17,.42),(.36,-.20,.22),(70,40,0,50)); aR,eR=mao(b,'R',(-.12,-.24,.40),(-.36,-.24,.22),(70,40,0,50))
+ab=dict(b,aL=aL,aR=aR,eL=eL,eR=eR)
+authored('fe_abraco',[(0,ab),(.25,dict(ab,sp=(12,4,3),tL=(12,10,8),kL=12)),(.5,dict(ab,sp=(13,0,0),tL=(14,10,8),tR=(4,8,10),kL=20,kR=26)),(.75,dict(ab,sp=(12,-4,-3),kR=10)),(1,ab)],n=28,loopact=True)
+salva('fe_abraco')

@@ -36,7 +36,7 @@ function sweep(m, team, q, ux, uz, D, v) {
     if (s <= D + SW) tD = t;
     if (Math.abs(x) > FX || Math.abs(z) > FZ) break;
     if (tq > 8 && Math.max(0, hyp(x - q.x - q.vx * .22, z - q.z - q.vz * .22) - .5) / (q.vtop * .95) <= t) tq = t;
-    if (to > 8) for (const o of O.on) if (re + Math.max(0, hyp(x - o.x - o.vx * .22, z - o.z - o.vz * .22) - .55) / (o.vtop * .92) <= t) { to = t; break; }
+    if (to > 8) for (const o of O.on) if (t < re + .1 && hyp(x - o.x - o.vx * t, z - o.z - o.vz * t) < .5 || re + Math.max(0, hyp(x - o.x - o.vx * .22, z - o.z - o.vz * .22) - .55) / (o.vtop * .92) <= t) { to = t; break; }
     if (to < 8 && tq < 8) break;
   }
   if (tq > 8) return .02;
@@ -46,6 +46,7 @@ function sweep(m, team, q, ux, uz, D, v) {
 function passSpot(m, team, q, arr, w, cw) {
   const b = m.ball, [wx, wz] = w || wish(m, q), wl = hyp(wx, wz), n = wl > 1 ? 4 : 1;
   let best = null;
+  if (!cw) cw = q === userOn(m) && wl > 4 ? .3 : .16;           // o usuário já correndo: de preferência na frente dele
   for (let i = 0; i < n; i++) {
     const c = i / 3;                                            // 0 = no pé, 1 = corrida inteira
     let x = q.x, z = q.z, D = 2, v = 8, t = .2;
@@ -58,7 +59,7 @@ function passSpot(m, team, q, arr, w, cw) {
     for (const e of m.tm[1 - team].on) { const d = hyp(e.x + e.vx * t * .7 - x, e.z + e.vz * t * .7 - z); if (d < od) { od = d; o = e; } }
     if (o) { const k = (2.6 - od) * .3 / (od || 1); x += (x - o.x - o.vx * t * .7) * k; z += (z - o.z - o.vz * t * .7) * k; }
     if (Math.abs(x) > FX - 1.2 || Math.abs(z) > FZ - 1.2) { if (i) continue; x = clamp(x, -FX + 1.2, FX - 1.2); z = clamp(z, -FZ + 1.2, FZ - 1.2); }
-    const lane = laneSafety(m, team, b.x, b.z, x, z, v), sw = sweep(m, team, q, (x - b.x) / D, (z - b.z) / D, D, v), safe = Math.pow(lane, LK) * (SK + (1 - SK) * sw), s = safe + c * (cw || .16);
+    const lane = laneSafety(m, team, b.x, b.z, x, z, v), sw = sweep(m, team, q, (x - b.x) / D, (z - b.z) / D, D, v), safe = Math.pow(lane, LK) * (SK + (1 - SK) * sw), s = safe + c * cw;
     if (!best || s > best.s) best = { x, z, v, t, safe, s, D, wx: wx * c, wz: wz * c };
   }
   return best;
@@ -153,7 +154,7 @@ r("""  if (coming) { // passe para ele ou bola solta""","""  if (coming && !sobr
     }
     const dx = p.ix - p.x, dz = p.iz - p.z, l = hyp(dx, dz) || 1, rem = Math.max(.08, p.itT - (m.t - p.uiA));
     let v = p.uiC < 9 ? Math.min(p.vtop * .97, l / rem * 1.03) : Math.min(p.vtop * .95, l * 4.5), k = 1;
-    if (ml > .15) k = clamp((1.42 - (p.uiC < 9 ? p.uiC : l < 1.5 ? .5 : 1.2)) / .38, 0, 1) * lerp(.88, .97, m.assist);      // frear ou curvar pode; comando claro para longe da bola manda mais que a ajuda
+    if (ml > .15) k = clamp((1.62 - (p.uiC < 9 ? p.uiC : l < 1.5 ? .5 : 1.4)) / .4, 0, 1) * lerp(.88, .97, m.assist);      // frear ou curvar pode; comando claro para longe da bola manda mais que a ajuda
     vx = lerp(vx, dx / l * v, k); vz = lerp(vz, dz / l * v, k);
   } else if (coming) { // passe para ele ou bola solta""")
 r("    if (ml < .15) { if (!sobra || vai || p.itT < 1.6)","    p.uiA = null;\n    if (ml < .15) { if (!sobra || vai || p.itT < 1.6)")
@@ -171,13 +172,18 @@ function afina(m) {
   const s = passeEm(m), b = m.ball, u = m.userPlayer;
   if (!s) return false;
   const a = Math.atan2(s.z - b.z, s.x - b.x), w = hyp(s.wx, s.wz), sp = hyp(u.vx, u.vz);
-  b.vx = Math.cos(a) * s.v; b.vz = Math.sin(a) * s.v; b.y = R; b.vy = 0; b.sx = b.sy = b.sz = 0; b.slideTo = 0; m.pred.dirty = true; m.aiT = 0;
+  b.vx = Math.cos(a) * s.v; b.vz = Math.sin(a) * s.v; b.y = R; b.vy = 0; b.sx = b.sy = b.sz = 0; b.slideTo = 0; m.pred.dirty = true; m.aiT = 0; b.kick.t = m.t;      // vale como passe recém-saído: a reação dos rivais recomeça
   u.mw = [s.wx, s.wz]; u.uiT = 0; u.dom = null;
   if (w > 1) { const v = Math.min(w, Math.max(sp, 4)); u.vx = s.wx / w * v; u.vz = s.wz / w * v; u.fx = s.wx / w; u.fz = s.wz / w; }
   return s.safe;
 }
 // Liga ou desliga o controle do usuário no meio""")
 r("shotPreview, setLive, stage,","shotPreview, setLive, stage, passeEm, afina,")
+r("    if (d < reach && d < pd) { pd = d; pick = p; }\n","    if (b.target && p !== b.target && p !== u && b.target.team === p.team && b.lastTouchTeam === p.team && m.tm[p.team].chase === b.target && d > .3) continue;      // passe para outro: deixa a bola passar\n    if (d < reach && d < pd) { pd = d; pick = p; }\n")
+r("    if (d > .5 && b.y < .5 && hyp(","    const aperto = b.target === p && nearestOpp(m, p) < 2.2;      // rival chegando: estica a perna já\n    if (!aperto && d > .5 && b.y < .5 && hyp(")
+r("bonus = m.callT > 0 ? .085 : .012; ","bonus = m.callT > 0 ? .15 : .016; ")
+r("(.55 * valueAt(-uu, -ww) + .022) + bonus +","(.55 * valueAt(-uu, -ww) + .022) + (q === u ? bonus * safe * (kind === 'lob' ? .35 : 1) : bonus) +")
+r("(kind === 'through' || q === u && m.callT > 0 ? .6 : 1)) return;","(kind === 'through' ? .6 : q === u && m.callT > 0 ? .85 : 1)) return;")
 t=dst+'/engine.js.tmp%d'%os.getpid()
 open(t,'w',encoding='utf8').write(s)
 if os.system('node --check --input-type=commonjs < '+t): os.remove(t); sys.exit('sintaxe')

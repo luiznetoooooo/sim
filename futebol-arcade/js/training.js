@@ -46,7 +46,7 @@ function create(id) {
     if (id === 'desarme') foes = b.slice(-1);
     m.subsOn = false;
     for (const p of m.players) p.onPitch = p === u || p === own || p === gk || mates.includes(p) || foes.includes(p);
-    Engine.setLive(m, true); if (shoot) m.tm[1].lv = { ...m.tm[1].lv, gk: m.tm[1].lv.gk * (id === 'falta' ? .7 : .8) };   // goleiro de treino
+    Engine.setLive(m, true); m.alta = id === 'falta'; if (shoot) m.tm[1].lv = { ...m.tm[1].lv, gk: m.tm[1].lv.gk * (id === 'falta' ? .7 : .8) };   // goleiro de treino
     if (run) course();
     next();
   }

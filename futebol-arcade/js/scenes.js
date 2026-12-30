@@ -274,7 +274,7 @@ function director({ scene, camera, host }) {
     cut(lista, alvo, o = {}) { reel = { lista: lista.map(k => (typeof k === 'string' ? { p: k } : k)).map(k => Object.assign({ dur: 2 }, PLANOS[k.p] || (k.at ? {} : PLANOS.medio), k)), i: -1, alvo, lado: o.lado || 0, livre: true, ph: 0 }; troca(); quadro(0); return dir; },
     /* Acento do movimento (troca de gesto, salto, abraço): bom momento para cortar. forte = corta já. */
     marca(forte) { if (reel) reel.marca = Math.max(reel.marca, forte ? 2 : 1); },
-    get plano() { return reel && reel.p; },
+    get plano() { return reel && reel.p; }, get lado() { return reel && reel.lado || 1; },      // lado da câmera: +1 = direita de quem corre
     get active() { return !!run; },
     play(beats, o = {}) {
       if (run) finish();
@@ -449,7 +449,7 @@ function forMatch(ctx) {
     const M = mates.slice(0, n).map((v, i) => {
       const a = borrow('m' + i, v); ini(a); let dx = v.x + mx - U.x, dz = v.z + mz - U.z; const d = Math.hypot(dx, dz) || 1, max = 7.5 + i * 3.2, min = 3.2 + i * 1.6; let k = clamp(d, min, max) / d;
       if (dx * fx + dz * fz > -1) { dx = -fx * d - fz * (i % 2 ? -1 : 1) * d * 0.5; dz = -fz * d + fx * (i % 2 ? -1 : 1) * d * 0.5; k *= 0.9; }                 // ninguém surge na frente dele
-      a.place(U.x + dx * k, U.z + dz * k, fx, fz); a.embala(fx * 5, fz * 5); a.corre('eu', { slot: atras[i], vel: 7.6 - i * 0.2, ac: 5.5, espera: i * 0.18 }); a.look('eu'); a.perto = i < 2; grito(a, 'grito');
+      a.place(U.x + dx * k, U.z + dz * k, fx, fz); a.embala(fx * 5, fz * 5); a.corre('eu', { slot: atras[i], vel: 7.6 - i * 0.2, ac: 5.5, espera: i * 0.18 }); a.look('eu'); a.perto = true; grito(a, 'grito');
       a.ent = 0.25 + i * 0.35 + Math.random() * 0.4; a.vib = VIBRA[(i * 2 + Math.floor(Math.random() * 2)) % VIBRA.length]; return a;
     });
     mates.slice(n).forEach((v, i) => { const a = borrow('r' + i, v); ini(a); a.corre('eu', { slot: [-4.5 - (i % 3) * 1.6, (i % 2 ? 1 : -1) * (1.4 + i * 0.5)], vel: 5.2 + (i % 4) * 0.5, espera: Math.random() * 1.4 }).look('eu'); if (i % 3) gesto(a, VIBRA[i % VIBRA.length], 2.5 + i * 0.6); });
@@ -479,7 +479,9 @@ function forMatch(ctx) {
     const reage = team !== (eu ? eu.team : 0) && !longa;                                     // gol do adversário: fecha com o lado que sofreu
     if (reage) { const id = Object.keys(dir.actors).find(k => dir.actors[k].view === eu); lista.pop(); lista.push({ p: 'reacao', dur: 9, alvo: id || (gk ? 'a' + all.filter(v => v.team !== team).indexOf(gk.view) : 'eu') }); if (lista[2].alvo && dir.actors[lista[2].alvo]) dir.actors[lista[2].alvo].perto = true; }
 
-    let passo = 0, T = 0, chegou = 0, saltoT = 0;
+    // quem chega fica do lado oposto ao da câmera, para não tapar o autor
+    const abre2 = () => { const c = dir.lado, s = dir.plano && dir.plano.p === 'costas' ? [[-1, -1.6], [-5.4, 2.3], [-2.5, -2.5], [-6.2, 1]] : [[-0.7, -1.25], [-2.5, 1.15], [-2.7, -0.7], [-3.9, 0.4]]; M.forEach((a, i) => { if (a.mov && a.mov.id) a.mov.slot = [s[i][0], s[i][1] * c]; }); };
+    let passo = 0, T = 0, chegou = 0, saltoT = 0, vista = null;
     const roteiro = (d, t) => {
       const dt = Math.max(0, t - T); T = t;
       // bola: assenta na rede ou vai na mão do goleiro
@@ -488,6 +490,7 @@ function forMatch(ctx) {
       if (gk && gk.plano === 'busca' && t > 1 && Math.hypot(gk.x - bola.x, gk.z - bola.z) < 0.75) { gk.plano = 'pega'; gk.pt = t; gk.corre([gk.x, gk.z], { vel: 0.1 }).act('pickup', 1.4); }
       if (gk && gk.plano === 'pega' && t > gk.pt + 0.63) { gk.plano = 'leva'; dono = gk; }
       if (gk && gk.plano === 'leva' && t > gk.pt + 1.4) { gk.plano = 'fim'; gk.act('hold', 30).corre([[gk.x, gk.z], [sx * 50.8, clamp(gk.z, -2.6, 2.6)], [sx * 44, gk.z]], { vel: 1.4 }); }
+      if (passo < 3 && dir.plano !== vista && !(F.esp === 'joelho' && passo === 2)) { vista = dir.plano; abre2(); }
       M.forEach(a => { if (a.vib && t > a.ent) { gesto(a, a.vib); a.vib = null; } });
       // autor
       if (passo === 0 && t > 0.12) { passo = 1; gesto(U, F.g[0], 9, { ph0: 0, rt: 1 }); }
@@ -511,7 +514,7 @@ function forMatch(ctx) {
           M.forEach((a, i) => a.corre('eu', { slot: [[-0.7, -0.75], [0.95, -0.95], [-1.7, 0.6], [-2.2, -1.2]][i].map((q, j) => (j ? q * -sx * sz : q)), vel: 6, ac: 5 }));
         } else {
           if (F.esp === 'joelho') { U.corre([U.x, U.z], { vel: 0.05 }).act('fe_ergue', 1.0); U.ergue = t + 1; } else { U.ritmo(0.9, 3.4); U.solta = t + 0.9; }
-          M.forEach((a, i) => { const g = [0.35, 2.35, 4.3, 5.4][i]; a.corre('eu', { slot: [Math.cos(g) * (i ? 1.25 + i * 0.08 : 0.78), Math.sin(g) * (i ? 1.25 + i * 0.08 : 0.78)], vel: 5.6, ac: 5 }); a.roda = g; });
+          M.forEach((a, i) => { const g = dir.lado * [-1.9, -0.75, 2.4, -2.8][i]; a.corre('eu', { slot: [Math.cos(g) * (i ? 1.25 + i * 0.08 : 0.56), Math.sin(g) * (i ? 1.25 + i * 0.08 : 0.56)], vel: 5.6, ac: 5 }); if (!i) a.raio = 0.1; });
         }
       }
       if (passo === 3) {

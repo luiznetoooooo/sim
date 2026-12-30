@@ -1,0 +1,5 @@
+module.exports=async(p,shot)=>{const r=await p.evaluate(async()=>{const D=Match._cur,m=D.m,u=m.userPlayer,d=m.tm[u.team].dir,k=[];const gol=w=>{const s=m.tm[w.team].dir;m.phase='play';m.restart=null;m.ball.owner=null;m.ball.held=false;Object.assign(m.ball,{x:s*51.6,z:1,y:.6,vx:s*22,vy:0,vz:0,shot:{p:w,t:m.t,team:w.team,xg:.5,on:true},last:w})};
+let l='',sh=document.createElement('canvas'),W=300,H=186,n=0,np=0;sh.width=W*5;sh.height=H*4;const x=sh.getContext('2d');u.x=d*36;u.z=-8;D.director.alt=1;gol(u);let gols=1;
+for(let i=0;i<60*45;i++){D.tick(1/60);await 0;await 0;const a=D.director.kind;if(a!==l){k.push(a+'@'+(i/60).toFixed(1));l=a;if(a==='avanco'||(a==='jogo'&&k.length>3)){if(gols++>1||a==='avanco')break;u.x=d*36;u.z=8;gol(u)}}
+if(a==='replay'&&D.director.pass===1&&i%26===0&&n<20){D.render();x.drawImage(D.renderer.domElement,(n%5)*W,Math.floor(n/5)*H,W,H);n++}}
+return{k,mom:!!(D.mom),png:sh.toDataURL('image/jpeg',.8)}});require('fs').writeFileSync(__dirname+'/f-rep.jpg',Buffer.from(r.png.split(',')[1],'base64'));console.log(r.mom,r.k.join(' > '))};

@@ -812,7 +812,7 @@
         root.position.set(p.x, 0, p.z); pend += dt; var d = 6;
         if (camera) { var cx = camera.position.x - p.x, cy = camera.position.y - 1, cz = camera.position.z - p.z, f = camera.fov ? camera.fov / 40 : 1; d = Math.sqrt(cx * cx + cy * cy + cz * cz) * f; }
         var l0 = p.closeup ? Math.max(6, q.lod[0]) : q.lod[0], l = d < l0 ? 0 : d < q.lod[1] ? 1 : 2; if (S.lod >= 0 && l !== S.lod) { var lim = Math.min(l, S.lod) ? q.lod[1] : l0; /* em cena (closeup) o rosto aparece mesmo na qualidade baixa */ if (Math.abs(d - lim) < lim * 0.06) l = S.lod; } setLod(l);
-        S.frame++; var ev = p.act && d < 45 ? 1 : d < q.half ? 1 : d < q.third ? 2 : 3; if (!first && S.frame % ev) return;
+        S.frame++; var ev = p.closeup || p.act && d < 45 ? 1 : d < q.half ? 1 : d < q.third ? 2 : 3; if (!first && S.frame % ev) return;
         first = false; pose(p, m, pend); faceStep(p.act && p.act.name, S.v, pend); pend = 0;
       },
       // posição mundial de um osso ('head','handL','handR','footL','footR','hips') após o último update; na mão, o centro da palma

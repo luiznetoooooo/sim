@@ -1,0 +1,3 @@
+init(W,H,true);const kit={shirt:'#1f49b8',shirt2:'#ffffff',shorts:'#ffffff',socks:'#1f49b8',num:'#ffffff'};R.setScissorTest(true);
+const mk=(id,sk)=>{const p=Players3D.create({ref:{id,name:'LUIZ',num:10,height:180,app:{skin:sk,hair:2,sleeves:'curta'}},kit,quality:'alta'});S.add(p.root);return p};const a=mk('a',1),b=mk('b',4);b.root.position.set(0,0,.5);b.root.rotation.y=Math.PI;b.root.position.z=.5;
+const vs=[[3,1.4,.25],[-3,1.4,.25],[2,1.6,2.6],[-1.6,1.6,-2.4]];vs.forEach((v,k)=>{a._raw('fe_abraco',.1+k*.2,false);b._raw('fe_pulinho',[0,.42,.2,.8][k],false);C.fov=36;C.position.set(...v);C.lookAt(0,1.1,.25);const w=W/4;C.aspect=w/H;C.updateProjectionMatrix();R.setViewport(k*w,0,w,H);R.setScissor(k*w,0,w,H);R.render(S,C)});
