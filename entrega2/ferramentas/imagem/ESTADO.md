@@ -1,5 +1,8 @@
 # ESTADO — imagem (Entrega 2), pausado a pedido do coordenador
-## Feito
+## Feito (atualizado)
+- Etapas 1 a 5 prontas em e2/jogo: grade.js, imagem.js (novo), match.js, materiais em players3d.js, buildLights em stadium.js, app.js, interview.js, scenes.js, CONTRATO.md. Os textos abaixo são do começo.
+- Falta: medir em iPad real.
+## Feito (início)
 - NENHUMA edição em e2/jogo. Só leitura, ferramenta de teste e prints "antes".
 - `old/js` = cópia de e2/jogo/js no início (referência do antes).
 - `c.js` + `cenas.js`: abrem o jogo e fotografam cenas. Prints prontos em `out/antes-*.png`: jogo dia/tarde/noite, rostos dia, close noite. Faltam os "antes" de menu, menu:face, corpo e entrevista (cenas escritas, nunca rodadas).
@@ -10,7 +13,7 @@
 ## Medido no antes (alta, 1180x730, Chromium sem GPU: só vale o relativo)
 - jogo dia 761 ms, noite 656, tarde 687; 120-121 draw calls; 380.661 triângulos; 77 texturas; 24-25 programas. Rostos: 54 calls, 283.398 tri. Close: 29 calls, 141.478 tri.
 ## Descobertas (vistas nos prints)
-- Dia parece noite: gramado verde quase preto, camisas escuras. Maior ganho barato: exposição/contraste em grade.js (pow .24 em torno de .18 esmaga o escuro).
+- (engano: o "dia escuro" era o meu palco sem esperar as texturas)
 - Close: cabelo escuro fica cinza/acinzentado; barba com borda pintada; pele sem poro nem brilho; olho sem reflexo.
 - Nas minhas cenas a torcida não aparece; não sei se é do jogo ou do meu palco (um só st.update). Conferir numa partida real.
 - media e baixa não têm mapa de sombra (só alta); toda sombra lá é a mancha `blob()`.

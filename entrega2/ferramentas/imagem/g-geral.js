@@ -1,0 +1,3 @@
+module.exports=async(p,shot)=>{const T=process.env.T||'dia',Q=process.env.Q||'alta';
+await p.evaluate(()=>go(150));await p.waitForTimeout(1500);await shot(T+Q);
+console.log(await p.evaluate(()=>{const d=Match._cur,r=d.renderer;r.info.autoReset=false;r.info.reset();const t=performance.now();d.render();const g=r.getContext();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4));let tx=0;d.scene.traverse(o=>{});return JSON.stringify({nivel:d.nivel,ms:performance.now()-t|0,calls:r.info.render.calls,tri:r.info.render.triangles,tex:r.info.memory.textures,geo:r.info.memory.geometries,prog:r.info.programs.length,passes:d.im.passes(),alvoMB:d.im.mb(),alvo:[d.im.st.w,d.im.st.h]})}))};

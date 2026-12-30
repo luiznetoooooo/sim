@@ -6,7 +6,6 @@ const DT = 1 / 60, FX = 52.5, FZ = 34;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, k) => a + (b - a) * k;
 const KICKS = new Set(['pass', 'shoot', 'lob', 'header', 'throwin']);
-const PR = { baixa: 1, media: 1.5, alta: 2 };
 let rootEl = null;
 
 /* Converte coordenadas de janela em coordenadas locais do root, desfazendo rotação/escala por CSS.
@@ -213,6 +212,7 @@ async function start(opts) {
   const camera = new THREE.PerspectiveCamera(40, 2, 0.3, 700);
   const rig = CameraRig.create(camera); rig.setMode(st.camera);
   const size = { w: 1, h: 1 }, tmp = new THREE.Vector3();
+  let im = null, sombras = null, semTela = false;
   let paused = false, forward = false, over = false, resolveEnd, raf = 0, ro = null, renderer = null, stadium = null, referee = null;
   let togglePause = () => {}, skipCinema = () => false;              // definidas quando a cena estiver pronta
   const ended = new Promise(r => { resolveEnd = r; });
@@ -246,6 +246,7 @@ async function start(opts) {
     hud.destroy(); audio.close();
     for (const k of models.values()) { try { k.dispose(); } catch (e) { console.warn(e); } }
     try { stadium && stadium.dispose(); referee && referee.dispose && referee.dispose(); } catch (e) { console.warn(e); }
+    if (sombras) sombras.dispose(); if (im) im.dispose();
     if (renderer) { renderer.dispose(); renderer.forceContextLoss(); }
     root.remove(); if (rootEl === root) rootEl = null;
     if (api._cur === dbg) api._cur = null;
@@ -258,7 +259,10 @@ async function start(opts) {
   dbg.director = director;
 
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    st.quality = Imagem.nivel(st.quality); dbg.nivel = st.quality; const NV = Imagem.NIVEL[st.quality];      // 'auto' vira um nível medido no aparelho
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: !(NV.hdr && Imagem.hdrOk()), powerPreference: 'high-performance' });
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); semTela = true; });
+    canvas.addEventListener('webglcontextrestored', () => { semTela = false; if (over) return; Imagem.ceu(renderer, scene, venue.time || 'noite'); im.ajusta(); if (director.kind === 'jogo') togglePause(); });
     // Tom, exposição, sombras, névoa e reflexos são definidos por Stadium3D.build
     dbg.renderer = renderer;
     const scene = new THREE.Scene(); dbg.scene = scene;
@@ -268,6 +272,7 @@ async function start(opts) {
     await Promise.all([Players3D.load ? Promise.race([Players3D.load(), new Promise((_, no) => setTimeout(no, 30000, new Error('Os jogadores 3D não carregaram')))]) : null, Stadium3D.preload ? ready(() => Stadium3D.preload()) : null]);
     stadium = Stadium3D.build(scene, renderer, { home, away, quality: st.quality, time: venue.time || 'noite', capacity: venue.capacity || 30000 });
     dbg.stadium = stadium;
+    im = dbg.im = Imagem.create(renderer, { look: venue.time || 'noite', quality: st.quality }); sombras = Imagem.sombras(scene);
     if (stadium.limit) Object.assign(rig.limit, stadium.limit);
     // Redes: somem só quando a câmera do jogador está atrás delas (a rede tapava a visão do goleiro)
     const nets = [];
@@ -297,26 +302,33 @@ async function start(opts) {
     m.players.forEach(p => ensureModel(ensureView(p)));
 
     /* ---------- Tamanho e qualidade adaptativa ---------- */
-    let ratio = Math.min(window.devicePixelRatio || 1, PR[st.quality] || 1.5); const maxRatio = ratio;
-    const perf = { ema: 16, slow: 0, fast: 0, ups: 0, ratio, ms: 0 }; dbg.perf = perf;
+    const ratio0 = Math.min(window.devicePixelRatio || 1, NV.tela);
     const resize = () => {
       size.w = root.clientWidth || 844; size.h = root.clientHeight || 390;
-      renderer.setPixelRatio(ratio); renderer.setSize(size.w, size.h, false);
+      let r = Math.min(ratio0, im.hdr ? 9 : Math.sqrt(NV.px / (size.w * size.h))); if (!im.hdr) r *= perf.esc;      // com a etapa de imagem, só o alvo interno encolhe
+      renderer.setPixelRatio(r); renderer.setSize(size.w, size.h, false); im.ajusta();
       camera.aspect = size.w / size.h; camera.updateProjectionMatrix(); hud.layout();
     };
+    let meiaSombra = false, impar = false;
+    const perf = dbg.perf = Imagem.dinamica(im, {
+      escala: e => { if (im.hdr) im.escala(e); else resize(); },
+      corta: n => { im.limita(n); if (n === 3) { meiaSombra = true; } },
+      rebaixa: () => { if ((opts.settings || {}).quality === 'auto') Imagem.guarda(st.quality === 'alta' ? 'media' : 'baixa'); }      // vale da próxima partida em diante
+    });
     resize(); ro = new ResizeObserver(resize); ro.observe(root);
-    function adapt(ms, dt) {
-      if (opts.adaptive === false || ms > 400) return;
-      perf.ema += (ms - perf.ema) * 0.05;
-      perf.slow = perf.ema > 23 ? perf.slow + dt : 0; perf.fast = perf.ema < 17.5 ? perf.fast + dt : 0;
-      const min = Math.min(maxRatio, 0.7);
-      if (perf.slow > 1.6) {
-        perf.slow = 0; perf.ema = 18;
-        if (ratio > min) ratio = Math.max(min, ratio * 0.82);
-        else if (renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(k => { k.needsUpdate = true; }); }); }
-        else return;
-        perf.ratio = ratio; resize();
-      } else if (perf.fast > 9 && ratio < maxRatio && perf.ups < 2) { perf.fast = 0; perf.ups++; ratio = Math.min(maxRatio, ratio * 1.15); perf.ratio = ratio; resize(); }
+    /* foco automático: o jogador mais perto do centro da imagem; só em cenas e replay */
+    const eixo = new THREE.Vector3(); let foco = 0;
+    function mira(ativo) {
+      if (!NV.cena || !ativo) { im.dof(0, 0); im.rastro(0); foco = 0; return; }
+      camera.getWorldDirection(eixo); let d = 0, b = 0.3;
+      for (const k of Players3D.vivos) { if (!k.root.visible || !k.root.parent) continue; const p = k.root.position; tmp.set(p.x, 1.5, p.z).sub(camera.position); const q = tmp.dot(eixo); if (q < 0.6 || q > 40) continue; const s = Math.sqrt(Math.max(0, tmp.lengthSq() - q * q)) / q + q * 0.006; if (s < b) { b = s; d = q; } }
+      if (!d) { im.dof(0, 0); im.rastro(0); foco = 0; return; }
+      if (!foco || Math.abs(d - foco) > 2.5) { foco = d; im.corte(); } else foco += (d - foco) * 0.2;
+      im.dof(foco, 1); im.rastro(director.kind === 'replay' ? 0.5 : 0.3);
+    }
+    function desenha() {
+      if (semTela) return; if (meiaSombra) { renderer.shadowMap.autoUpdate = false; impar = !impar; renderer.shadowMap.needsUpdate = impar; }
+      im.render(scene, camera);
     }
 
     /* ---------- Gravação para o replay ---------- */
@@ -491,9 +503,9 @@ async function start(opts) {
       if (over) return;
       raf = requestAnimationFrame(frame);
       const ms = now - last; last = now; if (ms <= 0) return;
-      const real = Math.min(ms / 1000, 0.1); adapt(ms, real);
+      const real = Math.min(ms / 1000, 0.1); if (opts.adaptive !== false && director.kind !== 'avanco' && director.t > 1) perf.passo(ms, real);
       tick(real);
-      if (director.kind !== 'avanco') renderer.render(scene, camera);
+      if (director.kind !== 'avanco') desenha();
     }
     function tick(real) {
       if (director.kind === 'avanco') { if (!paused) feed(real); audio.update(m, real, paused); return; }
@@ -542,7 +554,9 @@ async function start(opts) {
       if (referee && !(director.kind === 'cena' && cenas && cenas.juiz)) { referee.root.visible = director.kind !== 'replay' && director.kind !== 'cena' && !(play && Math.hypot(refP.x - camera.position.x, refP.z - camera.position.z) < 3.5); if (referee.root.visible && !paused) { moveReferee(viewDt); referee.update(refP, vm, viewDt, camera); } }
       ball.update(vb, viewDt, camera);
       marks.update(vm.userPlayer, play && target, camera, real, play, vb);
-      if (stadium.update) stadium.update(viewDt, vm); if (stadium.setShadowFocus && cenas && cenas.foco && st.quality === 'alta') stadium.setShadowFocus(clamp(cenas.foco.x, -50, 50), clamp(cenas.foco.z, -30, 30));
+      if (stadium.update) stadium.update(viewDt, vm); mira(director.kind === 'cena' || director.kind === 'replay' || director.kind === 'gol' && director.cut);
+      if (stadium.setShadowFocus && cenas && cenas.foco && renderer.shadowMap.enabled) stadium.setShadowFocus(clamp(cenas.foco.x, -50, 50), clamp(cenas.foco.z, -30, 30), foco ? (foco < 6 ? 7 : foco < 14 ? 14 : 30) : 30);
+      if (sombras) sombras.update(ball.mesh);
       hud.update(vm, viewDt); audio.update(m, real, paused || director.kind === 'fim');
     }
     function replay(real) {
@@ -555,11 +569,13 @@ async function start(opts) {
         else { hud.wipe(); toPlay(); }
       }
     }
-    dbg.tick = tick; dbg.render = () => renderer.render(scene, camera); dbg.toPlay = toPlay; dbg.stop = () => { cancelAnimationFrame(raf); };
+    dbg.tick = tick; dbg.render = desenha; dbg.toPlay = toPlay; dbg.stop = () => { cancelAnimationFrame(raf); };
 
     sync(1); rig.update(0, vm);
     rig.cinema({ kind: 'abertura', dur: 8 }); director.kind = 'abertura'; hud.setCinema('abertura');
-    hud.update(vm, 0); renderer.compile(scene, camera);
+    hud.update(vm, 0); 
+    { const amostra = [...models.values()].slice(0, 2); amostra.forEach(k => k._setLod(0)); im.aquece(scene, camera); }      // compila tudo antes da bola rolar
+    { const fila = [...models.values()]; const vai = () => { if (over || !fila.length) return; fila.shift().aquece(); setTimeout(vai, 60); }; setTimeout(vai, 400); }
     document.addEventListener('visibilitychange', onHide);
     raf = requestAnimationFrame(t => { last = t - 16; hud.ready(); frame(t); });
     if (opts.drill) await opts.drill.intro(dbg, resolveEnd);

@@ -137,6 +137,12 @@ function create(R, o) {
       F.ex.value = R.toneMappingExposure; F.kb.value = cor.bloom; F.nit.value = w < sz.x * .8 ? .16 : .10; F.tm.value = (frame = (frame + 1) % 64) * 5.6;
       faz(m.final, null); R.shadowMap.autoUpdate = sh; R.autoClear = ac; R.toneMapping = tm0;
     },
+    /* compila os materiais e as variações da composição, sem mostrar */
+    aquece(scene, camera) {
+      if (!hdr) { R.compile(scene, camera); return; } if (!alvo) monta();
+      const t0 = R.toneMapping, d = [st.foco, st.forca, st.rastro]; R.toneMapping = T.NoToneMapping; R.setRenderTarget(alvo); R.compile(scene, camera); R.setRenderTarget(null); R.toneMapping = t0;
+      if (N.cena) { api.dof(5, 1); api.rastro(.3); pvpOk = true; api.render(scene, camera); } api.dof(0, 0); api.rastro(0); api.render(scene, camera); [st.foco, st.forca, st.rastro] = d; pvpOk = false;
+    },
     passes: () => hdr ? 1 + (st.ao ? 1 : 0) + bl.length * 2 - 1 + (st.forca > 0 && st.foco > 0 ? 1 : 0) + 1 : 1,
     mb() { if (!hdr) return 0; const p = alvo.width * alvo.height; let b = p * (8 + 4) + (st.ms ? p * st.ms * 12 : 0); for (const t of [...bl, dof]) if (t) b += t.width * t.height * 8; if (half) b += half.width * half.height * 4; return Math.round(b / 1048576); },
     dispose() { solta(); if (mats) for (const k in mats) mats[k].dispose(); mats = null; }
@@ -214,14 +220,14 @@ function troca(s, a, b) { if (s.fragmentShader.indexOf(a) < 0) console.warn('Ima
 
 /* pele: luz que atravessa (por canal), dois lóbulos de brilho, poros, lábio e olho úmidos. o = {fino, claro 0..1} */
 function pele(m, o) {
-  if (!m.isMeshStandardMaterial) return; U.det.value = U.det.value || texPoros(); const fino = !!o.fino, u = { tDet: U.det, uSuor: U.suor, uClaro: { value: o.claro } };
+  if (!m.isMeshStandardMaterial) return; U.det.value = U.det.value || texPoros(); const fino = !!o.fino, u = { tDet: U.det, uSuor: U.suor, uClaro: { value: o.claro }, uBarba: { value: o.barba ? 1 : 0 } };
   m.roughness = .56; m.customProgramCacheKey = () => 'pele' + fino;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     troca(s, PARS, PARS + TBN + `
-      uniform sampler2D tDet; uniform float uSuor,uClaro; vec3 pN; float pR2,pO2,pSs,pOl;
+      uniform sampler2D tDet; uniform float uSuor,uClaro,uBarba; vec3 pN; float pR2,pO2,pSs,pOl;
       void RE_Direct_Pele(const in IncidentLight L,const in GeometricContext g,const in PhysicalMaterial m,inout ReflectedLight r){
-        float a=dot(pN,L.direction),b=dot(g.normal,L.direction); vec3 w=vec3(.36,.13,.07)*pSs,n=vec3(a,mix(a,b,.6),mix(a,b,.85));
+        float a=dot(pN,L.direction),b=dot(g.normal,L.direction); vec3 w=vec3(.25,.11,.07)*pSs,n=vec3(a,mix(a,b,.6),mix(a,b,.85));
         vec3 d=clamp((n+w)/(1.+w),0.,1.); d*=mix(vec3(1.),1./(1.+w*.6),.8); r.directDiffuse+=d*L.color*BRDF_Lambert(m.diffuseColor);
         vec3 i=saturate(b)*L.color; r.directSpecular+=i*(BRDF_GGX(L.direction,g.viewDir,g.normal,m.specularColor,1.,m.roughness)*.8+BRDF_GGX(L.direction,g.viewDir,mix(pN,g.normal,.5),m.specularColor,1.,pR2)*pO2); }
       #undef RE_Direct
@@ -231,25 +237,26 @@ function pele(m, o) {
       float lab=cab*smoothstep(1.15,.75,length((q-vec2(.416,.5))/vec2(.026,.036)));
       // testa, nariz e maçãs brilham mais
       float zt=cab*(exp(-pow(length((q-vec2(.235,.5))/vec2(.05,.10)),2.))+exp(-pow(length((q-vec2(.352,.5))/vec2(.045,.022)),2.))*1.2+.6*exp(-pow(length((q-vec2(.355,.43))/vec2(.03,.03)),2.))+.6*exp(-pow(length((q-vec2(.355,.57))/vec2(.03,.03)),2.)));
-      pOl=clamp(zt,0.,1.); float perto=1.-smoothstep(3.,9.,vViewPosition.z);
+      pOl=clamp(zt,0.,1.)*(1.-smoothstep(.375,.39,q.x)); float perto=1.-smoothstep(3.,9.,vViewPosition.z);
       vec4 dt=texture2D(tDet,q*9.); vec3 dn=vec3((dt.rg*2.-1.)*(.30+.12*pOl)*(1.-lab*.5),0.); mat3 B=baseUv(normal);
       #ifdef FINO
         { vec4 d2=texture2D(tDet,q*3.1+.4); float lm=dot(diffuseColor.rgb,vec3(.33)); dn.xy+=(d2.rg*2.-1.)*.10; dt.a=mix(dt.a,d2.a,.6);
           vec3 x1=dFdx(-vViewPosition),y1=dFdy(-vViewPosition),r1=cross(y1,normal),r2=cross(normal,x1); float dd=dot(x1,r1),e=dot(diffuseColor.rgb,vec3(.33));
           vec3 gr=sign(dd)*(dFdx(e)*r1+dFdy(e)*r2)*.0035/mix(.05,.45,uClaro); normal=normalize(mix(normal,normalize(abs(dd)*normal-clamp(gr,-abs(dd)*.35,abs(dd)*.35)),perto*(1.-olho))); }
       #endif
-      normal=normalize(normal+(B[0]*dn.x+B[1]*dn.y)*perto*(1.-olho));
+      normal=normalize(normal+(B[0]*dn.x+B[1]*dn.y)*perto*(1.-olho)*smoothstep(.05,.35,dot(pN,normalize(vViewPosition))));
       // tom irregular e poro mais escuro
       diffuseColor.rgb*=mix(vec3(1.),(vec3(.93,.90,.89)+vec3(.13,.17,.19)*dt.a)*(.93+.10*dt.b),(1.-olho)*max(perto,.25));
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.02,.88,.88),lab*uClaro*.7);
       if(olho>.5){ vec3 c=diffuseColor.rgb; float l=dot(c,vec3(.33)); c=mix(c*1.9,c*vec3(.80,.77,.75),smoothstep(.10,.32,l)); diffuseColor.rgb=c; }`);
     troca(s, '#include <lights_physical_fragment>', `#include <lights_physical_fragment>
       material.specularColor=vec3(.030); float mo=uSuor*(.25+.75*smoothstep(.35,.75,dt.a))*(.35+.65*pOl);
-      material.roughness=clamp(mix(.60,.47,pOl)-mo*.10+(dt.b-.5)*.10-lab*.14,.3,.8); pR2=clamp(.38-mo*.16,.18,.5); pO2=(.16+.55*mo+.35*lab)*(.6+.8*dt.b); pSs=1.;
+      material.roughness=clamp(mix(.60,.47,pOl)-mo*.10+(dt.b-.5)*.10-lab*.06,.3,.8); pR2=clamp(.38-mo*.16,.18,.5); pO2=(.13+.42*mo+.10*lab)*(.6+.8*dt.b); pSs=1.; float ba=uBarba*cab*smoothstep(.355,.372,q.x)*(1.-smoothstep(.49,.53,q.x)); pO2*=1.-.85*ba; material.roughness+=.18*ba; material.specularColor*=1.-.5*max(ba,lab);      // pelo não brilha como pele
       if(olho>.5){ material.specularColor=vec3(.045); material.roughness=.10; pR2=.06; pO2=1.; pSs=.25; }`);
     // reflexo do ambiente some nas dobras escuras
     troca(s, '#include <lights_fragment_end>', `#include <lights_fragment_end>
-      reflectedLight.indirectSpecular*=mix(.75,1.5,olho); reflectedLight.indirectDiffuse*=mix(vec3(1.06,.99,.96),vec3(1.),olho);`);
+      reflectedLight.indirectSpecular*=mix(.75,1.5,olho); if(olho<.5) reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(mix(.55,.04,lab)));      // sem pontos brancos no contorno
+      reflectedLight.indirectDiffuse*=mix(vec3(1.06,.99,.96),vec3(1.),olho);`);
     if (fino) s.fragmentShader = '#define FINO\n' + s.fragmentShader;
   };
 }
@@ -262,7 +269,7 @@ function cabelo(m, liso) {
       float fio(vec3 t,vec3 h,float n){ float d=dot(t,h); return pow(max(1.-d*d,0.),n*.5)*smoothstep(-1.,0.,d); }
       void RE_Direct_Fio(const in IncidentLight L,const in GeometricContext g,const in PhysicalMaterial m,inout ReflectedLight r){
         float nl=dot(g.normal,L.direction); vec3 i=saturate(nl)*L.color; r.directDiffuse+=saturate((nl+.25)/1.25)*L.color*BRDF_Lambert(m.diffuseColor)*.9;
-        ${liso ? `vec3 h=normalize(L.direction+g.viewDir); float k=saturate(nl*1.6+.2); r.directSpecular+=k*L.color*RECIPROCAL_PI*(vec3(.045)*fio(normalize(cT+g.normal*(.10+cR)),h,90.)+m.diffuseColor*1.1*fio(normalize(cT-g.normal*(.12-cR)),h,22.));`
+        ${liso ? `vec3 h=normalize(L.direction+g.viewDir); float k=saturate(nl*1.6+.2); r.directSpecular+=k*L.color*RECIPROCAL_PI*(vec3(.026)*fio(normalize(cT+g.normal*(.10+cR)),h,90.)+m.diffuseColor*.9*fio(normalize(cT-g.normal*(.12-cR)),h,22.));`
           : `r.directSpecular+=i*BRDF_GGX(L.direction,g.viewDir,g.normal,vec3(.018),.5,.62);`} }
       #undef RE_Direct
       #define RE_Direct RE_Direct_Fio`);
@@ -279,11 +286,11 @@ function pano(m, fino) {
     troca(s, PARS, PARS + TBN + 'uniform sampler2D tPan;');
     troca(s, '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       float chu=step(.703,vUv.x)*step(.744,vUv.y);
-      ${fino ? `float pt=(1.-smoothstep(2.5,7.,vViewPosition.z))*(1.-chu); if(pt>.01){ vec3 tr=texture2D(tPan,vUv*62.).rgb; mat3 B=baseUv(normal); normal=normalize(normal+(B[0]*(tr.r*2.-1.)+B[1]*(tr.g*2.-1.))*.22*pt); diffuseColor.rgb*=1.-(1.-tr.b)*.20*pt; }` : ''}`);
+      ${fino ? `float pt=(1.-smoothstep(2.5,7.,vViewPosition.z))*(1.-chu); if(pt>.01){ vec3 tr=texture2D(tPan,vUv*62.).rgb; mat3 B=baseUv(normal); normal=normalize(normal+(B[0]*(tr.r*2.-1.)+B[1]*(tr.g*2.-1.))*.22*pt*smoothstep(.05,.35,dot(normal,normalize(vViewPosition)))); diffuseColor.rgb*=1.-(1.-tr.b)*.20*pt; }` : ''}`);
     troca(s, '#include <lights_physical_fragment>', `#include <lights_physical_fragment>
       material.roughness=mix(material.roughness,.30,chu); material.specularColor=vec3(mix(.028,.05,chu));`);
     troca(s, '#include <lights_fragment_end>', `#include <lights_fragment_end>
-      { float f=pow(1.-saturate(dot(normal,geometry.viewDir)),3.)*(1.-chu); reflectedLight.directDiffuse*=1.+.35*f; reflectedLight.indirectDiffuse*=1.+.8*f; reflectedLight.indirectSpecular*=mix(.6,1.,chu); }`);
+      { float f=pow(1.-saturate(dot(normal,geometry.viewDir)),3.)*(1.-chu); reflectedLight.directDiffuse*=1.+.35*f; reflectedLight.indirectDiffuse*=1.+.8*f; reflectedLight.indirectSpecular*=mix(.6,1.,chu); reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(mix(.35,2.,chu))); }`);
   };
 }
 
@@ -293,6 +300,9 @@ function estudio(R, scene, k = 1) {
   es.add(new T.Mesh(new T.SphereGeometry(20, 16, 12), new T.MeshBasicMaterial({ color: new T.Color(.13, .14, .15).multiplyScalar(k), side: T.BackSide }))); lx('#fff4e6', 9, 5, 5, 5, 6, 6); lx('#dfeaff', 3.5, 4, 7, -8, 2, 3); lx('#eaf2ff', 7, 9, 2, 0, 6, -8); lx('#6a7358', .5, 30, 30, 0, -4, 0);
   const pm = new T.PMREMGenerator(R), t0 = R.toneMapping; R.toneMapping = T.NoToneMapping; const rt = pm.fromScene(es, .04); R.toneMapping = t0; pm.dispose(); es.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); scene.environment = rt.texture; return rt;
 }
+
+/* reflexo simples por horário: refaz o ambiente se o aparelho descartar o contexto gráfico */
+function ceu(R, scene, look) { return estudio(R, scene, look === 'noite' ? .45 : .8); }
 
 /* ---------- Nível automático e resolução dinâmica ---------- */
 const CHAVE = 'imagem-nivel'; let medido = null;
@@ -314,7 +324,7 @@ const nivel = q => NIVEL[q] ? q : mede();
 
 /* Resolução dinâmica: escala do alvo por degraus, com histerese; se baixar não ajuda, o gargalo é outro e a escala volta. */
 function dinamica(im, o) {
-  const D = [1, .88, .77, .67, .58, .5], S = { i: 0, ema: 16.7, lento: 0, folga: 0, corte: 0, espera: 0, antes: 0, veto: 12, vt: 0, ms: 0 };
+  const D = [1, .88, .77, .67, .58, .5], S = { i: 0, ema: 16.7, lento: 0, folga: 0, corte: 0, espera: 0, antes: 0, veto: 12, vt: 0, ms: 0 }; Object.defineProperty(S, 'esc', { get: () => D[S.i] });
   return Object.assign(S, {
     passo(ms, dt) {
       if (ms > 250) return; S.ms = ms; S.ema += (ms - S.ema) * .06; S.vt -= dt; if (S.espera > 0) { S.espera -= dt; if (S.espera <= 0 && S.antes) { if (S.ema > S.antes * .95 && S.ema < 40) { S.i = Math.max(0, S.i - 1); S.vt = 20; o.escala(D[S.i]); } S.antes = 0; } return; }
@@ -325,8 +335,8 @@ function dinamica(im, o) {
         else if (S.corte < 3) { S.corte++; S.espera = 1.5; o.corta(S.corte); if (S.corte === 3 && o.rebaixa) o.rebaixa(); }
         else S.vt = 10;
       } else if (S.folga > S.veto && S.i > 0) { S.folga = 0; S.i--; S.espera = 1; S.antes = 0; o.escala(D[S.i]); }
-    }, get esc() { return D[S.i]; }
+    }
   });
 }
-return { create, NIVEL, hdrOk, passe, sombras, pele, cabelo, pano, estudio, nivel, mede, medida, guarda, dinamica, U };
+return { create, NIVEL, hdrOk, passe, sombras, pele, cabelo, pano, estudio, ceu, nivel, mede, medida, guarda, dinamica, U };
 })();

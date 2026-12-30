@@ -16,7 +16,7 @@ vec3 gradeTom(vec3 c){
   return clamp(mix(f,min(h,vec3(1.)),.45*(1.-smoothstep(.5,1.6,l))),0.,1.); }`;
 const CURVE = CURVA + ` vec3 CustomToneMapping(vec3 c){ return gradeTom(c*toneMappingExposure); }`;
 T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', CURVE);
-const EXP = { dia: .72, tarde: .72, noite: .64, estudio: .74 };
+const EXP = { dia: .72, tarde: .90, noite: .72, estudio: .74 };
 const lin = c => new T.Color(c).convertSRGBToLinear();
 function apply(renderer, look) {
   renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.CustomToneMapping;

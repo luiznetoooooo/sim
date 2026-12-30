@@ -305,8 +305,9 @@ function mount(host, o = {}) {
   const box = document.createElement('div'); box.className = 'sc-stage'; host.appendChild(box);
   const cv = document.createElement('canvas'); box.appendChild(cv);
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
-  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
+  window.Grade.apply(renderer, 'estudio');
   const scene = new THREE.Scene(); if (o.bg) scene.background = new THREE.Color(o.bg);
+  const amb = window.Imagem ? window.Imagem.estudio(renderer, scene, 0.6) : null;
   const camera = new THREE.PerspectiveCamera(30, 1.6, 0.1, 400);
   if (o.quality === 'alta') { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
   if (o.lights !== false) {
@@ -327,7 +328,7 @@ function mount(host, o = {}) {
     dispose() {
       if (dead) return; dead = true; cancelAnimationFrame(raf); dir.dispose();
       scene.traverse(n => { if (n.geometry) n.geometry.dispose(); if (n.material) [].concat(n.material).forEach(k => { if (k.map) k.map.dispose(); k.dispose(); }); });
-      renderer.dispose(); renderer.forceContextLoss(); box.remove();
+      if (amb) amb.dispose(); renderer.dispose(); renderer.forceContextLoss(); box.remove();
     } };
   const loop = now => { if (dead) return; raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now; st.step(dt); };
   fit(); raf = requestAnimationFrame(loop);

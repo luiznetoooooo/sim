@@ -69,7 +69,7 @@ class Pano:
         W_=s.W; s.slv=W_[:,[7,8,9,11,12,13]].sum(1)+.5*W_[:,[22,23]].sum(1)
         y=s.X[:,1]; x=np.abs(s.X[:,0]); s.pin=np.clip(1-np.hypot(x/.13,(y-1.5)/.05*(y<1.5))+.35,0,1)*(s.slv<.1); s.pin[(y>1.475)&(x<.1)]=1
         s.nv=nv; s.margin()
-        a=J[7]; dl=J[8]-J[7]; dl=dl/np.linalg.norm(dl); r=np.c_[x,s.X[:,1:]]-a; al=r@dl; up=(r-al[:,None]*dl)@np.array([-dl[1],dl[0],0]); s.topo=sm01((up-.02)/.05)*sm01((.13-al)/.09)*(s.pin<.01)
+        a=J[7]; dl=J[8]-J[7]; dl=dl/np.linalg.norm(dl); r=np.c_[x,s.X[:,1:]]-a; al=r@dl; up=(r-al[:,None]*dl)@np.array([-dl[1],dl[0],0]); s.along=al; s.punho=sm01((al-.10)/.09); s.topo=sm01((up-.02)/.05)*sm01((.13-al)/.09)*(s.pin<.01)
         # o corpo encolhe onde a camisa em repouso já o corta
         for _ in range(4):
             SN=normais(s.X,s.T); BN=normais(s.BX,s.BT); d,i=cKDTree(s.X).query(s.BX,k=4); w=1/(d+1e-3)**2; w/=w.sum(1)[:,None]; sd=(np.einsum('vkj,vkj->vk',s.BX[:,None]-s.X[i],SN[i])*w).sum(1); f=np.where((d[:,0]<.05),np.clip(sd+.007,0,.04),0); f[s.BX[:,1]>1.47]*=0
@@ -79,8 +79,9 @@ class Pano:
     def colide(s,P,col,ks=1.):
         for tree,XX,NN,idx,mg in col:
             d,i=tree.query(P[idx],k=3); w=1/(d+1e-3)**2; w/=w.sum(1)[:,None]; sd=(np.einsum('vkj,vkj->vk',P[idx][:,None]-XX[i],NN[i])*w).sum(1); n=np.einsum('vk,vkj->vj',w,NN[i]); n/=np.maximum(np.linalg.norm(n,axis=1),1e-9)[:,None]
-            f=np.where(sd<mg,np.minimum(mg-sd,.03),0)*ks*(d[:,0]<.1); P[idx]+=n*f[:,None]; s.cont[idx]|=f>0
-    def sim(s,L0,passos=60,assenta=70,it=12,g=-6.,str_=1.05,comp=.35,bend=.12,puxa=.02,ombro=.1,verb=False,hem=False):
+            f=np.where(sd<mg,np.minimum(mg-sd,.03),0)*(ks[idx])*(d[:,0]<.1); P[idx]+=n*f[:,None]; s.cont[idx]|=f>0
+    def sim(s,L0,passos=60,assenta=70,it=12,g=-6.,str_=1.05,comp=.35,bend=.12,puxa=.02,ombro=.1,verb=False,hem=False,enc=0.,manga=0.):
+        ax=np.exp(-(((np.abs(s.X[:,0])-.21)/.10)**2+((s.X[:,1]-1.31)/.10)**2))*(1-sm01((s.along-.05)/.08)); fL=1-enc*np.clip((ax[s.E[:,0]]+ax[s.E[:,1]])*.75,0,1); fB=1-enc*np.clip((ax[s.Be[:,0]]+ax[s.Be[:,1]])*.75,0,1)
         I3=np.eye(3); q=[qR(R) for R in L0]
         def pose(t):
             L=[Rq(np.r_[0,0,0,1]*(1-t)*(1 if a[3]>=0 else -1)+a*t) if not np.allclose(a,[0,0,0,1]) else I3 for a in q]; return ossos(L)
@@ -93,18 +94,18 @@ class Pano:
             col=[(cKDTree(BX[~s.barm]),BX[~s.barm],BN[~s.barm],torso,.006),(cKDTree(BX[s.barm]),BX[s.barm],BN[s.barm],braco,.007),(cKDTree(CX),CX,CN,baixo,.005)]
             V=(X-Xp)*(.93 if k<passos else .86); mv=np.linalg.norm(V,axis=1); V*=np.minimum(1,.02/np.maximum(mv,1e-9))[:,None]
             Xp=X.copy(); X=X+V*.6+mov*.55; X[:,1]+=g*dt*dt; s.cont=np.zeros(s.nv,bool)
-            pk=(s.pin+puxa*(s.pin<.01)*(1-s.slv)*(1 if not hem else np.clip((s.X[:,1]-1.0)/.12,0,1))+ombro*s.topo)[:,None]; w=1-.98*s.pin
+            pk=(s.pin+puxa*(s.pin<.01)*(1-s.slv)*(1 if not hem else np.clip((s.X[:,1]-1.0)/.12,0,1))+ombro*s.topo+manga*s.punho)[:,None]; w=1-.98*s.pin
             for i in range(it):
                 X+=(ALVO-X)*pk
-                for E,LL,cs,st,co in((s.E,s.L,s.cE,1.,comp),(s.Be,s.BL,s.cB,bend*.7,bend)):
+                for E,LL,cs,st,co in((s.E,s.L*fL,s.cE,1.,comp),(s.Be,s.BL*fB,s.cB,bend*.7,bend)):
                     for c in cs:
                         a,b=E[c,0],E[c,1]; d=X[a]-X[b]; l=np.linalg.norm(d,axis=1); r=LL[c]; e=np.where(l>r*str_,(l-r*str_)*st,np.where(l<r,(l-r)*co,0)) if st==1. else np.where(l>r,(l-r)*st,(l-r)*co)
                         wa,wb=w[a],w[b]; f=(e/np.maximum(l,1e-9)/(wa+wb))[:,None]*d; X[a]-=f*wa[:,None]; X[b]+=f*wb[:,None]
-                if i%3==2 or i==it-1: s.colide(X,col)
+                if i%3==2 or i==it-1: s.colide(X,col,1-np.clip(ax*1.6,0,1) if enc>.2 else np.ones(s.nv))
             # atrito: onde encosta, anda com o corpo
             s_=s.cont; Xp[s_]+= (X[s_]-Xp[s_])*.5
             if verb and k%30==0: print(k,np.abs(X-Xp).max())
-        s.M=M; s.col=col; return X,AL,M
+        s.M=M; s.col=col; s.livre=1-np.clip(ax*1.6,0,1) if enc>.2 else np.ones(s.nv); return X,AL,M
     def alisa(s,V,n,f=.5): # média com os vizinhos
         import scipy.sparse as sp
         a=np.r_[s.E[:,0],s.E[:,1]]; b=np.r_[s.E[:,1],s.E[:,0]]; A=sp.csr_matrix((np.ones(len(a)),(a,b)),shape=(s.nv,s.nv)); A=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A

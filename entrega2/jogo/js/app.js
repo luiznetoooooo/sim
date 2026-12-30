@@ -34,7 +34,7 @@ const HAIR = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#cfa763', '#8f8a84', 
 const BOOTS = ['#f4f5f7', '#14161a', '#e8372c', '#d8f13a', '#2f7df0', '#ff6a1f', '#f25fa8', '#21d3b8', '#d9b04a', '#7a3ff2', '#0b0c0e', '#0d7a4a'];
 const LOOKN = { hair: 16, beard: 7, brow: 4 }, BROWS = ['Fina', 'Reta', 'Grossa', 'Marcada'], BEARDS = ['Sem barba', 'Por fazer', 'Cavanhaque', 'Cheia', 'Bigode', 'Só no queixo', 'Contorno'];
 const DIFF = ['Iniciante', 'Amador', 'Profissional', 'Craque', 'Lenda'];
-const DEFAULTS = { matchMinutes: 8, difficulty: 1, camera: '', camV: 2, quality: 'media', sound: true, side: 'direita', buttons: 'normal', radar: true, replay: true };
+const DEFAULTS = { matchMinutes: 8, difficulty: 1, camera: '', camV: 2, quality: 'auto', sound: true, side: 'direita', buttons: 'normal', radar: true, replay: true };
 
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const SEM = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -238,6 +238,7 @@ const settings = () => Object.assign({}, DEFAULTS, S.C && S.C.settings);
 function upgrade(C) {
   const s = C && C.settings; if (!s) return C;
   if (s.camV !== 2) { if (!s.camera || s.camera === 'jogador') s.camera = 'bola'; s.camV = 2; }
+  if (s.imgV !== 1) { if (!s.quality || s.quality === 'media') s.quality = 'auto'; s.imgV = 1; }      // o antigo padrão passa a ser medido no aparelho
   return C;
 }
 
@@ -735,7 +736,7 @@ function tOpts() {
     ${row('Tempo de partida', 'Minutos reais para os 90 do jogo', stepper('minutes', s.matchMinutes + ' min', s.matchMinutes <= 4, s.matchMinutes >= 20))}
     ${row('Dificuldade', 'Afeta adversários e o rigor da sua nota', seg('set', DIFF.map((l, i) => ['difficulty:' + i, l]), 'difficulty:' + s.difficulty))}
     ${cams.length ? row('Câmera', 'Na partida, um botão solta a câmera para você mover com o dedo', cams.length > 4 ? stepper('cam', esc((cams.find(c => c.id === s.camera) || cams[0]).label)) : seg('set', cams.map(c => ['camera:' + c.id, esc(c.label)]), 'camera:' + (s.camera || cams[0].id))) : ''}
-    ${row('Qualidade gráfica', 'Baixe se a partida travar no seu aparelho', seg('set', [['quality:baixa', 'Baixa'], ['quality:media', 'Média'], ['quality:alta', 'Alta']], 'quality:' + s.quality))}
+    ${row('Qualidade gráfica', 'Automática mede o seu aparelho e ajusta sozinha', seg('set', [['quality:auto', 'Automática'], ['quality:baixa', 'Baixa'], ['quality:media', 'Média'], ['quality:alta', 'Alta'], ['quality:ultra', 'Ultra']], 'quality:' + s.quality))}
     ${row('Botões de ação', 'Lado da tela onde ficam passe e chute', seg('set', [['side:esquerda', 'Esquerda'], ['side:direita', 'Direita']], 'side:' + s.side))}
     ${row('Tamanho dos botões', 'Aumente se errar o toque durante a partida', seg('set', [['buttons:normal', 'Normal'], ['buttons:grande', 'Grande']], 'buttons:' + s.buttons))}
     ${row('Radar', 'Mapa com a posição de todos os jogadores', seg('set', [['radar:true', 'Mostrar'], ['radar:false', 'Esconder']], 'radar:' + s.radar))}

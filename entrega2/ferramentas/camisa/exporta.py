@@ -10,7 +10,7 @@ for kind in('shirt','long'):
     p=Pano(kind); R={q:pickle.load(open(f'r_{kind}_{q}.pkl','rb')) for q in('arm','leg','legR')}
     if not dA: dA=[dirs(r[1],'arm').round(4).tolist() for r in R['arm']]; dL=[dirs(r[1],'leg').round(4).tolist() for r in R['leg']]
     x,y=p.X[:,0],p.X[:,1]; fore=p.W[:,8]+p.W[:,9]+p.W[:,12]+p.W[:,13]
-    mA=sm01(np.abs(x)/.06)*sm01((y-1.0)/.15); mA*=1-sm01((fore-.02)/.35) if kind=='long' else 1
+    mA=sm01(np.abs(x)/.06)*sm01((y-1.0)/.15); mA*=1-sm01((fore-.15)/.6) if kind=='long' else 1
     mL=1-sm01((y-1.1)/.12); DD=[r[5]*mA[:,None] for r in R['arm']]+[r[5]*mL[:,None] for r in R['leg']]+[r[5]*mL[:,None] for r in R['legR']]
     Q=np.array(DD); print(kind,'max',np.abs(Q).max((1,2)).round(3)); N0=normais(p.X,p.T); man[kind]=[]
     for lod in range(3):

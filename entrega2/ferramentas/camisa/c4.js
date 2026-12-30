@@ -1,0 +1,3 @@
+window.CEL=[];window.COLS=8;for(const [c,p,y,f] of [['throwin',.4,0,'t'],['fe_ceu',.5,20,'o'],['fe_ceu',.5,180,'t'],['fe_dedo',.4,-20,'t'],['cele1',.95,60,'t'],['sprint',.0,120,'t'],['sprint',.7,150,'t'],['jog',.3,60,'t']])CEL.push([c,p,y,f,{kit:'azul'}]);
+for(const v of ['b2','c7','d1','e9','f4','g3','h8','k5'])CEL.push(['fe_aviao',.3,160,'t',{id:v,kit:'azul'}]);
+for(const [c,p,y,f] of [['throwin',.4,0,'t'],['fe_ceu',.5,20,'o'],['fe_ceu',.5,180,'t'],['fe_dedo',.4,-20,'t'],['cele1',.95,60,'t'],['sprint',.0,120,'t'],['gk_punch',.55,0,'t'],['wave',.5,20,'t']])CEL.push([c,p,y,f,{kit:'listra',long:1}]);

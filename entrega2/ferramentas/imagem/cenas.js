@@ -11,13 +11,14 @@ const draw=()=>{C.updateMatrixWorld();S.updateMatrixWorld();if(SB)SB.update(null
 window.__fim=()=>{pls.forEach(p=>p[0].dispose());I&&I.dispose&&I.dispose();R.dispose();R.forceContextLoss();cv.remove()};
 const app=(skin,hair,hc,beard,face)=>({skin,hair,hairColor:hc,beard,face,boots:3});`;
 module.exports={
+ nivel:`async()=>{localStorage.removeItem('imagem-nivel');const t=performance.now(),n=Imagem.mede();return{n,ms:Imagem.medida.ms,total:performance.now()-t}}`,
  // jogada vista de câmera de TV baixa
  jogo:`async(time='dia',q='alta')=>{${base}const st=est(time,q);IM(time,q);await new Promise(r=>setTimeout(r,900));const K=[tm(0).kit,tm(1).kit];let k=0;for(let i=0;i<22;i++){const a=i*2.4,r=3+i*1.1,x=30+Math.cos(a)*r*.8,z=Math.sin(a)*r;P({id:'j'+i,name:'Jogador '+i,num:i+2,isUser:i===0},Math.min(50,x),z,i*1.7,null,q,K[i%2],Math.cos(i*1.7)*(i%4)*1.6,Math.sin(i*1.7)*(i%4)*1.6)}
  VM.ball.x=31;VM.ball.z=1;C.fov=34;C.position.set(16,4.2,9);C.lookAt(34,.9,-1);C.updateProjectionMatrix();st.update(.016,VM);go(8,st);draw();return draw()}`,
  rostos:`async(time='dia',q='alta')=>{${base}const st=est(time,q);IM(time,q);await new Promise(r=>setTimeout(r,900));[[0,3,2,1,0],[2,2,0,2,3],[3,12,0,3,5],[5,1,0,1,7]].forEach((a,i)=>{P({id:'r'+i,name:'X',num:i+7,isUser:true,height:180},30+0,(i-1.5)*.52,Math.PI,null,q,null,0,0,{closeup:true})
  ;const l=pls[i];l[0].dispose();const m=Players3D.create({ref:{id:'r'+i,name:'X',num:7,isUser:true,height:180,app:app(...a)},kit:tm(0).kit,quality:q});S.add(m.root);l[0]=m});
  VM.ball.x=30;C.fov=20;C.position.set(24.9,1.68,0.25);C.lookAt(30,1.55,0);C.updateProjectionMatrix();st.update(.016,VM);go(4,st,6);if(I)I.dof(5.0,1);draw();return draw()}`,
- close:`async(time='noite',sk='3',hair='2',q='alta')=>{${base}const st=est(time,q);IM(time,q);await new Promise(r=>setTimeout(r,900));const m=Players3D.create({ref:{id:'c'+sk,name:'X',num:7,isUser:true,height:180,app:app(+sk,+hair,+sk>2?0:2,sk==='5'?1:sk==='0'?1:3)},kit:tm(0).kit,quality:q});S.add(m.root);pls.push([m,{ref:{},x:30,z:0,vx:0,vz:0,fx:-.95,fz:.3,onPitch:true,act:null,energy:100,gph:.2,closeup:true}]);
+ close:`async(time='noite',sk='3',hair='2',q='alta')=>{${base}const st=est(time,q);IM(time,q);await new Promise(r=>setTimeout(r,900));const m=Players3D.create({ref:{id:'c'+sk,name:'X',num:7,isUser:true,height:180,app:app(+sk,+hair,+sk>2?0:2,sk==='5'?4:sk==='0'?1:sk==='2'?2:3)},kit:tm(0).kit,quality:q});S.add(m.root);pls.push([m,{ref:{},x:30,z:0,vx:0,vz:0,fx:-.95,fz:.3,onPitch:true,act:null,energy:100,gph:.2,closeup:true}]);
  VM.ball.x=30;C.fov=16;C.position.set(27.6,1.64,0.55);C.lookAt(30,1.6,0);C.updateProjectionMatrix();st.update(.016,VM);go(4,st,6);if(I)I.dof(2.4,1);draw();return draw()}`,
  corpo:`async(time='dia',q='alta')=>{${base}const st=est(time,q);IM(time,q);await new Promise(r=>setTimeout(r,900));P({id:'a1',name:'Silva',num:10,isUser:true,app:app(3,12,0,3,3)},30,-.7,Math.PI,null,q,null,-3,0);P({id:'a2',name:'Souza',num:9,app:app(1,3,2,1,0)},30.6,.9,0.4,null,q,tm(1).kit,4,1);
  VM.ball.x=30;C.fov=26;C.position.set(24.5,1.5,1.4);C.lookAt(30.2,.95,0);C.updateProjectionMatrix();st.update(.016,VM);go(14,st,6);draw();return draw()}`,
