@@ -78,12 +78,43 @@ function core(m) {
       Engine.stage(m, w, u.team, bu - w.x * d, [[w, bu * d, sg * rn(19, 25), d, -sg * .5], [u, rn(34, 38) * d, -sg * rn(0, 6), d, sg]]);
       return { q: 2, kind: 'apoio', side: 'ataque', text: `${nick(w)} chega à linha de fundo. ${nm} pede na área`, tip: 'Peça a bola e ache espaço' };
     }
+    if ((ROLE[u.pos] || [1])[0] >= .55 && mates.length && m.rng() < .42) {                                      // infiltração: o companheiro carrega e serve na corrida
+      const w = mates.sort((a, b) => hyp(a.x - u.x, a.z - u.z) - hyp(b.x - u.x, b.z - u.z))[Math.min(1, mates.length - 1)], bu = rn(19, 26), z = clamp(w.z, -14, 14), sg = z > 4 ? -1 : z < -4 ? 1 : side;
+      Engine.stage(m, w, u.team, bu - w.x * d, [[w, bu * d, z, d, sg * .3], [u, (bu + rn(3, 7)) * d, z + sg * rn(8, 12), d, -sg * .2]]);
+      const off = Math.max(Engine.offsideU(m, u.team), bu); if (u.x * d > off - .6) u.x = (off - .6) * d;
+      return { q: 2, kind: 'apoio', tipo: 'infiltra', side: 'ataque', text: `${nick(w)} tem a bola e procura ${nm} na corrida`, tip: 'Ataque o espaço' };
+    }
     const bu = rn(19, 30), z = clamp(Math.abs(u.z) * side, -22, 22);
     Engine.stage(m, u, u.team, bu - u.x * d, [[u, bu * d, z, d * (52.5 - bu), -z]]);
     return { q: 2, kind: 'posse', side: 'ataque', text: bu > 25 ? `${nm} recebe perto da área` : `${nm} parte com a bola no ataque`, tip: 'Avance, passe ou arrisque' };
   }
+  // O que o cartão do lance mostra: tipo de chance, objetivo, papel, quem passa e os pontos marcados no gramado
+  function guia(s, u) {
+    const d = m.tm[u.team].dir, b = m.ball, o = b.owner, lado = z => (Math.abs(z) < 7 ? 'no meio' : z * d < 0 ? 'à esquerda' : 'à direita');
+    const pt = (x, z) => ({ x: clamp(x, -51, 51), z: clamp(z, -32, 32) }), uu = u.x * d;
+    s.min = Math.floor(m.minute); s.marcas = []; s.meta = 'Gol ou assistência';
+    if (s.kind === 'apoio' && o) {
+      const off = Math.max(Engine.offsideU(m, u.team), b.x * d) - .5, cruza = Math.abs(b.z) > 14, sg = Math.sign(b.z) || 1;
+      s.zona = cruza ? pt(d * clamp(Math.min(uu + 7, off), uu - 3, 45), clamp(u.z, -4, 4) - sg) : pt(d * clamp(Math.min(uu + 6, off), uu, 44), u.z * .8);
+      s.titulo = cruza ? 'Cruzamento na área' : 'Passe em profundidade'; s.papel = cruza ? 'Entre na área e finalize' : 'Corra até a marca'; s.passe = `${nick(o)}, ${lado(b.z)}`; s.meta = 'Marque o gol';
+      s.marcas = [{ de: b, ate: s.zona }, { eu: 1, ate: s.zona }, { anel: s.zona, nome: 'Receba aqui' }]; Engine.promete(m, true, .7);
+    } else if (s.kind === 'passe') {
+      const q = Engine.encontro(m, u), k = b.kick && b.kick.p; s.zona = pt(q.x, q.z); s.titulo = uu > 32 ? 'Bola na área' : 'Lançamento'; s.papel = 'Domine na corrida'; s.passe = k ? `${nick(k)}, bola a caminho` : 'Bola a caminho'; s.meta = uu > 30 ? 'Marque o gol' : s.meta;
+      s.marcas = [{ de: b, ate: s.zona }, { anel: s.zona, nome: 'Receba aqui' }];
+    } else if (s.kind === 'posse') {
+      const g = { x: d * 52.5, z: 0 }, dist = Math.round(hyp(g.x - u.x, u.z)), p = Engine.bestPass(m, u, .45), q = p && p.target; s.titulo = dist < 20 ? 'Chance de gol' : 'Ataque com a bola'; s.papel = dist < 22 ? `Chute: gol a ${dist} metros` : `Avance: gol a ${dist} metros`;
+      s.passe = q ? `${nick(q)}, ${lado(q.z)}` : ''; s.marcas = [{ de: b, ate: { x: u.x + (g.x - u.x) * .45, z: u.z * .55 }, seta: 1 }]; if (q) s.marcas.push({ anel: q, nome: nick(q) });
+    } else if (s.kind === 'defesa' && o) {
+      const gx = -d * 52.5 - o.x, l = hyp(gx, o.z) || 1, z = pt(o.x + gx / l * 4, o.z - o.z / l * 4); s.titulo = 'Defenda o seu gol'; s.meta = 'Não deixe finalizar'; s.papel = 'Fique entre a bola e o gol'; s.passe = ''; s.foe = nick(o);
+      s.marcas = [{ de: o, ate: { x: o.x + gx / l * 11, z: o.z - o.z / l * 11 }, mau: 1 }, { anel: o, nome: s.foe, mau: 1 }, { anel: z, nome: 'Feche aqui' }];
+    } else {
+      const r = m.restart, tk = r && r.taker; s.titulo = { penalti: 'Pênalti', falta: 'Falta perigosa', escanteio: 'Escanteio' }[s.kind] || 'Lance'; s.meta = 'Marque o gol';
+      s.papel = s.kind === 'escanteio' ? 'Ataque a bola na área' : s.kind === 'falta' ? 'Bata direto ou levante' : tk === u ? 'Mire e segure o chute' : 'Peça para bater'; s.passe = s.kind === 'escanteio' && tk ? `${nick(tk)}, na cobrança` : '';
+      if (s.kind === 'escanteio' && tk) { s.zona = pt(d * 45, clamp(u.z, -4, 4)); s.marcas = [{ de: r, ate: s.zona }, { anel: s.zona, nome: 'Ataque aqui' }]; }
+    }
+  }
   function begin(s) {
-    const u = me(); s.t = 0; s.g = m.score.slice(); s.lost = 0; s.won = 0; s.team = u.team; s.t0 = m.t; s.tk = u.st.tackles; s.sh = u.st.shots; s.as = u.st.assists; s.gl = u.st.goals; s.min = Math.floor(m.minute); s.touched = false; s.log = m.log.length; if (s.kind === 'passe') Engine.afina(m);      // ainda fora da tela: a bola passa a ir para o ponto futuro
+    const u = me(); s.t = 0; s.g = m.score.slice(); s.lost = 0; s.won = 0; s.team = u.team; s.t0 = m.t; s.tk = u.st.tackles; s.sh = u.st.shots; s.as = u.st.assists; s.gl = u.st.goals; s.min = Math.floor(m.minute); s.touched = false; s.log = m.log.length; if (s.kind === 'passe') Engine.afina(m); guia(s, u);      // ainda fora da tela: a bola passa a ir para o ponto futuro
     S.cur = s; S.live = true; S.n++; return s;
   }
   function done(dt) {                                        // true quando a jogada terminou
@@ -115,7 +146,7 @@ function core(m) {
     return s.t > 26 && !(bu < -30) || s.t > 40;
   }
   function end() {
-    const s = S.cur, p = m.userPlayer; S.live = false; S.cur = null; S.last = m.minute; if (!s) return null;
+    const s = S.cur, p = m.userPlayer; m.promessa = null; S.live = false; S.cur = null; S.last = m.minute; if (!s) return null;
     const nm = nick(p), gol = m.score[s.team] > s.g[s.team], sofreu = m.score[1 - s.team] > s.g[1 - s.team], st = p.st;
     const shot = m.log.slice(s.log).reverse().find(e => e.type === 'shot' && e.id === p.ref.id);
     let r;
@@ -134,6 +165,7 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&a
 const f1 = v => v.toFixed(1).replace('.', ',');
 const RATE = 17;                                             // segundos de jogo por segundo real, na velocidade normal
 const SPEEDS = [1, 2, 4];
+const LER = 1.9, PASSO = .7;                                 // tempo de leitura do cartão e de cada número da contagem
 
 function mount(root, o) {                                    // o: {m, home, away, kit:[..], onPause, onFinish, speed}
   const m = o.m, C = core(m), teams = [o.home, o.away], host = root.querySelector('.hud') || root;
@@ -144,10 +176,14 @@ function mount(root, o) {                                    // o: {m, home, awa
     <div class="mo-bar"><i></i></div>
     <div class="mo-mid"><ol class="mo-feed" aria-live="polite"></ol><div class="mo-side"><canvas class="mo-pitch"></canvas><div class="mo-me"><b class="mo-n"></b><span class="mo-r"></span><p></p></div></div></div>
     <footer class="mo-bot"><button type="button" data-m="pause">Pausar</button><button type="button" data-m="speed">Velocidade 1x</button><button type="button" data-m="end">Ir até o apito final</button></footer>
-    <div class="mo-call" hidden><p class="mo-cm"></p><h2></h2><p class="mo-ct"></p><p class="mo-ci"></p><button type="button" data-m="enter" class="main">Entrar no lance</button></div>`;
+    `;
   host.appendChild(box);
-  const $ = q => box.querySelector(q), goals = box.querySelectorAll('.mo-g b'), time = $('.mo-g em'), feedEl = $('.mo-feed'), cv = $('.mo-pitch'), g = cv.getContext('2d'), call = $('.mo-call');
-  let logI = m.log.length, wait = 0, speed = clamp(o.speed | 0, 0, 2), drawT = 0, shown = '', chatT = m.minute + 4, enter = null, callT = 0, ask = 0, first = true;
+  // Preparação do lance: cartão, contagem e marcas no gramado, com o 3D parado por baixo
+  const prep = document.createElement('div'); prep.className = 'mo-prep'; prep.hidden = true;
+  prep.innerHTML = '<svg class="mo-guia" aria-hidden="true"></svg><section class="mo-card" role="status"><header><b class="mo-cm"></b><span></span></header><h2></h2><dl></dl><p>Toque no campo para começar já</p></section><b class="mo-n3" aria-hidden="true"></b>';
+  host.insertBefore(prep, host.firstChild); const svg = prep.firstChild, card = prep.children[1], num = prep.lastChild;
+  const $ = q => box.querySelector(q), goals = box.querySelectorAll('.mo-g b'), time = $('.mo-g em'), feedEl = $('.mo-feed'), cv = $('.mo-pitch'), g = cv.getContext('2d');
+  let logI = m.log.length, wait = 0, speed = clamp(o.speed | 0, 0, 2), drawT = 0, shown = '', chatT = m.minute + 4, conta = null, guiaT = 0, ask = 0, first = true;
   const nm = t => teams[t] ? teams[t].name : '';
 
   function line(min, text, cls, team) {
@@ -203,19 +239,18 @@ function mount(root, o) {                                    // o: {m, home, awa
     const b = e.target.closest('[data-m]'); if (!b) return; const a = b.dataset.m;
     if (a === 'pause') o.onPause();
     else if (a === 'speed') { speed = (speed + 1) % 3; label(); if (o.onSpeed) o.onSpeed(speed); }
-    else if (a === 'enter' && enter) { const f = enter; enter = null; f(); }
     else if (a === 'end') { if (!ask) { ask = 3; b.textContent = 'Simular o resto? Toque de novo'; b.classList.add('hot'); } else { ask = 0; label(); o.onFinish(); } }
   }
   const label = () => { $('[data-m=speed]').textContent = `Velocidade ${SPEEDS[speed]}x`; const b = $('[data-m=end]'); b.textContent = 'Ir até o apito final'; b.classList.remove('hot'); };
   box.addEventListener('click', onClick); label();
 
   const api = {
-    core: C, box, get live() { return C.S.live; }, get calling() { return !!enter; },
+    core: C, box, get live() { return C.S.live; }, get prep() { return !!conta; },
     show() {
-      box.hidden = false; call.hidden = true; logI = Math.max(logI, 0); wait = .5; if (first) { first = false; line(0, `Bola rolando para ${o.home.name} e ${o.away.name}`, 'mark'); }
+      box.hidden = false; limpa(); logI = Math.max(logI, 0); wait = .5; if (first) { first = false; line(0, `Bola rolando para ${o.home.name} e ${o.away.name}`, 'mark'); }
       info(); pitch();
     },
-    hide() { box.hidden = true; call.hidden = true; enter = null; },
+    hide() { box.hidden = true; limpa(); },
     /* Avança a partida acelerada. Devolve a situação quando surge um lance do usuário. */
     advance(real, step) {
       if (ask) { ask -= real; if (ask <= 0) { ask = 0; label(); } }
@@ -233,21 +268,56 @@ function mount(root, o) {                                    // o: {m, home, awa
       read(); info(); drawT -= real; if (drawT <= 0) { drawT = .05; pitch(); }
       return null;
     },
-    /* Chamada para o lance: mostra o aviso e chama go() ao toque ou depois de alguns segundos. */
+    /* Lance do usuário: monta o cartão. go() troca para o 3D; a partida fica parada até conta(real) devolver false. */
     call(s, go) {
-      C.begin(s); Engine.setLive(m, true); line(s.min, s.text, 'me', s.team);
-      $('.mo-cm').textContent = m.clock || s.min + "'"; call.querySelector('h2').textContent = s.side === 'defesa' ? 'Segura essa!' : 'É com você!';
-      $('.mo-ct').textContent = s.text; $('.mo-ci').textContent = s.tip; call.className = 'mo-call ' + s.side; call.hidden = false; enter = go; callT = 3.2;
+      C.begin(s); Engine.setLive(m, true); line(s.min, s.text, 'me', s.team); go();
+      const ab = t => (window.HUD && HUD.abbr ? HUD.abbr(t) : esc(t.name.slice(0, 3).toUpperCase())), row = (k, v) => (v ? `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>` : '');
+      card.querySelector('.mo-cm').textContent = m.clock || s.min + "'"; card.querySelector('span').innerHTML = `${chip(o.home)}${ab(o.home)} <b>${m.score[0]} x ${m.score[1]}</b> ${ab(o.away)}${chip(o.away)}`;
+      card.querySelector('h2').textContent = s.titulo; card.querySelector('dl').innerHTML = row('Objetivo', s.meta) + row('Você', s.papel) + row(s.side === 'defesa' ? 'Marque' : 'Passe', s.side === 'defesa' ? s.foe : s.passe);
+      prep.className = 'mo-prep ' + s.side; prep.hidden = false; card.hidden = false; num.textContent = ''; conta = { t: LER + 3 * PASSO, n: 9, s }; guiaT = 0; host.classList.add('preparo');
     },
-    wait(real) { if (!enter) return; callT -= real; if (callT <= 0) { const f = enter; enter = null; f(); } },
+    conta(real) {
+      if (!conta) return false; conta.t -= real; const n = Math.ceil(conta.t / PASSO); marca(conta.s, 1);
+      if (n !== conta.n) { conta.n = n; if (n > 0 && n <= 3) { num.textContent = n; num.classList.remove('pulsa'); void num.offsetWidth; num.classList.add('pulsa'); } }
+      if (conta.t > 0) return true;
+      conta = null; host.classList.remove('preparo'); card.hidden = true; num.textContent = ''; guiaT = 3.2; return false;
+    },
+    pula() { if (conta) conta.t = 0; },
+    // Depois do "1" as marcas ainda ficam um instante, sumindo; somem de vez quando a bola chega
+    guia(real) {
+      if (guiaT <= 0 || prep.hidden) return; guiaT -= real; const s = C.S.cur;
+      if (guiaT <= 0 || !s || m.phase !== 'play' && s.kind !== 'escanteio' || s.kind !== 'defesa' && s.kind !== 'posse' && m.ball.owner === m.userPlayer) { limpa(); return; }
+      marca(s, clamp(guiaT / 1.2, 0, 1));
+    },
     /* Durante o lance ao vivo: o relógio anda mais devagar para a jogada não comer minutos. */
     tick(dt) { if (m.phase === 'play' && m.clk > dt) m.clk -= dt * .55; return C.done(dt); },
     leave() {
       if (!C.S.live) return; read0(); const r = C.end(); Engine.setLive(m, false);
       if (r) line(r.minute, r.text, r.tone === 'bom' ? 'good' : r.tone === 'ruim' ? 'bad' : ''); wait = .9;
     },
-    destroy() { box.remove(); }
+    destroy() { box.remove(); prep.remove(); }
   };
+  function limpa() { conta = null; host.classList.remove('preparo'); guiaT = 0; prep.hidden = true; svg.innerHTML = ''; if (o.chao) o.chao(null); }
+  /* Marcas no gramado: triângulos em metros [x, z, ...] por cor, desenhados no 3D (os jogadores passam por cima); só o texto é da tela */
+  function marca(s, op) {
+    if (!o.project || !o.chao) return; const T = [], OURO = 0, EU = 1, MAU = 2; let h = '';
+    const tri = (c, al, ...v) => { for (let i = 0; i < 6; i += 2) T.push(v[i], v[i + 1], c, al * op); }, quad = (c, al, a, b, e, f) => { tri(c, al, ...a, ...b, ...e); tri(c, al, ...a, ...e, ...f); };
+    for (const k of s.marcas || []) {
+      const c = k.mau ? MAU : k.eu || k.seta ? EU : OURO;
+      if (k.anel) {
+        const { x, z } = k.anel, r = 1.3, n = 36, at = (i, q) => [x + Math.cos(i / n * 6.2832) * q, z + Math.sin(i / n * 6.2832) * q];
+        for (let i = 0; i < n; i++) { quad(c, .92, at(i, r - .2), at(i + 1, r - .2), at(i + 1, r), at(i, r)); tri(c, .2, x, z, ...at(i, r - .2), ...at(i + 1, r - .2)); }
+        const a = [0, 9, 18, 27].map(i => { const q = at(i, r); return o.project(q[0], .03, q[1]); }), q = o.project(x, .03, z);
+        if (k.nome && !q.behind && !a.some(v => v.behind)) h += `<text x="${q.x.toFixed(1)}" y="${Math.max(...a.map(v => v.y)).toFixed(1)}" dy="1.15em">${esc(k.nome)}</text>`;
+        continue;
+      }
+      const a = k.eu ? m.userPlayer : k.de, dx = k.ate.x - a.x, dz = k.ate.z - a.z, l = hyp(dx, dz), ux = dx / (l || 1), uz = dz / (l || 1), fim = l - (k.seta || k.mau ? 0 : 1.45); if (l < 2.6) continue;
+      const w = k.eu ? .1 : .15, p = (t, q) => [a.x + ux * t - uz * q, a.z + uz * t + ux * q];
+      for (let t = .9; t < fim - .9; t += k.eu ? 1 : 1.8) { const e = Math.min(fim - .9, t + (k.eu ? .5 : 1.2)); quad(c, .92, p(t, w), p(e, w), p(e, -w), p(t, -w)); }
+      tri(c, .92, ...p(fim - .9, .42), ...p(fim, 0), ...p(fim - .9, -.42));
+    }
+    o.chao(T); svg.innerHTML = h; svg.style.opacity = op;
+  }
   function read0() { for (; logI < m.log.length; logI++) { const e = m.log[logI]; if (e.type === 'yellow' || e.type === 'red' || e.type === 'sub') line(e.minute, e.text, '', e.team); } }
   return api;
 }

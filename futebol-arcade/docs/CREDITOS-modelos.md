@@ -27,3 +27,5 @@ The database was created with funding from NSF EIA-0196217."
 Processamento: variantes de rosto/corpo, simulação de tecido da camisa e do calção no Blender (bpy), redução em 3 LODs,
 retarget para esqueleto de 22 ossos. As texturas originais de tênis (com marcas reais) NÃO foram usadas.
 Ossos: hips, spine1, spine2, chest, neck, head, clav/arm/fore/hand (L,R), thigh/shin/foot/toe (L,R).
+
+Caimento da camisa por pose (`js/assets/player-cloth.js`): simulação de tecido própria sobre o corpo do MakeHuman (CC0), sem recurso externo novo.

@@ -1,0 +1,1 @@
+module.exports=async(p)=>{console.log(await p.evaluate(()=>{const d=Match._cur;const L={};for(let i=0;i<14;i++){go(400);L[d.director.kind]=(L[d.director.kind]||0)+1;if(i===5&&d.cenas.advertencia)try{d.m.score[0]++}catch(e){}}return JSON.stringify(L)+' '+d.m.minute}))}

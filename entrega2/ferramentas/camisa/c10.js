@@ -1,0 +1,2 @@
+window.COLS=2;window.CEL=[['idle',.2,180,'g2',{kit:'branco',v:0}],['jz_cartao',.5,180,'g2',{kit:'branco',v:3}]];
+window.CUSTOM=(pl)=>{let t;pl.root.traverse(o=>{const m=o.material;if(m&&m.map&&m.userData&&m.userData.cuff)t=m.map.image});if(t&&!window._t){window._t=1;const c=document.createElement('canvas');c.width=600;c.height=600;c.getContext('2d').drawImage(t,t.width*.38,0,t.width*.42,t.width*.42,0,0,600,600);c.style.cssText='position:fixed;left:0;top:0;z-index:99;width:600px';document.body.appendChild(c)}};

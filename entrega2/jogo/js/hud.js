@@ -32,6 +32,9 @@ const ICON = {
   press: S('<circle cx="16" cy="16" r="4"/><path d="M4 16h6m12 0h6M16 4v6m0 12v6"/>'),
   slide: S('<circle cx="25" cy="23" r="3.6"/><path d="M4 26h15M5 19l6-7 5 6 6 1M12 7.500a2 2 0 1 0 .1 0"/>'),
   call: S('<path d="M6 13v6h5l8 6V7l-8 6zM23 11c3 3 3 7 0 10m3-14c6 5 6 13 0 18"/>'),
+  skill: S('<path d="M5 25c1-9 6-7 9-11s1-8 6-8m-4-3 5 3-4 4"/><circle cx="23" cy="22" r="4.6"/>'),
+  placed: S('<path d="M6 27C6 13 13 7 25 7m-7-4 8 4-6 6"/><circle cx="8" cy="26" r="2.600" class="fill"/>'),
+  low: S('<path d="M4 26h24M11 19h15m-5-5 6 5-6 5"/><circle cx="7" cy="19" r="3.4"/>'),
   cam: S('<path d="M4 11h16v12H4zM20 15l8-4v12l-8-4"/>'),
   camfree: S('<path d="M16 4v24M4 16h24M12 8l4-4 4 4M12 24l4 4 4-4M8 12l-4 4 4 4M24 12l4 4-4 4"/>'),
   pause: S('<path d="M11 7v18M21 7v18"/>'),
@@ -40,14 +43,16 @@ const ICON = {
 
 /* Botões por contexto; ação = campo do input. O chute fica sempre em b, o botão grande; 'solta' é a bola sem dono que o usuário pode alcançar */
 const SETS = {
-  mine: { a: ['pass', 'Passe'], b: ['shoot', 'Chute'], c: ['lob', 'Lançar'], d: ['through', 'Enfiada'], e: ['sprint', 'Corrida'] },
+  mine: { a: ['pass', 'Passe'], b: ['shoot', 'Chute'], c: ['lob', 'Lançar'], d: ['through', 'Enfiada'], e: ['sprint', 'Corrida'], f: ['skill', 'Drible'], g: ['placed', 'Colocado'], h: ['low', 'Rasteiro'] },
   solta: { a: ['pass', 'Passe'], b: ['shoot', 'Chute'], c: ['lob', 'Lançar'], d: ['slide', 'Carrinho'], e: ['sprint', 'Corrida'] },
   ours: { a: ['call', 'Pedir'], b: ['shoot', 'De primeira'], e: ['sprint', 'Corrida'] },
   theirs: { a: ['slide', 'Carrinho'], b: ['press', 'Pressão'], e: ['sprint', 'Corrida'] }
 };
 /* Centros a partir do canto inferior da mão que joga: [x, y, tamanho] em unidades de 390 px de altura */
-const LAYOUT = { a: [54, 180, 66], b: [78, 74, 86], c: [128, 166, 58], d: [177, 110, 58], e: [182, 38, 58] };
-const KEYS = { KeyJ: 'pass', KeyK: 'shoot', KeyL: 'lob', KeyI: 'through', KeyU: 'slide' };
+// Corrida grande no canto, onde o polegar descansa; Chute logo acima, com as duas variações coladas nele; Passe ao lado
+const LAYOUT = { a: [142, 46, 66], b: [62, 150, 86], c: [208, 150, 58], d: [212, 82, 58], e: [58, 54, 76], f: [142, 118, 60], g: [138, 186, 50], h: [92, 222, 50] };
+const TIRO = { shoot: 'normal', placed: 'colocado', low: 'rasteiro' };            // os três chutes dividem a mesma força segurada
+const KEYS = { KeyJ: 'pass', KeyK: 'shoot', KeyL: 'lob', KeyI: 'through', KeyU: 'slide', KeyH: 'skill', KeyO: 'placed', KeyN: 'low' };
 const SHOOT_T = 0.85;
 const TAP_T = 0.18, PASS_T = 0.62;                 // passe: toque rápido é automático; segurar enche a barra em mais 0,62 s
 const isPass = a => a === 'pass' || a === 'through' || a === 'lob';
@@ -125,12 +130,12 @@ function mount(root, ctx) {
   const cam = { id: null, x: 0, y: 0, id2: null, x2: 0, y2: 0 };       // dedo(s) movendo a câmera
   const stick = { id: null, bx: 0, by: 0, x: 0, y: 0, mag: 0, ang: 0, sprint: false };
   let passAct = '', passT0 = 0, passOut = null;      // passe sendo carregado e a última força solta
-  let shootT = 0, shootRelease = null, context = '', ctxT = 0, clk = 0, touchUsed = false;
+  let shootT = 0, shootRelease = null, tiro = '', context = '', ctxT = 0, clk = 0, touchUsed = false;
   const buzz = n => { try { if (navigator.vibrate && touchUsed) navigator.vibrate(n); } catch (e) { /* sem vibração */ } };
 
   function press(act) {
     held[act] = (held[act] || 0) + 1;
-    if (act === 'shoot') { if (held.shoot === 1) shootT = 0; }
+    if (TIRO[act]) { if (!tiro) { tiro = act; shootT = 0; } }
     else if (isPass(act)) { if (held[act] === 1) { if (passAct) sendPass(); passAct = act; passT0 = performance.now(); } }
     else if (act !== 'sprint') edge[act] = true;
   }
@@ -140,13 +145,13 @@ function mount(root, ctx) {
     if (!held[act]) return;
     held[act]--;
     if (act === passAct && !held[act]) { if (cancel) passAct = ''; else sendPass(); }
-    if (act === 'shoot' && !held.shoot) { if (!cancel) shootRelease = clamp(shootT / SHOOT_T, 0.12, 1); shootT = 0; }
+    if (act === tiro && !held[act]) { if (!cancel) shootRelease = { k: clamp(shootT / SHOOT_T, 0.12, 1), tipo: TIRO[act] }; shootT = 0; tiro = ''; }
   }
   function releaseAll() {
     if (cam.id !== null) { cam.id = cam.id2 = null; ctx.orbitEnd && ctx.orbitEnd(); }
     for (const k in held) held[k] = 0;
     for (const k in btns) btns[k].e.classList.remove('down');
-    pointers.clear(); keys.clear(); shootT = 0; shootRelease = null; passAct = ''; passOut = null; stick.id = null; stick.mag = 0; stick.sprint = false;
+    pointers.clear(); keys.clear(); shootT = 0; shootRelease = null; tiro = ''; passAct = ''; passOut = null; stick.id = null; stick.mag = 0; stick.sprint = false;
     for (const k in edge) delete edge[k];
     drawStick();
   }
@@ -160,7 +165,7 @@ function mount(root, ctx) {
     const sr = parseFloat(cs.getPropertyValue('padding-right')) || 0, sl = parseFloat(cs.getPropertyValue('padding-left')) || 0, sb = parseFloat(cs.getPropertyValue('padding-bottom')) || 0;
     for (const k in LAYOUT) {
       const big = settings.buttons === 'grande' ? 1.14 : 1, [x, y, d] = LAYOUT[k].map(v => v * big), b = btns[k];
-      b.x = leftHand() ? sl + x * u : W - sr - x * u; b.y = H - sb - y * u; b.r = d * u / 2;
+      b.x = leftHand() ? sl + x * u : W - sr - x * u; b.y = H - sb - y * u; b.r = Math.max(22, d * u / 2);
       b.e.style.cssText = `left:${b.x - b.r}px;top:${b.y - b.r}px;width:${2 * b.r}px;height:${2 * b.r}px`;
     }
     const dpr = Math.min(2, window.devicePixelRatio || 1), rw = 124 * u, rh = 81 * u;
@@ -209,8 +214,9 @@ function mount(root, ctx) {
   function onDown(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault(); touchUsed = touchUsed || e.pointerType === 'touch';
-    if (ctx.onTap && ctx.onTap()) return;
-    const p = ctx.toLocal(e.clientX, e.clientY);
+    const p = ctx.toLocal(e.clientX, e.clientY), ce = btns.e;
+    const livre = Math.hypot(p.x - ce.x, p.y - ce.y) < ce.r * 1.2 || (leftHand() ? p.x > W - 230 * u : p.x < 230 * u) && p.y > H - 210 * u;      // área do direcional e botão Corrida
+    if (ctx.onTap && ctx.onTap(livre ? 'livre' : '')) return;
     let best = null, bd = 1e9;
     for (const k in btns) {
       const b = btns[k]; if (!b.act) continue;
@@ -287,8 +293,8 @@ function mount(root, ctx) {
     const out = {
       sx, sy, mag, ang: Math.atan2(sy, sx),
       sprint: !!held.sprint || stick.sprint || keys.has('ShiftLeft') || keys.has('ShiftRight'),
-      pass: !!edge.pass, through: !!edge.through, lob: !!edge.lob, slide: !!edge.slide, call: !!edge.call,
-      tackle: !!held.press || !!edge.press, shootHeld: !!held.shoot, shootPower: shootRelease,
+      pass: !!edge.pass, through: !!edge.through, lob: !!edge.lob, slide: !!edge.slide, call: !!edge.call, skill: !!edge.skill,
+      tackle: !!held.press || !!edge.press, shootHeld: !!tiro, shootPower: shootRelease ? shootRelease.k : null, shootTipo: shootRelease ? shootRelease.tipo : null,
       passPower: passOut ? passOut.power : null, passHold: passOut ? passOut.hold : 0, passKind: passAct || null, passLoad: passAct ? passLoad() : null
     };
     for (const k in edge) delete edge[k];
@@ -352,15 +358,15 @@ function mount(root, ctx) {
     if (want === context) ctxT = 0;
     else { // bola dele ou sobra: na hora, mesmo com o dedo em Pressão. Com o chute apertado, o botão não vira carrinho
       ctxT += dt; const wait = !context || want === 'mine' || want === 'solta' ? 0 : m.restart || p && ow && Math.hypot(ow.x - p.x, ow.z - p.z) < 18 ? 0.1 : 0.25;      // longe dele, espera firmar para não piscar
-      if (ctxT >= wait && !(held.shoot && want === 'theirs')) { setContext(want); ctxT = 0; }
+      if (ctxT >= wait && !(tiro && want === 'theirs')) { setContext(want); ctxT = 0; }
     }
 
     if (ctx.orbit && (keys.has('KeyQ') || keys.has('KeyE'))) { ctx.orbit((keys.has('KeyE') ? 1 : -1) * dt * 2, 0, 0); ctx.orbitEnd(); }
     // Força do chute
-    if (held.shoot) shootT += dt;
-    const pk = passAct && !held.shoot ? passLoad() || 0 : 0, k = held.shoot ? clamp(shootT / SHOOT_T, 0, 1) : pk;
+    if (tiro) shootT += dt;
+    const pk = passAct && !tiro ? passLoad() || 0 : 0, k = tiro ? clamp(shootT / SHOOT_T, 0, 1) : pk;
     for (const n of ['c', 'd']) btns[n].ring.style.strokeDashoffset = 295 * (1 - (btns[n].act === passAct ? pk : 0));
-    btns.b.ring.style.strokeDashoffset = 295 * (1 - (btns.b.act === 'shoot' && !pk ? k : 0));
+    for (const n of ['b', 'g', 'h']) btns[n].ring.style.strokeDashoffset = 295 * (1 - (btns[n].act && btns[n].act === tiro ? k : 0));
     btns.a.ring.style.strokeDashoffset = 295 * (1 - (btns.a.act === 'call' ? clamp((m.callT || 0) / 2.6, 0, 1) : btns.a.act === passAct ? pk : 0));      // pedido de bola ainda valendo
     btns.e.ring.style.strokeDashoffset = p && p.stam != null && p.stam < 0.98 ? 295 * (1 - clamp(p.stam, 0, 1)) : 295;
     btns.e.e.classList.toggle('low', !!p && p.stam != null && p.stam < 0.25);
@@ -378,7 +384,7 @@ function mount(root, ctx) {
 
   /* Mira do chute: traço no gramado na direção da bola e ponto no gol, só enquanto o botão está apertado */
   function drawAim(m, p, k, pk) {
-    const a = k > 0 && p && ctx.aim ? (pk ? ctx.aimPass && ctx.aimPass(passAct, pk) : ctx.aim(k)) : null;
+    const a = k > 0 && p && ctx.aim ? (pk ? ctx.aimPass && ctx.aimPass(passAct, pk) : ctx.aim(k, TIRO[tiro])) : null;
     let line = false, dot = false;
     if (a) {
       const dx = a.x - a.bx, dz = a.z - a.bz, l = Math.hypot(dx, dz) || 1, at = d => ctx.project(a.bx + dx / l * d, 0.02, a.bz + dz / l * d);
@@ -568,6 +574,6 @@ function mount(root, ctx) {
     }
   };
 }
-return { mount };
+return { mount, abbr };
 })();
 if (typeof window !== 'undefined') window.HUD = HUD;

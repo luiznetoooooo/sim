@@ -483,6 +483,14 @@ function teamSpec(C, id, sel, kit) {
   const inX = new Set(x.rows), rest = C.sq[id].filter(p => !inX.has(p)).sort((a, b) => b[5] - a[5]), gk = rest.filter(p => p[3] === 0).slice(0, 1);
   return { name: k.name, short: k.short, clubId: id, kit, gkKit: k.gkKit, formation: C.clubs[id].f, lineup: x.rows.map(p => refOf(C, p)), bench: gk.concat(rest.filter(p => p[3] !== 0).slice(0, 11)).map(p => refOf(C, p)), coach: coachName(C, id), userTrust: .5 };
 }
+/* Esta partida pode dar o título? {nome, vantagem (gols da ida), empate (o empate basta)} ou null. */
+function decideTitulo(C, fx) {
+  const G = gameOf(C, fx.id); if (!G || G.g[2] != null) return null; const { k, r, g, j } = G, me = C.clubId, cp = C.comps[k], ut = g[0] === me ? 0 : 1, nome = k === 'CUP' ? 'Copa do Brasil' : DIV_NAME[k] || cp.name || '';
+  if (r.p === 'final') { if (r.leg === 1) return null; let v = 0; if (r.leg === 2) { const f = cp.rounds.find(x => x.p === 'final' && x.leg === 1).g[j], a = f[0] === me ? 0 : 1; v = f[2 + a] - f[3 - a]; } return { nome, vantagem: v, empate: false }; }
+  if (k !== 'A' && !(k === 'B' && r.p === 'liga')) return null;
+  const T = standings(C, cp, divIds(C, k), r.p), eu = T.find(t => t.clubId === me), tot = (T.length - 1) * 2; if (!eu) return null; const teto = Math.max(...T.filter(t => t !== eu).map(t => t.pts + 3 * (tot - t.p)));
+  return eu.pts <= teto && eu.pts + 3 > teto ? { nome, vantagem: 0, empate: eu.pts + 1 > teto } : null;
+}
 function matchSpec(C, fx) {
   fx = fx || nextFixture(C); const ut = fx.home === C.clubId ? 0 : fx.away === C.clubId ? 1 : -1, sel = ut >= 0 ? selection(C, fx) : null, h = DB().by[fx.home], a = DB().by[fx.away];
   const hk = h.kits[0]; let ak = a.kits[0];
@@ -490,7 +498,7 @@ function matchSpec(C, fx) {
   if (cdist(hk.shirt, ak.shirt) < 90) { const lum = rgb(hk.shirt).reduce((x, y) => x + y) > 380; ak = { shirt: lum ? '#1a1a1a' : '#ffffff', shirt2: lum ? '#ffffff' : '#1a1a1a', pattern: 'solid', shorts: lum ? '#1a1a1a' : '#ffffff', socks: lum ? '#1a1a1a' : '#ffffff', num: lum ? '#ffffff' : '#1a1a1a' }; }
   const w = wd(dn(fx.date)), t = h01(fx.id + fx.date);
   return { home: teamSpec(C, fx.home, ut === 0 ? sel : null, hk), away: teamSpec(C, fx.away, ut === 1 ? sel : null, ak), userTeam: ut, userSubIn: sel && sel.status === 'banco' ? sel.subInMinute : null, userOut: !sel || sel.status === 'fora',
-    venue: { stadium: h.stadium, capacity: h.capacity, time: w === 3 ? 'noite' : t < .3 ? 'dia' : t < .65 ? 'tarde' : 'noite' }, competition: fx.competition, label: fx.label, fixtureId: fx.id, rel: { coach: C.rel.coach, fans: C.rel.fans, mates: C.rel.mates } };
+    venue: { stadium: h.stadium, capacity: h.capacity, time: w === 3 ? 'noite' : t < .3 ? 'dia' : t < .65 ? 'tarde' : 'noite' }, competition: fx.competition, label: fx.label, fixtureId: fx.id, decide: ut >= 0 ? decideTitulo(C, fx) : null, rel: { coach: C.rel.coach, fans: C.rel.fans, mates: C.rel.mates } };
 }
 
 // por 90 min: desarmes, interceptações, cortes, passes decisivos, passes para a frente, bolas perdidas
@@ -647,6 +655,7 @@ const TALKS = {
   tecnico: { who: 'press', text: C => `Como está a sua relação com ${coachName(C, C.clubId)}?`, ch: [['Aprendo todos os dias com o professor.', { coach: 4 }, 'O elogio chegou ao técnico.'], ['É profissional. Cada um faz a sua parte.', { coach: -1, fans: 1 }, 'Resposta fria, mas honesta.'], ['Pergunte a ele.', { coach: -4, fans: 2 }, 'A resposta atravessada rendeu assunto.', C => `Climão? ${C.user.name} evita falar do técnico`]] },
   proximo: { who: 'press', text: C => { const f = nextFixture(C), o = f && DB().by[f.home === C.clubId ? f.away : f.home]; return o ? `O próximo jogo é contra o ${o.name}. Qual é o recado?` : 'Qual é o recado para o próximo jogo?'; }, ch: [['Respeito, mas vamos para vencer.', { coach: 2, fans: 1 }, 'Recado dado na medida.'], ['Pode anotar: vou fazer gol.', { fans: 4, promise: 1 }, 'Promessa feita. Se marcar, a torcida vai à loucura.', C => `${C.user.name} promete gol no próximo jogo`], ['Convoco a torcida: venham com a gente!', { fans: 3, mates: 1 }, 'O chamado correu as redes.']] },
   vermelho: { who: 'coach', text: () => 'Aquela expulsão nos custou caro. O que você tem a dizer?', ch: [['Errei. Não vai se repetir.', { coach: 4, mates: 2 }, 'Assunto encerrado.'], ['O árbitro exagerou.', { coach: -2, fans: 2 }, 'Ele esperava um pedido de desculpas.']] },
+  briga: { who: 'coach', text: () => 'Vi a confusão no jogo. Empurra-empurra não ganha partida. O que aconteceu?', ch: [['Perdi a cabeça. Não repito.', { coach: 3 }, 'Ele aceitou o pedido de desculpas.'], ['Não deixo ninguém mexer com o time.', { mates: 3, fans: 2, coach: -2 }, 'O vestiário gostou. O técnico, nem tanto.'], ['Ele começou. Eu só respondi.', { coach: -1, fans: 1 }, 'Ele pediu mais frieza da próxima vez.']] },
   isolado: { who: 'mates', text: () => 'O pessoal acha você distante. Vem no churrasco de domingo?', ch: [['Claro, eu levo a carne.', { mates: 8, energy: -6, money: -800 }, 'O grupo te recebeu bem.'], ['Prefiro descansar.', { mates: -3, energy: 6 }, 'Eles entenderam, mais ou menos.'], ['Vou soltar mais a bola no jogo.', { mates: 4 }, 'Eles vão cobrar a promessa.']] },
   festa: { who: 'mates', text: () => 'Tem festa hoje à noite. Só umas horinhas. Bora?', ch: [['Bora!', C => h01(C.date + C.apps) < .35 ? { mates: 5, energy: -14, coach: -6, fans: -2 } : { mates: 5, energy: -14 }, C => h01(C.date + C.apps) < .35 ? 'Vazou foto na internet e o técnico viu.' : 'Noite divertida, mas você acordou cansado.'], ['Hoje não. Tem jogo chegando.', { mates: -1, coach: 2 }, 'O técnico soube e aprovou.']] },
   protesto: { who: 'fans', text: () => 'Um grupo de torcedores espera na saída do treino e cobra mais raça.', ch: [['Parar e conversar com eles.', { fans: 6, energy: -3 }, 'O gesto acalmou o ambiente.'], ['Ir embora sem falar.', { fans: -4 }, 'O vídeo correu as redes.'], ['Prometer um gol no próximo jogo.', { fans: 4, promise: 1 }, 'Agora é cumprir a promessa.']] },
@@ -713,7 +722,7 @@ function applyResult(C, fx, res) {
   if (x) {
     x.rating = r1(clamp(+x.rating || 6.3, 0, 10)); const mf = clamp(x.minutes / 60, .3, 1), R = x.rating; rep.rating = R; C.last.push(R); if (C.last.length > 10) C.last.shift(); C.apps++;
     S.games++; if (sel.status === 'titular') S.starts++; S.minutes += Math.round(x.minutes); S.goals += x.goals; S.assists += x.assists; S.ratingSum = r1(S.ratingSum + R); S.avg = Math.round(S.ratingSum / S.games * 100) / 100; S.yellow += +x.yellow; S.red += +x.red; S.saves += x.saves; S.passes += x.passes; S.passOk += x.passOk; S.tackles += x.tackles; S.shots += x.shots; if (!ga && ['GK', 'CB', 'LB', 'RB'].includes(u.pos)) S.cleanSheets++;
-    const best = Math.max(0, ...(res.players || []).filter(p => p.id !== u.id && !p.isUser).map(p => p.rating || 0)); if (R >= 7 && R > best) { S.motm++; rep.motm = true; D.fans += 1; }
+    const best = Math.max(0, ...(res.players || []).filter(p => p.id !== u.id && !p.isUser).map(p => p.rating || 0)); if (R >= 7 && R > best) { S.motm = (S.motm || 0) + 1; rep.motm = true; D.fans += 2; }
     // objetivos
     for (const o of objs) { o.done = !!OBJ[o.key].f(x, o.target, { gf, ga }); if (o.done) { rep.xp += o.reward; D.coach += .7; } else D.coach -= .4; rep.objectives.push({ text: o.text, done: o.done, reward: o.reward }); }
     // relações
@@ -722,6 +731,8 @@ function applyResult(C, fx, res) {
     D.coach += (R - ref) * 2.3 * mf - x.yellow * .4 - x.red * 6 + w * .3; D.fans += (R - ref) * 1.6 * mf + x.goals * 1.6 + x.assists * .8 + w * .5 - x.red * 4; D.mates += (acc - .74) * 7 * mf + x.assists * 1.8 + w * .4 + (R - 6.6) * .5 - x.red * 5 - (x.shots >= 5 && x.goals === 0 ? 1.5 : 0) + .25;
     if (C.promise) { D.fans += x.goals ? 4 : -4; C.promise = 0; }
     const pa = res.penAsk; if (pa && pa.asked) { if (!pa.got) D.mates -= .8; else if (pa.scored) { D.mates += 1; D.fans += 1.5; } else if (pa.taken) { D.mates -= 2; D.coach -= 1.5; D.fans -= 1.5; } }   // pediu para bater o pênalti
+    const bg = pa && pa.briga; if (bg) { if (bg.escolha === 'encarar') { D.fans += 1.8; D.mates += 1.4; D.coach -= bg.expulso ? 3 : 1.8; addTalk(C, 'briga'); } else { D.coach += .8; D.fans -= .6; D.mates -= .5; } }   // confusão depois da falta
+    if (pa && pa.camisa) D.fans += 1.2;
     // evolução
     rep.xp += Math.round(Math.max(0, R - 5.4) * 13 * mf * (R >= 8 ? 1.2 : 1)); if (fx.comp === 'D' || fx.comp === 'EST') rep.xp = Math.round(rep.xp * 1.45); u.xp += rep.xp; const need = 92 + Math.max(0, u.age - 22) * 6; while (u.xp >= need) { u.xp -= need; u.points++; rep.points++; }
     u.form = r1(clamp(u.form * .68 + clamp((R - 6.7) * 1.25, -1.6, 1.8) * mf, -3, 3)); u.energy = clamp(u.energy - x.minutes / 90 * (38 - u.attrs.physical * .15), 0, 100); u.condition = clamp(u.condition + x.minutes / 90 * 14, 0, 100);
@@ -838,7 +849,7 @@ function seasonSummary(C) { const d = C.clubs[C.clubId].div, cp = C.comps[d], r 
 function knockouts(C, k) { const cp = C.comps[k]; if (!cp) return []; const by = DB().by, keys = [...new Set(cp.rounds.map(r => r.p))].filter(p => !['liga', 'grupos', 'quad'].includes(p)); return keys.map(p => ({ key: p, label: cp.rounds.find(r => r.p === p).l.replace(/ \(.*/, ''), ties: koResult(cp, p).map(t => ({ home: t.home, away: t.away, homeName: by[t.home].name, awayName: by[t.away].name, agg: t.agg || null, pens: t.pens || null, winner: t.w, isUser: t.home === C.clubId || t.away === C.clubId, legs: t.legs.map(g => ({ home: g[0], away: g[1], score: g[2] == null ? null : [g[2], g[3]] })) })) })); }
 function roundGames(C, k, n) { const r = C.comps[k] && C.comps[k].rounds[n - 1]; return r ? r.g.map((g, j) => viewFx(C, k, n - 1, j)) : []; }
 function topScorers(C, k, n) { k = k || C.clubs[C.clubId].div; const idx = pIndex(C), by = DB().by, S = C.sc[k] || {}; return Object.keys(S).map(id => { const h = id === 'user' ? [[0, C.user.name], C.clubId] : idx.get(id); return h && { id, name: h[0][1], club: by[h[1]].name, short: by[h[1]].short, clubId: h[1], goals: S[id][0], assists: S[id][1], isUser: id === 'user' }; }).filter(Boolean).sort((a, b) => b.goals - a.goals || b.assists - a.assists).slice(0, n || 20); }
-function careerTotals(C) { const o = { games: 0, starts: 0, minutes: 0, goals: 0, assists: 0, motm: 0, yellow: 0, red: 0, ratingSum: 0 }; C.stats.forEach(s => { for (const k in o) o[k] += s[k]; }); o.avg = o.games ? Math.round(o.ratingSum / o.games * 100) / 100 : 0; o.titles = C.awards.filter(a => a.title === 'Campeão').length; o.caps = C.user.caps; o.capGoals = C.user.capGoals; return o; }
+function careerTotals(C) { const o = { games: 0, starts: 0, minutes: 0, goals: 0, assists: 0, motm: 0, yellow: 0, red: 0, ratingSum: 0 }; C.stats.forEach(s => { for (const k in o) o[k] += s[k] || 0; }); o.avg = o.games ? Math.round(o.ratingSum / o.games * 100) / 100 : 0; o.titles = C.awards.filter(a => a.title === 'Campeão').length; o.caps = C.user.caps; o.capGoals = C.user.capGoals; return o; }
 const news = C => C.news.slice(); const awards = C => C.awards.slice().reverse();
 function leagues() { const d = DB(); return DIVS.map(x => ({ id: x, name: DIV_NAME[x], clubs: d.div[x].length, real: d.div[x].filter(c => c.realSquad).length })); }
 

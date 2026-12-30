@@ -226,7 +226,7 @@ function create(id) {
 }
 
 /* ---------- desenho de cada exercício (gramado visto de cima) ---------- */
-function art(id) {
+function art(id, solto) {
   const L = 'fill="none" stroke="#f4f7ee" stroke-width="2" opacity=".75"', p = (x, y, c) => `<circle cx="${x}" cy="${y}" r="6" fill="${c}" stroke="#042011" stroke-width="1.5"/>`, Y = '#ffd21f', O = '#ff7a1a', W = '#f4f7ee';
   const ball = (x, y) => `<circle cx="${x}" cy="${y}" r="3.6" fill="#fff" stroke="#042011" stroke-width="1.2"/>`, way = d => `<path d="${d}" fill="none" stroke="${Y}" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round"/>`;
   const box = `<path d="M50 0v34h100V0M76 0v13h48V0M82 34q18 13 36 0" ${L}/><path d="M86 1.5h28" stroke="${W}" stroke-width="4"/>`, cone = (x, y) => `<path d="M${x - 4} ${y + 4}l4-9 4 9z" fill="${O}" stroke="#042011" stroke-width="1"/>`;
@@ -239,23 +239,23 @@ function art(id) {
     desarme: `<path d="M0 92h200" stroke="#ff4b3a" stroke-width="4"/>` + way('M100 26V60') + p(100, 16, O) + ball(100, 27) + p(100, 74, Y) + `<path d="M84 66q-7 8 0 16M116 66q7 8 0 16" ${L}/>`,
     forca: `<path d="M54 55h92" stroke="${W}" stroke-width="6"/>` + [[40, 26, 58], [54, 34, 42], [148, 26, 58], [134, 34, 42]].map(([x, y, h]) => `<rect x="${x - 5}" y="${y}" width="10" height="${h}" rx="3" fill="${Y}" stroke="#042011" stroke-width="1.5"/>`).join('')
   }[id] || '';
-  return `<svg viewBox="0 0 200 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#12894a" d="M0 0h200v110H0z"/><path fill="#0f7a41" d="M0 0h25v110H0zM50 0h25v110H50zM100 0h25v110h-25zM150 0h25v110h-25z"/>${b}</svg>`;
+  return `<svg viewBox="0 0 200 110" preserveAspectRatio="${solto ? 'xMidYMid meet' : 'xMidYMid slice'}" aria-hidden="true">${solto ? '' : '<path fill="#0d6a36" d="M0 0h200v110H0z"/><path fill="#0b5b2d" d="M0 0h50v110H0zM100 0h50v110h-50z"/>'}${solto ? b.replace(/stroke="#f4f7ee" stroke-width="2" opacity=".75"/g, 'stroke="url(#cal2) #f6f8f0" stroke-width="2.2"') : b}</svg>`;
 }
 
 /* ---------- aba Treino ---------- */
-let sx = 0;
+let sel = null;
+const pick = id => { sel = id; };
 function tab({ C, bar, attr }) {
   const left = C.trainingLeft, en = C.user.energy == null ? 100 : C.user.energy, best = C.drillBest || {}, hurt = !!C.user.injury, tired = en < 25, off = hurt || tired || left <= 0;
-  const why = hurt ? 'Lesionado: só fisioterapia até voltar.' : left <= 0 ? 'Sessões da semana feitas. Volte depois do jogo.' : tired ? 'Energia baixa demais. Descanse antes de treinar.' : 'Jogue o exercício: quanto melhor você for, mais evolui.';
-  requestAnimationFrame(() => { const e = document.querySelector('#app .tr-cards'); if (e) { e.scrollLeft = sx; e.onscroll = () => { sx = e.scrollLeft; }; } });
-  const cur = C.plan;
-  return `<div class="tr"><header><div><h2 class="d2">Treino</h2><p class="${off ? 'bad' : 'dim'}">${why}</p></div>
-    <div class="tr-ses" role="img" aria-label="${left} de 2 sessões restantes">${[0, 1].map(i => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}<span>${left} ${left === 1 ? 'sessão' : 'sessões'}</span></div>
-    <div class="tr-en"><span>Energia <b>${Math.round(en)}</b></span>${bar(en / 100, 'energy', en < 40 ? 'low' : en > 74 ? 'hi' : '')}</div></header>
-    <div class="tr-cards">${Career.drills(C).map(d => { const go = !!INFO[d.id], g = best[d.id], v = C.user.attrs[d.attr]; return `<article class="tr-c${d.key ? ' key' : ''}"><div class="tr-pic">${art(d.id)}${g != null ? `<span class="tr-g">${grade(g)}</span>` : ''}${d.key ? '<em>Sua posição</em>' : ''}</div>
-      <h3>${esc(d.name)}</h3><p>${esc(d.text)}</p><div class="tr-at"><span>${esc(attr[d.attr])} <b>${v}</b></span><span>${d.energy} de energia</span></div>${bar((C.user.prog && C.user.prog[d.attr]) || 0, 'tr' + d.id)}
-      <div class="tr-b">${go ? `<button class="btn main" data-a="tplay" data-v="${d.id}" ${off ? 'disabled' : ''}>Jogar</button><button class="btn quiet" data-a="drill" data-v="${d.id}" ${off ? 'disabled' : ''}>Rápido</button>` : `<button class="btn" data-a="drill" data-v="${d.id}" ${off ? 'disabled' : ''}>Treinar</button>`}</div></article>`; }).join('')}</div>
-    <div class="tr-focus"><span class="cap">Foco da semana</span><div>${Career.trainingPlans(C).map(p => `<button data-a="plan" data-v="${esc(p.id)}" aria-pressed="${p.id === cur}">${esc(p.name)}</button>`).join('')}</div></div></div>`;
+  const why = hurt ? 'Machucado: só fisioterapia até voltar.' : left <= 0 ? 'Acabou o treino da semana. Agora é jogo.' : tired ? 'Cansado demais para treinar. Descanse.' : '';
+  const D = Career.drills(C), d = D.find(x => x.id === sel) || D.find(x => x.key) || D[0], go = !!INFO[d.id], g = best[d.id], pr = Math.round(((C.user.prog && C.user.prog[d.attr]) || 0) * 100);
+  return `<div class="tr"><div class="tr-l"><h2 class="d1">Treino</h2><p class="tr-n">${left > 0 ? (left === 1 ? 'Falta 1 treino' : `Faltam ${left} treinos`) : 'Treinos feitos'}. Energia <b class="${en < 40 ? 'bad' : ''}">${Math.round(en)}</b></p>
+      <ul class="tr-list scroll" data-k="tr">${D.map(x => `<li><button data-a="tsel" data-v="${x.id}" aria-pressed="${x === d}"><b>${Math.floor(C.user.attrs[x.attr])}</b><span class="ell">${esc(x.name)}</span>${best[x.id] != null ? `<em>${grade(best[x.id])}</em>` : ''}</button></li>`).join('')}</ul></div>
+    <div class="tr-c${d.key ? ' key' : ''}"><div class="tr-pic">${art(d.id, true)}</div>
+      <div class="tr-i"><div><h3 class="d1">${esc(d.name)}</h3><p>${esc(d.text)}${d.key ? ' Pesa muito na sua posição.' : ''}</p>
+        <p class="tr-at">${esc(attr[d.attr])} <b>${Math.floor(C.user.attrs[d.attr])}</b>, ${pr}% do próximo ponto. Gasta ${d.energy} de energia${g != null ? `. Seu melhor: <b>${grade(g)}</b>` : ''}</p>${why ? `<p class="tr-w">${why}</p>` : ''}</div>
+      <div class="tr-b">${go ? `<button class="btn main" data-a="tplay" data-v="${d.id}" ${off ? 'disabled' : ''}>Treinar em campo</button><button class="btn quiet" data-a="drill" data-v="${d.id}" ${off ? 'disabled' : ''}>Treino rápido</button>` : `<button class="btn main" data-a="drill" data-v="${d.id}" ${off ? 'disabled' : ''}>Treinar</button>`}</div></div></div>
+    <div class="tr-focus"><span>Foco da semana</span><div>${Career.trainingPlans(C).map(p => `<button data-a="plan" data-v="${esc(p.id)}" aria-pressed="${p.id === C.plan}">${esc(p.name)}</button>`).join('')}</div></div></div>`;
 }
 function resultHTML(r, out, attrName) {
   const pct = Math.round(out.score * 100), up = Object.keys(r.gains || {}).length;
@@ -263,6 +263,6 @@ function resultHTML(r, out, attrName) {
     <div class="tr-gain"><p>${up ? `<b class="good">+${r.gains[r.attr]} ${esc(attrName)}!</b>` : `${esc(attrName)}: ${r.progress}% do caminho para o próximo ponto`}${r.record ? ' <b class="gold">Seu melhor resultado.</b>' : ''}</p><div class="bar"><i style="--v:${clamp(r.progress / 100, 0, 1)}"></i></div></div>
     <div class="acts"><button class="btn main" data-a="close">Continuar</button></div>`;
 }
-return { INFO, playable: id => !!INFO[id], spec, create, tab, art, grade, resultHTML };
+return { INFO, playable: id => !!INFO[id], spec, create, tab, pick, art, grade, resultHTML };
 })();
 if (typeof window !== 'undefined') window.Training = Training;

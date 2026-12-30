@@ -491,13 +491,29 @@ function decideTitulo(C, fx) {
   const T = standings(C, cp, divIds(C, k), r.p), eu = T.find(t => t.clubId === me), tot = (T.length - 1) * 2; if (!eu) return null; const teto = Math.max(...T.filter(t => t !== eu).map(t => t.pts + 3 * (tot - t.p)));
   return eu.pts <= teto && eu.pts + 3 > teto ? { nome, vantagem: 0, empate: eu.pts + 1 > teto } : null;
 }
+/* Uniformes do jogo: os dois times, os dois goleiros e o juiz sempre bem diferentes para o olho (distância em Lab).
+ * Camisa de duas cores conta pela média (o que se vê de longe) e pela cor mais parecida com a do outro. */
+const labC = {};
+function lab(h) { if (labC[h]) return labC[h]; const l = rgb(h).map(v => { v /= 255; return v > .04045 ? Math.pow((v + .055) / 1.055, 2.4) : v / 12.92; }), f = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  const x = f((.4124 * l[0] + .3576 * l[1] + .1805 * l[2]) / .9505), y = f(.2126 * l[0] + .7152 * l[1] + .0722 * l[2]), z = f((.0193 * l[0] + .1192 * l[1] + .9505 * l[2]) / 1.089); return (labC[h] = [116 * y - 16, 500 * (x - y), 200 * (y - z)]); }
+const dLab = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+const coresDe = k => { const a = lab(k.shirt); return k.shirt2 && k.pattern && !['solid', 'sleeves'].includes(k.pattern) ? [a, lab(k.shirt2)] : [a]; };
+const mediaDe = c => c.length > 1 ? c[0].map((v, i) => (v + c[1][i]) / 2) : c[0];
+function difKit(p, q) { const a = coresDe(p), b = coresDe(q); let m = 1e9; for (const x of a) for (const y of b) m = Math.min(m, dLab(x, y)); return .55 * dLab(mediaDe(a), mediaDe(b)) + .35 * m + .1 * dLab(lab(p.shorts || p.shirt), lab(q.shorts || q.shirt)); }
+const liso = (c, n, s = c) => ({ shirt: c, shirt2: n, pattern: 'solid', shorts: s, socks: c, num: n });
+const RESERVAS = [liso('#f4f5f7', '#15181d'), liso('#15171c', '#f4f5f7'), liso('#f2c81e', '#15181d', '#15181d'), liso('#7cc4ee', '#10243d'), liso('#c4202b', '#ffffff')];
+const GOLEIROS = [liso('#f2c81e', '#15181d'), liso('#1fa35a', '#ffffff'), liso('#ef7a1f', '#15181d'), liso('#8a5bd0', '#ffffff'), liso('#e86aa6', '#15181d'), liso('#5cc7e8', '#10243d'), liso('#8c9096', '#111111')];
+const JUIZES = [null, liso('#17191d', '#ffffff'), liso('#e2483d', '#111111', '#17191d'), liso('#35b6d6', '#111111', '#17191d'), liso('#7ad03a', '#111111', '#17191d')], JUIZ0 = liso('#f2d21b', '#111111', '#111111');
+function uniformes(h, a) {
+  const hk = h.kits[0], longe = (k, L) => Math.min(...L.map(x => difKit(k, x))), melhor = (L, C) => L.reduce((p, q) => longe(q, C) > longe(p, C) ? q : p), acha = (L, C, min) => L.find(k => longe(k, C) >= min) || melhor(L, C);
+  const ak = acha([...a.kits, ...RESERVAS], [hk], 54), hg = acha([h.gkKit, ...GOLEIROS], [hk, ak], 34), ag = acha([a.gkKit, ...GOLEIROS], [hk, ak, hg], 30), j = acha(JUIZES.map(k => k || JUIZ0), [hk, ak], 34);
+  return { hk, ak, hg, ag, juiz: j === JUIZ0 ? null : j };
+}
 function matchSpec(C, fx) {
   fx = fx || nextFixture(C); const ut = fx.home === C.clubId ? 0 : fx.away === C.clubId ? 1 : -1, sel = ut >= 0 ? selection(C, fx) : null, h = DB().by[fx.home], a = DB().by[fx.away];
-  const hk = h.kits[0]; let ak = a.kits[0];
-  if (cdist(hk.shirt, ak.shirt) < 130) ak = a.kits.slice().sort((x, y) => cdist(hk.shirt, y.shirt) - cdist(hk.shirt, x.shirt))[0];
-  if (cdist(hk.shirt, ak.shirt) < 90) { const lum = rgb(hk.shirt).reduce((x, y) => x + y) > 380; ak = { shirt: lum ? '#1a1a1a' : '#ffffff', shirt2: lum ? '#ffffff' : '#1a1a1a', pattern: 'solid', shorts: lum ? '#1a1a1a' : '#ffffff', socks: lum ? '#1a1a1a' : '#ffffff', num: lum ? '#ffffff' : '#1a1a1a' }; }
+  const { hk, ak, hg, ag, juiz } = uniformes(h, a);
   const w = wd(dn(fx.date)), t = h01(fx.id + fx.date);
-  return { home: teamSpec(C, fx.home, ut === 0 ? sel : null, hk), away: teamSpec(C, fx.away, ut === 1 ? sel : null, ak), userTeam: ut, userSubIn: sel && sel.status === 'banco' ? sel.subInMinute : null, userOut: !sel || sel.status === 'fora',
+  return { home: { ...teamSpec(C, fx.home, ut === 0 ? sel : null, hk), gkKit: hg }, away: { ...teamSpec(C, fx.away, ut === 1 ? sel : null, ak), gkKit: ag }, refKit: juiz, userTeam: ut, userSubIn: sel && sel.status === 'banco' ? sel.subInMinute : null, userOut: !sel || sel.status === 'fora',
     venue: { stadium: h.stadium, capacity: h.capacity, time: w === 3 ? 'noite' : t < .3 ? 'dia' : t < .65 ? 'tarde' : 'noite' }, competition: fx.competition, label: fx.label, fixtureId: fx.id, decide: ut >= 0 ? decideTitulo(C, fx) : null, rel: { coach: C.rel.coach, fans: C.rel.fans, mates: C.rel.mates } };
 }
 

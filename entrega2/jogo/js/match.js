@@ -223,19 +223,20 @@ async function start(opts) {
   vm.ball = vb; vm.players = []; vm.userPlayer = null;
   const prev = { bx: m.ball.x, by: m.ball.y, bz: m.ball.z };
 
+  const project = (x, y, z) => {
+    tmp.set(x, y, z).applyMatrix4(camera.matrixWorldInverse); const behind = tmp.z > -0.3;
+    tmp.applyMatrix4(camera.projectionMatrix);
+    return { x: (tmp.x + 1) / 2 * size.w, y: (1 - tmp.y) / 2 * size.h, behind };
+  };
   const hud = HUD.mount(root, {
     m: vm, home, away, competition: [opts.competition, opts.label].filter(Boolean).join(', '), settings: st, userSubIn: opts.userSubIn, userOut: !!opts.userOut,
     toLocal: (x, y) => screenToLocal(x, y, root),
-    project(x, y, z) {
-      tmp.set(x, y, z).applyMatrix4(camera.matrixWorldInverse); const behind = tmp.z > -0.3;
-      tmp.applyMatrix4(camera.projectionMatrix);
-      return { x: (tmp.x + 1) / 2 * size.w, y: (1 - tmp.y) / 2 * size.h, behind };
-    },
-    aim: k => Engine.shotPreview(m, k), aimPass: (kind, k) => Engine.passPreview(m, kind, k),
+    project,
+    aim: (k, tipo) => Engine.shotPreview(m, k, tipo), aimPass: (kind, k) => Engine.passPreview(m, kind, k),
     formSlot: (t, i) => { const f = Engine.FORMS && Engine.FORMS[t.formation]; return f && f[i] ? f[i][0] : null; },
     cameras: CameraRig.MODES, getCamera: () => rig.mode, getFree: () => rig.free, setFree: v => rig.setFree(v), orbit: (dx, dy, zoom) => rig.orbit(dx, dy, zoom), orbitEnd: () => rig.orbitEnd(), setCamera: id => { rig.setMode(id); st.camera = id; if (opts.settings) opts.settings.camera = id; },
     getSound: () => audio.on, setSound: v => { audio.set(v); st.sound = v; if (opts.settings) opts.settings.sound = v; },
-    onPause: () => togglePause(), onTap: () => skipCinema(),
+    onPause: () => togglePause(), onTap: z => skipCinema(z),
     onForward: () => (forward = !forward)
   });
 
@@ -262,14 +263,16 @@ async function start(opts) {
     st.quality = Imagem.nivel(st.quality); dbg.nivel = st.quality; const NV = Imagem.NIVEL[st.quality];      // 'auto' vira um nível medido no aparelho
     renderer = new THREE.WebGLRenderer({ canvas, antialias: !(NV.hdr && Imagem.hdrOk()), powerPreference: 'high-performance' });
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); semTela = true; });
-    canvas.addEventListener('webglcontextrestored', () => { semTela = false; if (over) return; Imagem.ceu(renderer, scene, venue.time || 'noite'); im.ajusta(); if (director.kind === 'jogo') togglePause(); });
+    canvas.addEventListener('webglcontextrestored', () => { semTela = false; if (over) return; for (const k of Players3D.vivos) if (k.refaz) k.refaz(); Imagem.ceu(renderer, scene, venue.time || 'noite'); im.ajusta(); if (director.kind === 'jogo') togglePause(); });
     // Tom, exposição, sombras, névoa e reflexos são definidos por Stadium3D.build
     dbg.renderer = renderer;
     const scene = new THREE.Scene(); dbg.scene = scene;
     await new Promise(r => setTimeout(r, 30));                       // deixa a tela de carregamento aparecer
     // Texturas do estádio: se demorarem ou falharem, a partida começa assim mesmo
-    const ready = p => Promise.race([Promise.resolve().then(p).catch(e => { console.warn(e); return false; }), new Promise(r => setTimeout(r, 6000, false))]);
-    await Promise.all([Players3D.load ? Promise.race([Players3D.load(), new Promise((_, no) => setTimeout(no, 30000, new Error('Os jogadores 3D não carregaram')))]) : null, Stadium3D.preload ? ready(() => Stadium3D.preload()) : null]);
+    const ready = p => { let t = 0; return Promise.race([Promise.resolve().then(p).catch(e => { console.warn(e); return false; }), new Promise(r => { t = setTimeout(r, 6000, false); })]).finally(() => clearTimeout(t)); };
+    let prazo = 0;                                                   // limpo depois: o temporizador pendente prendia a partida na memória
+    await Promise.all([Players3D.load ? Promise.race([Players3D.load(), new Promise((_, no) => { prazo = setTimeout(() => no(new Error('Os jogadores 3D não carregaram')), 30000); })]) : null, Stadium3D.preload ? ready(() => Stadium3D.preload()) : null]);
+    clearTimeout(prazo);
     stadium = Stadium3D.build(scene, renderer, { home, away, quality: st.quality, time: venue.time || 'noite', capacity: venue.capacity || 30000, competition: opts.competition, label: opts.label });
     dbg.stadium = stadium;
     im = dbg.im = Imagem.create(renderer, { look: venue.time || 'noite', quality: st.quality }); sombras = Imagem.sombras(scene);
@@ -278,7 +281,7 @@ async function start(opts) {
     const nets = [];
     scene.traverse(o => { if (o.isMesh && o.renderOrder === 5 && o.material.transparent) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; if (b.min.x > 52 || b.max.x < -52) nets.push({ o, s: Math.sign(b.min.x) }); } });
     const ball = createBall(scene, st.quality), marks = createMarks(scene);
-    if (Players3D.createReferee && !opts.drill) { referee = Players3D.createReferee({ quality: st.quality }); if (referee) scene.add(referee.root); }
+    if (Players3D.createReferee && !opts.drill) { referee = Players3D.createReferee({ quality: st.quality, kit: opts.refKit }); if (referee) scene.add(referee.root); }
     const refP = { ref: { id: 'arb', name: 'Árbitro', height: 182 }, x: 4, z: 9, vx: 0, vz: 0, fx: -1, fz: 0, onPitch: true, act: null, energy: 100, team: -1 };
 
     const kitOf = p => { const t = p.team === 0 ? home : away; return p.pos === 'GK' && p.slot === 0 || p.ref.pos === 'GK' ? (t.gkKit || t.kit) : t.kit; };
@@ -354,19 +357,30 @@ async function start(opts) {
     /* ---------- Direção ---------- */
     let logI = m.log.length, cutN = m.cut;
     // Melhores momentos (js/moments.js): entre um lance e outro a partida corre na tela de narração
-    const mom = opts.highlights && window.Moments ? Moments.mount(root, { m, home, away, speed: st.momentSpeed, onSpeed: v => { st.momentSpeed = v; if (opts.settings) opts.settings.momentSpeed = v; },
+    // Marcas do lance no gramado: uma malha só, refeita enquanto o cartão está na tela
+    let chaoM = null;
+    const chao = T => {
+      if (!T || !T.length) { if (chaoM) chaoM.visible = false; return; }
+      if (!chaoM) {
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(4500), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(6000), 4));
+        chaoM = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); chaoM.frustumCulled = false; chaoM.renderOrder = 2; scene.add(chaoM);
+      }
+      const P = chaoM.geometry.attributes.position, C = chaoM.geometry.attributes.color, n = Math.min(1500, T.length / 4), cor = [[1, .8, .06], [1, 1, 1], [1, .2, .12]];
+      for (let i = 0; i < n; i++) { const c = cor[T[i * 4 + 2]]; P.setXYZ(i, T[i * 4], .035, T[i * 4 + 1]); C.setXYZW(i, c[0], c[1], c[2], T[i * 4 + 3]); }
+      P.needsUpdate = C.needsUpdate = true; chaoM.geometry.setDrawRange(0, n); chaoM.visible = true;
+    };
+    const mom = opts.highlights && window.Moments ? Moments.mount(root, { m, home, away, project, chao, speed: st.momentSpeed, onSpeed: v => { st.momentSpeed = v; if (opts.settings) opts.settings.momentSpeed = v; },
       onPause: () => togglePause(), onFinish: () => { if (director.kind === 'avanco') { mom.hide(); fulltime(true); } }, onGoal: () => { audio.net(); audio.roar(true); } }) : null;
     dbg.mom = mom;
     const snap = () => { for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; v.pgph = p.gph; } prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z; };
     function toFeed() { if (mom.live) { mom.leave(); hud.wipe(); } director.kind = 'avanco'; director.t = 0; rig.cinema(null); hud.setCinema('momentos'); mom.show(); }
     function feed(real) {
-      if (mom.calling) { mom.wait(real); return; }
       const s = mom.advance(real, () => { Engine.step(m, DT); simT += DT; }); logI = m.log.length;
       if (m.phase === 'halftime' && !director.passedHalf) { mom.hide(); snap(); sync(1); halftime(); return; }
       if (m.finished || m.phase === 'fulltime') { mom.hide(); snap(); sync(1); fulltime(false); return; }
       if (s) mom.call(s, () => {
         tape.length = 0; cutN = m.cut; acc = 0; m.userFeedback.length = 0; snap(); sync(1); hud.wipe(); mom.hide();
-        director.kind = 'jogo'; director.t = 0; director.hold = 0.9; hud.setCinema(null); rig.cinema(null); rig.cut(); hud.releaseAll(); hud.say(s.tip);
+        director.kind = 'jogo'; director.t = 0; director.hold = 0.25; hud.setCinema(null); rig.cinema(null); rig.cut(); hud.releaseAll();
       });
     }
     function toPlay() { if (mom && (!mom.live || m.phase === 'goal' || mom.core.done(0))) { toFeed(); return; } director.kind = 'jogo'; director.t = 0; hud.setCinema(null); rig.cinema(null); hud.releaseAll(); }
@@ -378,7 +392,8 @@ async function start(opts) {
       director.shot = { kind: 'replay', cam: 0, side, x0: f.b[0], z0: f.b[2], team: e.team };
       hud.wipe(); hud.setCinema('replay'); director.wait = 0.28;
     }
-    skipCinema = () => {
+    skipCinema = z => {
+      if (mom && mom.prep && director.kind === 'jogo') { if (z === 'livre') return false; mom.pula(); return true; }        // polegar no direcional ou na Corrida já se posiciona, sem pular
       if (director.kind === 'replay' && director.t > 0.35) { hud.wipe(); toPlay(); return true; }
       if (director.kind === 'gol' && director.t > 1.2) { startReplay(); return true; }
       return director.kind === 'replay' || (director.kind === 'gol' && director.cut);
@@ -429,16 +444,16 @@ async function start(opts) {
 
     /* ---------- Entrada ---------- */
     let target = null;
-    const pending = { pass: false, through: false, lob: false, slide: false, call: false, shootPower: null, passPower: null, passHold: 0 };
+    const pending = { pass: false, through: false, lob: false, slide: false, call: false, skill: false, shootPower: null, shootTipo: null, passPower: null, passHold: 0 };
     function readInput() {
       const i = hud.input(); rig.stick(i.mag, i.ang);
-      for (const k of ['pass', 'through', 'lob', 'slide', 'call']) if (i[k]) pending[k] = true;
-      if (i.shootPower !== null) pending.shootPower = i.shootPower;
+      for (const k of ['pass', 'through', 'lob', 'slide', 'call', 'skill']) if (i[k]) pending[k] = true;
+      if (i.shootPower !== null) { pending.shootPower = i.shootPower; pending.shootTipo = i.shootTipo; }
       if (i.pass || i.through || i.lob) { pending.passPower = i.passPower; pending.passHold = i.passHold; }
       const b = rig.basis();
       return { mx: b.right.x * i.sx + b.fwd.x * i.sy, mz: b.right.z * i.sx + b.fwd.z * i.sy, sprint: i.sprint, shootHeld: i.shootHeld, tackle: i.tackle, passKind: i.passKind, passLoad: i.passLoad };
     }
-    const flush = () => { pending.pass = pending.through = pending.lob = pending.slide = pending.call = false; pending.shootPower = pending.passPower = null; pending.passHold = 0; };
+    const flush = () => { pending.pass = pending.through = pending.lob = pending.slide = pending.call = pending.skill = false; pending.shootPower = pending.passPower = null; pending.passHold = 0; };
     function pickTarget(i) {
       const u = vm.userPlayer; if (!u || !u.hasBall) return null;
       if ('passHint' in m) return m.passHint ? ensureView(m.passHint) : null;            // o motor já diz quem recebe
@@ -514,7 +529,8 @@ async function start(opts) {
       if (!paused && (k === 'jogo' || k === 'gol')) {
         const inp = k === 'jogo' ? readInput() : { mx: 0, mz: 0, sprint: false };
         if (forward && m.userPlayer && m.userPlayer.onPitch !== false) forward = false;
-        if (director.hold > 0) { director.hold -= real; acc = 0; } else acc += real * (forward ? 14 : 1);          // melhores momentos: um respiro para se situar
+        if (mom && mom.prep) { acc = 0; if (!mom.conta(real)) flush(); }
+        else if (director.hold > 0) { director.hold -= real; acc = 0; } else acc += real * (forward ? 14 : 1);          // melhores momentos: um respiro para se situar
         const t0 = performance.now(), cap = forward ? 90 : 6; let n = 0;
         while (acc >= DT && n < cap && director.kind === k) {
           stepEngine(inp); acc -= DT; n++;
@@ -557,6 +573,7 @@ async function start(opts) {
       if (stadium.update) stadium.update(viewDt, vm); mira(director.kind === 'cena' || director.kind === 'replay' || director.kind === 'gol' && director.cut);
       if (stadium.setShadowFocus && cenas && cenas.foco && renderer.shadowMap.enabled) stadium.setShadowFocus(clamp(cenas.foco.x, -50, 50), clamp(cenas.foco.z, -30, 30), foco ? (foco < 6 ? 7 : foco < 14 ? 14 : 30) : 30);
       if (sombras) sombras.update(ball.mesh);
+      if (mom && !paused && play) mom.guia(real);
       hud.update(vm, viewDt); audio.update(m, real, paused || director.kind === 'fim');
     }
     function replay(real) {

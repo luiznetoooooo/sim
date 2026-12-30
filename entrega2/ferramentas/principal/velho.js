@@ -1,0 +1,6 @@
+// carreira criada e jogada na versão antiga, continuada na nova
+global.window=global;const cp=require('child_process'),S='/tmp/claude-0/s/508990973152/scratchpad/';
+const car=R=>{for(const s of 'abcd')require(R+'data/serie-'+s+'.js');for(const f of ['rating','career','engine']){const x=require(R+f+'.js');if(x.newCareer)global.Career=x;if(x.createMatch)global.Engine=x}};
+const joga=(C,n)=>{const K=Career;for(let i=0;i<n;i++){const f=K.nextFixture(C);if(!f)break;const s=K.matchSpec(C,f);if(s.home.lineup.concat(s.home.bench,s.away.lineup,s.away.bench).some(p=>p.isUser)){const r=K.simulateMatch(C,f);K.applyResult(C,f,r)}else break}};
+if(process.argv[2]==='a'){car(S+'base6/js/');const K=Career,C=K.newCareer({name:'T',pos:'ST',foot:'R',height:180,app:{},country:'BRA',division:'C',clubId:K.startOffers({division:'C',pos:'ST'})[0].clubId,seed:5,settings:{}});joga(C,8);require('fs').writeFileSync(S+'r6/principal/velho.json',JSON.stringify(C));console.log('antiga ok',Object.keys(C).length)}
+else{car(S+'e2/jogo/js/');const C=JSON.parse(require('fs').readFileSync(S+'r6/principal/velho.json'));joga(C,12);const t=JSON.stringify(C,(k,v)=>typeof v==='number'&&!isFinite(v)?'NAOFINITO':v);console.log('nova ok, inválidos:',(t.match(/NAOFINITO/g)||[]).length,'nível',Career.overall?Career.overall(C.user):'',JSON.stringify(C.user.stats||C.user.season||{}).slice(0,200))}

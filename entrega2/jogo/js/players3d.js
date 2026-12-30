@@ -218,7 +218,7 @@
       if (far || Math.max(T[0][0], T[1][0], T[2][0]) < 0 || Math.min(T[0][0], T[1][0], T[2][0]) > 2 * w || Math.max(T[0][1], T[1][1], T[2][1]) < 0 || Math.min(T[0][1], T[1][1], T[2][1]) > 2 * h) continue;
       var p = T[0], e1 = T[1], e2 = T[2], x1 = e1[0] - p[0], y1 = e1[1] - p[1], x2 = e2[0] - p[0], y2 = e2[1] - p[1], D0 = x1 * y2 - x2 * y1; if (Math.abs(D0) < 0.05) continue;
       var u1 = e1[2] - p[2], v1 = e1[3] - p[3], u2 = e2[2] - p[2], v2 = e2[3] - p[3], g = [(u1 * y2 - u2 * y1) / D0, (v1 * y2 - v2 * y1) / D0, (u2 * x1 - u1 * x2) / D0, (v2 * x1 - v1 * x2) / D0];
-      x.save(); x.beginPath(); for (k = 0; k < 3; k++) { var dx = T[k][2] - c, dy = T[k][3] - d, l = Math.hypot(dx, dy) || 1; x.lineTo(T[k][2] + dx / l * 0.9, T[k][3] + dy / l * 0.9); } x.clip(); x.transform(g[0], g[1], g[2], g[3], p[2] - g[0] * p[0] - g[2] * p[1], p[3] - g[1] * p[0] - g[3] * p[1]); x.drawImage(src, 0, 0); x.restore();
+      x.save(); x.beginPath(); for (k = 0; k < 3; k++) { var dx = T[k][2] - c, dy = T[k][3] - d, l = Math.hypot(dx, dy) || 1; x.lineTo(T[k][2] + dx / l * 1.8, T[k][3] + dy / l * 1.8); } x.clip(); x.transform(g[0], g[1], g[2], g[3], p[2] - g[0] * p[0] - g[2] * p[1], p[3] - g[1] * p[0] - g[3] * p[1]); x.drawImage(src, 0, 0); x.restore();
     }
   }
   function fitKit(names, lod, variant, P, N, U, S, W, I, ps) {
@@ -422,6 +422,8 @@
     semi: { d: [[46, 72, 38], [52, 76, 40], [58, 78, 40], [78, 70, 30]], ab: 0.1, pol: [-0.05, 0.78, 0.62, 28] },
     punho: { d: [[88, 112, 74], [92, 110, 74], [97, 108, 72], [112, 100, 60]], ab: 0, pol: [-0.5, 0.6, 0.62, 44] },
     aberta: { d: [[3, 8, 4], [4, 9, 4], [5, 10, 5], [6, 10, 5]], ab: 0.8, pol: [0.72, 0.62, 0.30, 4] },
+    bola: { d: [[10, 20, 16], [11, 21, 16], [13, 21, 16], [16, 20, 15]], ab: 0.95, pol: [0.8, 0.5, 0.42, 12] },   // cenas: palma na bola
+    base: { d: [[34, 40, 22], [34, 40, 22], [36, 40, 22], [40, 38, 20]], ab: 0.9, pol: [0.85, 0.3, 0.5, 26] },   // cenas: palma aberta com os dedos subindo em volta da base
     dedo: { d: [[4, 8, 4], [92, 110, 74], [97, 108, 72], [112, 100, 60]], ab: 0, pol: [-0.5, 0.6, 0.62, 44] }
   }, SHN = Object.keys(SHAPES), handCache = {};
   function hs(ch) { return (ch - (ch > 96 ? 71 : 65)) * 0.004 - 0.09; }
@@ -477,7 +479,7 @@
   }
   // qual forma a ação pede
   function handShape(act, tr, v, back) {
-    if (act) { if (act === 'fe_soco' || act === 'fe_vibra' || act === 'fe_punho' || act === 'fe_salto' || act === 'gk_chao') return 'punho'; if (act === 'fe_dedo') return 'dedo'; if (act === 'fe_ombro' || act === 'fe_ombro2') return 'relaxada'; if (/^(fe_|celebrate|control|peito|coxa|dom|slide|fall|header|throwin|hold|clap|wave|pickup|place|bate|palmas|maos|reclama|vamos|bola_)/.test(act)) return 'aberta'; if (act !== 'pass' && act !== 'shoot' && act !== 'lob' && act !== 'tackle') return 'relaxada'; }
+    if (act) { if (act === 'fe_soco' || act === 'fe_vibra' || act === 'fe_punho' || act === 'fe_salto' || act === 'gk_chao') return 'punho'; if (act === 'fe_dedo') return 'dedo'; if (act === 'fe_ombro' || act === 'fe_ombro2') return 'relaxada'; if (/^(fe_|celebrate|control|peito|coxa|dom|slide|fall|header|throwin|hold|clap|wave|pickup|cata|place|bate|palmas|maos|reclama|vamos|bola_)/.test(act)) return 'aberta'; if (act !== 'pass' && act !== 'shoot' && act !== 'lob' && act !== 'tackle') return 'relaxada'; }
     return tr === 'burst' || (v > 6.2 && !back) ? 'semi' : tr === 'brake' ? 'relaxada' : v > 2.6 && !back ? 'solta' : 'relaxada';
   }
   function poseHands(M, h, V, want, dt) { // escreve as matrizes dos dedos: osso da mão x forma (mistura curta entre formas)
@@ -492,11 +494,18 @@
     var t = new THREE.CanvasTexture(c); t.flipY = false; t.encoding = srgb ? THREE.sRGBEncoding : THREE.LinearEncoding; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
   }
   function imgTex(name, srgb) { if (!shared[name]) { shared[name] = tex(D.img[name], srgb); shared[name].needsUpdate = true; } return shared[name]; }
-  function tinted(name, color, w, h) { // máscara (alfa) pintada com uma cor
-    var c = canvas(w, h), x = c.getContext('2d'); x.drawImage(D.img[name], 0, 0, w, h); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, w, h); return c;
+  /* O iPad tem um teto de memória para canvas e apaga o que passa dele (uniforme preto, jogo fechando): depois que a placa de vídeo
+     recebe a textura, o canvas é esvaziado. refaz() pinta de novo se o contexto 3D se perder. */
+  function solta(t, pinta) {
+    t.onUpdate = function () { t.onUpdate = null; t.image.width = t.image.height = 1; };
+    t.userData.refaz = function () { t.image = pinta(); t.needsUpdate = true; solta(t, pinta); }; return t;
   }
-  function skinTexture(L, size) {
-    var hd = HAIR[L.hair], key = [L.skin, L.hair, L.hairColor, L.beard, L.brow, L.tattoo ? L.tattoo + '/' + L.seed : 0, L.under ? L.under + L.underCol : 0, L.calca || 0, size].join('|'), e = skinCache[key];
+  var rasc = null;                                                    // um rascunho só, usado e descartado na hora
+  function tinted(name, color, w, h) { // máscara (alfa) pintada com uma cor
+    var c = rasc || (rasc = canvas(8)), x; c.width = w; c.height = h; x = c.getContext('2d'); x.drawImage(D.img[name], 0, 0, w, h); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, w, h); return c;
+  }
+  function skinTexture(L, size, fixa) {
+    var hd = HAIR[L.hair], key = [L.skin, L.hair, L.hairColor, L.beard, L.brow, L.tattoo ? L.tattoo + '/' + L.seed : 0, L.under ? L.under + L.underCol : 0, L.calca || 0, size, fixa ? 1 : 0].join('|'), e = skinCache[key];
     if (e) { e.n++; return e; }
     var k = size / 1024, c = canvas(size), x = c.getContext('2d'), s = SKINS[L.skin], hc = HAIRCOL[L.hairColor], HW = Math.round(560 * k);
     x.drawImage(D.img[s.tex], 0, 0, size, size);
@@ -518,7 +527,8 @@
     var ey = D.man.EY; x.drawImage(D.img[s.tex], ey[0], ey[1], ey[2], ey[3], ey[0] * k, ey[1] * k, ey[2] * k, ey[3] * k);
     var lg = x.getImageData(Math.round(700 * k), Math.round(650 * k), Math.max(2, Math.round(180 * k)), Math.max(2, Math.round(30 * k))).data, lr = 0, lgG = 0, lb = 0, ln = lg.length / 4; for (var li = 0; li < lg.length; li += 4) { lr += lg[li]; lgG += lg[li + 1]; lb += lg[li + 2]; }
     paintExtras(x, k, L); if (L.calca) pintaCalca(x, size, L.calca);
-    e = { key: key, tex: tex(c, true), n: 1, leg: 'rgb(' + Math.min(255, Math.round(lr / ln * 1.05)) + ',' + Math.min(255, Math.round(lgG / ln * 1.05)) + ',' + Math.min(255, Math.round(lb / ln * 1.05)) + ')' }; skinCache[key] = e; return e;
+    e = { key: key, tex: tex(c, true), n: 1, leg: 'rgb(' + Math.min(255, Math.round(lr / ln * 1.05)) + ',' + Math.min(255, Math.round(lgG / ln * 1.05)) + ',' + Math.min(255, Math.round(lb / ln * 1.05)) + ')' }; skinCache[key] = e;
+    if (!fixa) solta(e.tex, function () { delete skinCache[key]; var n = skinTexture(L, size), im = n.tex.image; n.tex.onUpdate = null; skinCache[key] = e; return im; }); return e;
   }
   // agasalho da comissão técnica: a perna (abaixo do calção) na cor da calça
   function pintaCalca(x, size, cor) {
@@ -594,11 +604,12 @@
   var aoMaps = {};
   function kitTexture(kit, o, size) {
     var bk = [kit.shirt, kit.shirt2, kit.pattern, kit.shorts, kit.socks, o.longa ? 1 : 0, size].join('|');
-    if (!kitBaseCache[bk]) { var ks = Object.keys(kitBaseCache); if (ks.length > 12) delete kitBaseCache[ks[0]]; kitBaseCache[bk] = drawKitBase(kit, o, size); }
+    var kb = kitBaseCache[bk]; if (kb && !kb.getContext('2d').getImageData(4, 4, 1, 1).data[3]) delete kitBaseCache[bk];   // apagado pelo aparelho
+    if (!kitBaseCache[bk]) { var ks = Object.keys(kitBaseCache); if (ks.length > 4) { kitBaseCache[ks[0]].width = 1; delete kitBaseCache[ks[0]]; } kitBaseCache[bk] = drawKitBase(kit, o, size); }
     var c = canvas(size), x = c.getContext('2d'), k = size / 1024; x.drawImage(kitBaseCache[bk], 0, 0); x.save(); x.scale(k, k);
     var num = kit.num || (lum(kit.shirt || '#fff') > 0.5 ? '#111111' : '#ffffff'), a = kit.shirt || '#fff', edge = Math.abs(lum(num) - lum(a)) < 0.3 || (kit.pattern && kit.pattern !== 'solid' && kit.pattern !== 'sleeves') ? (lum(num) > 0.5 ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.85)') : null;
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; var kx = x, FK = measure(o.longa ? 'long' : 'shirt', 0);
-    function txt(s, cx, cy, px, mw, sx) { var cv = canvas(Math.ceil(mw * 2 + px * 0.5), Math.ceil(px * 2.8)), x = cv.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.scale(2, 2); x.save(); x.translate(cv.width / 4, cv.height / 4); x.font = '900 ' + px + 'px "Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif'; var w = x.measureText(s).width * (sx || 1); x.scale((w > mw ? mw / w : 1) * (sx || 1), 1); if (edge) { x.strokeStyle = edge; x.lineWidth = Math.max(3, px * 0.07); x.strokeText(s, 0, 0); } x.fillStyle = num; x.fillText(s, 0, 0); x.restore(); var tb = cy > 500; decal(kx, tb ? FK.L : FK.P, tb ? FK.LU : FK.U, tb ? FK.LI : FK.I, cv, cx, cy, Math.max(45, px * 0.6), cx > 400 && cx < 800); }
+    function txt(s, cx, cy, px, mw, sx) { var cv = canvas(Math.ceil(mw * 2 + px * 0.5), Math.ceil(px * 2.8)), x = cv.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.scale(2, 2); x.save(); x.translate(cv.width / 4, cv.height / 4); x.font = '900 ' + px + 'px "Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif'; var w = x.measureText(s).width * (sx || 1); x.scale((w > mw ? mw / w : 1) * (sx || 1), 1); if (edge) { x.strokeStyle = edge; x.lineWidth = Math.max(3, px * 0.07); x.strokeText(s, 0, 0); } x.fillStyle = num; x.fillText(s, 0, 0); x.restore(); var tb = cy > 500; decal(kx, tb ? FK.L : FK.P, tb ? FK.LU : FK.U, tb ? FK.LI : FK.I, cv, cx, cy, Math.max(45, px * 0.6), cx > 400 && cx < 800); cv.width = cv.height = 1; }
     if (o.num != null && o.num !== '') {
       txt(String(o.num), 600, 214, 190, 220, 0.88);
       txt(String(o.num), 143, 126, 54, 62);
@@ -729,6 +740,7 @@
     pass: { c: ['pass', 'pass2'], kick: 1, at: [0.4, 0.5], dx: 0.34 }, shoot: { c: ['shoot', 'shoot2'], kick: 1, at: [0.45, 0.555], dx: 0.27 }, lob: { c: ['lob'], kick: 1, at: [0.45, 0.565], dx: 0.4 }, header: { c: ['header'] }, control: { c: ['control'], kick: 1, half: 1, dom: 1, at: [0.333, 0.4] },
     // domínios: at como acima; o motor manda act.k = {dy: salto extra em m, mir: sai para a direita}
     peito: { c: ['peito'], half: 1, dom: 1, at: [0.343, 0.4] }, coxa: { c: ['coxa'], kick: 1, half: 1, dom: 1, at: [0.333, 0.4] }, dom_alto: { c: ['dom_alto'], kick: 1, half: 1, dom: 1, at: [0.355, 0.4] }, sola: { c: ['sola'], kick: 1, half: 1, dom: 1, at: [0.348, 0.45] }, dom_lado: { c: ['dom_lado'], half: 1, dom: 1, at: [0.348, 0.42] },
+    puxada: { c: ['sola'], kick: 1, half: 1, dom: 1, at: [0.3, 0.4] }, corte: { c: ['dom_lado'], kick: 1, half: 1, dom: 1, at: [0.3, 0.4] }, pedalada: { c: ['dom_lado'], kick: 1, half: 1, dom: 1, at: [0.35, 0.4] },      // dribles do usuário
     tackle: { c: ['tackle'], kick: 1 }, slide: { c: ['slide'], kick: 1 }, fall: { c: ['fall'] }, dive_l: { c: ['dive_l'] }, dive_r: { c: ['dive_l'], mir: 1 }, 'catch': { c: ['catch'], half: 1 }, save: { c: ['catch'], half: 1 }, punch: { c: ['header'], half: 1 }, throwin: { c: ['throwin'], half: 1 },
     celebrate: { c: ['fe_ceu', 'fe_escudo', 'fe_ceu'], upper: 1, rate: 0.6 },
     // comemorações: braços por cima da corrida (upper) ou corpo inteiro (loop); joelho segue a duração da ação
@@ -745,7 +757,7 @@
     br_levanta: { c: ['br_levanta'] }, br_testa: { c: ['br_testa'], loop: 1, rate: 0.45 }, br_empurra: { c: ['br_empurra'], half: 1 }, br_tranco: { c: ['br_tranco'], half: 1 }, br_xinga: { c: ['br_xinga'], upper: 1, rate: 0.62 }, br_nada: { c: ['br_nada'], upper: 1, rate: 0.5 },
     br_calma: { c: ['br_calma'], upper: 1, rate: 0.6 }, br_segura: { c: ['br_segura'], upper: 1, rate: 0.7 }, br_contem: { c: ['br_contem'], upper: 1, rate: 0.7 }, br_puxa: { c: ['br_puxa'], upper: 1, rate: 0.8 }, br_reclama: { c: ['br_reclama'], upper: 1, rate: 0.6 },
     jz_apito: { c: ['jz_apito'], half: 1 }, jz_separa: { c: ['jz_separa'], upper: 1, rate: 0.5 }, jz_cartao: { c: ['jz_cartao'], half: 1 }, ca_tira: { c: ['ca_tira'], half: 1 }, ca_gira: { c: ['ca_gira'], upper: 1, rate: 1.7 }, ca_joga: { c: ['ca_joga'], half: 1 },
-    point: { c: ['point'], half: 1 }, shake: { c: ['shake'], half: 1 }, place: { c: ['place'] }, pickup: { c: ['pickup'] },
+    point: { c: ['point'], half: 1 }, shake: { c: ['shake'], half: 1 }, place: { c: ['place'] }, pickup: { c: ['pickup'] }, cata: { c: ['cata'] },
     // cenas de jogo: objetos nas mãos (placa, troféu, taça, bola), cumprimentos e reações
     placa: { c: ['placa'], upper: 1, rate: 0.3 }, trofeu: { c: ['trofeu'], upper: 1, rate: 0.35 }, trofeu_alto: { c: ['trofeu_alto'], upper: 1, rate: 0.8 }, taca: { c: ['taca'], upper: 1, rate: 1.2 }, entrega: { c: ['entrega'], half: 1 }, recebe: { c: ['recebe'], half: 1 },
     bate_mao: { c: ['bate_mao'], half: 1 }, abraco: { c: ['abraco'] }, bola_vamos: { c: ['bola_vamos'], upper: 1, rate: 0.95, solto: 1 }, vamos: { c: ['vamos'], upper: 1, rate: 1.05, solto: 1 }, palmas_alto: { c: ['palmas_alto'], upper: 1, rate: 1.9 },
@@ -778,9 +790,10 @@
     var skinNames = ['core']; if (!isGK) skinNames.push('hands'); if (!L.longa) skinNames.push('arms'); else if (!isGK) skinNames.push('pulso');
     var kitNames = [L.longa ? 'long' : 'shirt', 'low']; if (isGK) kitNames.push('glove');
     var hairName = HAIR[L.hair].mesh, big = o.preview || (o.quality === 'alta' && ref.isUser);
-    var st = skinTexture(L, o.preview ? 1024 : big ? 1024 : q.skin);
+    var st = skinTexture(L, o.preview ? 1024 : big ? 1024 : q.skin, !!o.preview);
     var gl = ['#f4f4f4', '#ff7a1a', '#d7f23c', '#2f7df0'][L.seed % 4];
-    var kt = kitTexture(kit, { num: ref.num, name: o.noName ? '' : shirtName(ref), longa: L.longa, boots: L.boots, sock: L.sock, legCol: st.leg, glove: isGK ? gl : null, ref: o.noName }, o.preview ? 1024 : q.kit);
+    var kt = kitTexture(kit, { num: ref.num, name: o.noName ? '' : shirtName(ref), longa: L.longa, boots: L.boots, sock: L.sock, legCol: st.leg, glove: isGK ? gl : null, ref: o.noName }, o.preview || ref.isUser ? 1024 : q.kit), pinta = function (k2) { return kitTexture(k2, { num: ref.num, name: o.noName ? '' : shirtName(ref), longa: L.longa, boots: L.boots, sock: L.sock, legCol: st.leg, glove: isGK ? gl : null, ref: o.noName }, o.preview || ref.isUser ? 1024 : q.kit); };
+    if (!o.preview) solta(kt, function () { return pinta(kit).image; });
     var M = q.lambert ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial, mats = [], meshes = [];
     function mk(par) { if (q.lambert) { delete par.roughness; delete par.normalMap; delete par.normalScale; delete par.metalness; delete par.envMapIntensity; } var m = new M(par); mats.push(m); return m; }
     var mSkin = mk({ map: st.tex, roughness: 0.58, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 6 });
@@ -891,7 +904,8 @@
         root.updateMatrixWorld(true); return body.localToWorld(out);
       },
       joint: function (j, out, off) { var e = skel.boneMatrices, k = j * 16, a = off ? [J[j][0] + off[0], J[j][1] + off[1], J[j][2] + off[2]] : J[j], b = body.scale; out = out || new THREE.Vector3(); out.set((e[k] * a[0] + e[k + 4] * a[1] + e[k + 8] * a[2] + e[k + 12]) * b.x, (e[k + 1] * a[0] + e[k + 5] * a[1] + e[k + 9] * a[2] + e[k + 13]) * b.y, (e[k + 2] * a[0] + e[k + 6] * a[1] + e[k + 10] * a[2] + e[k + 14]) * b.z); return out.applyAxisAngle(root.up, root.rotation.y).add(root.position); },
-      setKit: function (k2) { var o2 = kitTexture(k2, { num: ref.num, name: o.noName ? '' : shirtName(ref), longa: L.longa, boots: L.boots, sock: L.sock, legCol: st.leg, glove: isGK ? gl : null, ref: o.noName }, o.preview ? 1024 : q.kit); mKit.map.dispose(); mKit.map = o2; mKit.userData.cuff.cT.value.set(trimOf(k2)).convertSRGBToLinear(); },
+      setKit: function (k2) { var o2 = kitTexture(k2, { num: ref.num, name: o.noName ? '' : shirtName(ref), longa: L.longa, boots: L.boots, sock: L.sock, legCol: st.leg, glove: isGK ? gl : null, ref: o.noName }, o.preview || ref.isUser ? 1024 : q.kit); mKit.map.dispose(); mKit.map = o2; if (!o.preview) solta(o2, function () { return pinta(k2).image; }); mKit.userData.cuff.cT.value.set(trimOf(k2)).convertSRGBToLinear(); },
+      refaz: function () { [st.tex, mKit.map].forEach(function (t) { if (t.userData.refaz) t.userData.refaz(); }); },   // contexto 3D perdido: pinta de novo
       dispose: function () { vivos.delete(api); if (root.parent) root.parent.remove(root); releaseSkin(st); mKit.map.dispose(); mats.forEach(function (x) { x.dispose(); }); sh.material.dispose(); skel.dispose(); },
       // rosto: talk 0..1 (null = automático), mood 'grito' | 'feliz' | 'triste' | 'esforco' | 'folego' | null (undefined = pela ação)
       face: function (f) { Fc = Fc || new Face(); if ('talk' in f) Fc.talk = f.talk; if ('mood' in f) Fc.mood = f.mood; return Fc; },

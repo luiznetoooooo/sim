@@ -7,6 +7,13 @@
 .sc-say { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); max-width: 76%; padding: calc(9 * var(--u, 1px)) calc(18 * var(--u, 1px)); background: rgba(7, 48, 28, .92); border-radius: calc(10 * var(--u, 1px)); font-size: calc(17 * var(--u, 1px)); font-weight: 600; line-height: 1.3; text-align: center; text-wrap: balance; }
 .sc-say b { display: block; color: #ffd21f; font-size: calc(13 * var(--u, 1px)); font-weight: 750; }
 .sc-say:empty, .sc-ask:empty { display: none; }
+/* tarja de transmissão das cenas de jogo */
+.sc-tarja { position: absolute; left: calc(26 * var(--u, 1px)); bottom: calc(9% + 18 * var(--u, 1px)); padding: calc(8 * var(--u, 1px)) calc(18 * var(--u, 1px)) calc(8 * var(--u, 1px)) calc(14 * var(--u, 1px)); background: rgba(7, 32, 21, .92); border-left: calc(5 * var(--u, 1px)) solid #ffd21f; font-size: calc(18 * var(--u, 1px)); line-height: 1.32; animation: sc-tarja .32s cubic-bezier(.2, .8, .2, 1); }
+.sc-tarja b { font-weight: 800; } .sc-tarja em { font-style: normal; font-weight: 650; font-size: .82em; opacity: .85; margin-left: .55em; }
+.sc-tarja i { display: inline-block; width: 0; height: 0; margin-right: .55em; border: .34em solid transparent; } .sc-tarja i.in { border-bottom-color: #3cf07a; border-top-width: 0; border-bottom-width: .52em; } .sc-tarja i.out { border-top-color: #ff5242; border-bottom-width: 0; border-top-width: .52em; }
+.sc-tarja.craque small { display: block; color: #ffd21f; font-size: .72em; font-weight: 750; } .sc-tarja.craque b { display: block; font-size: 1.28em; line-height: 1.15; } .sc-tarja.craque em { margin: 0; }
+.sc-say ~ .sc-tarja { z-index: 1; }
+@keyframes sc-tarja { from { transform: translateX(-24px); opacity: 0; } }
 .sc-ask { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); width: min(86%, calc(620 * var(--u, 1px))); text-align: center; }
 .sc-ask h3 { margin: 0 0 calc(8 * var(--u, 1px)); font-size: calc(18 * var(--u, 1px)); font-weight: 800; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
 .sc-ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(170 * var(--u, 1px)), 1fr)); gap: calc(8 * var(--u, 1px)); }

@@ -163,7 +163,7 @@ function malha(cx, L, M, lod, hid) {
   const MOVE = `float eq=aP.w<-.5?0.:aP.w<.5?uEx.x:uEx.y;float alt=smoothstep(.1,1.6,aP.y);transformed.x+=sin(uT*(.7+fract(aP.x)*.6)+aP.x)*.022*alt;transformed.z+=sin(uT*(.5+fract(aP.x*3.)*.5)+aP.x*2.)*.018*alt;
     transformed.y+=smoothstep(.3,.9,eq)*abs(sin(uT*(5.+fract(aP.x*5.)*2.)+aP.x))*.26;int hi=int(aP.z+.5);if(hi>0&&uHid[hi]>.5)transformed=vec3(0.,-50.,0.);`;
   const inj = s => { Object.assign(s.uniforms, { uT: cx.uT, uEx: cx.uEx, uHid: hid }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aP;uniform float uT;uniform vec2 uEx;uniform float uHid[8];').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + MOVE); };
-  mat.onBeforeCompile = s => { inj(s); prev(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb*=pow(vColor,vec3(2.2));'); }; mat.customProgramCacheKey = () => 'beira-povo';
+  mat.onBeforeCompile = s => { inj(s); prev(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb*=pow(max(vColor,vec3(0.)),vec3(2.2));'); }; mat.customProgramCacheKey = () => 'beira-povo';
   const m = new T.Mesh(g, mat); m.name = 'pessoas'; g.computeBoundingBox(); g.boundingBox.expandByScalar(.5); g.boundingSphere = g.boundingBox.getBoundingSphere(new T.Sphere()); cx.add(m); return m;
 }
 return { build, barra };

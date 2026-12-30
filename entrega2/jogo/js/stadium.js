@@ -734,7 +734,7 @@ function build(scene, renderer, o) {
   const owned = [], L = new T.Vector3(...tm.sun); if (time === 'tarde' && pl.lv > 2) L.y = .74; L.normalize(); // em arena fechada o sol precisa entrar no campo
   // torcida visitante usa a camisa 1; se confundir com a da casa, usa a reserva
   const dist = (a, b) => { const A = new T.Color(a), B = new T.Color(b); return Math.abs(A.r - B.r) + Math.abs(A.g - B.g) + Math.abs(A.b - B.b); };
-  const awayKit = away.kits[1] && dist(away.kits[0].shirt, home.kits[0].shirt) < .5 ? away.kits[1] : away.kits[0];
+  const awayKit = o.away && o.away.kit || away.kits[0];   // o uniforme que a partida escolheu (career.js, uniformes)
   const cx = { scene, renderer, q, tm, time, pl, home, away, awayKit, L, group, mods: null, towers: [], info: {}, maxAniso: Math.min(16, renderer.capabilities.getMaxAnisotropy()),
     homeCols: { c1: home.kits[0].shirt, c2: home.kits[0].shirt2 || '#ffffff' }, noise: null,
     uT: { value: 0 }, uEx: { value: new T.Vector2(.02, .02) }, uWave: { value: -99 }, uClip: { value: 0 }, uH: { value: 720 }, uBan: { value: 0 }, uMos: { value: 0 }, uQ: { value: new T.Vector2() }, uFora: { value: 0 }, uPapel: { value: 0 }, uSinal: { value: 0 }, k: { Geo, lin, clamp, rngOf, canvas, ctex, mixHex, clipNear, lum },
