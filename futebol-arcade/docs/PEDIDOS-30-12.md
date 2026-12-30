@@ -91,4 +91,4 @@ Pendências: lançamento e cruzamento imprecisos (~30% e ~20%); companheiros pat
 
 ### Entrega 2, pausada até renovar o limite (18:21)
 Imagem e estádio só têm preparação (`entrega2/` na branch futebol-arcade-wip, cada um com ESTADO.md). Depois as cenas: substituição, buscar a bola, camisa, fim de jogo, melhor em campo, brigas, ônibus. Usar `dir.cut` de scenes.js.
-A cópia `e2/jogo` é anterior à Entrega 1: trazer as mudanças antes de continuar.
+A cópia `e2/jogo` já tem a Entrega 1.
