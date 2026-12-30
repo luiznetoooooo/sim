@@ -355,14 +355,16 @@ function create(camera) {
         c.init = true; c.lastCam = c.cam; o.x.set(b.x); o.z.set(b.z); o.y.set(b.y);
         const lat = (c.z0 > 0 ? -1 : 1);
         if (c.cam === 0) { c.px = clamp(c.x0 - sx * 7.5, -54, 54); c.pz = clamp(c.z0 + lat * 5.5, -37, 37); c.py = 1.5; }
-        else { c.px = sx * 56.2; c.pz = -lat * 8.5; c.py = 3.3; }
+        else if (c.cam === 1) { c.px = sx * 56.2; c.pz = -lat * 8.5; c.py = 3.3; }
+        else if (c.cam === 2) { c.px = sx * 47; c.pz = -lat * 17; c.py = 0.75; }          // lateral baixo, quase na linha de fundo
+        else { c.px = sx * 56.4; c.pz = lat * 2.2; c.py = 1.5; }                           // por trás da rede
       }
       o.x.to(b.x, 0.14, dt); o.z.to(b.z, 0.14, dt); o.y.to(b.y, 0.2, dt);
       if (c.cam === 0) {
         c.px += (clamp(b.x - sx * 7.5, -54, 54) - c.px) * Math.min(1, dt * 0.9);
         pos.set(c.px, c.py, c.pz); look.set(o.x.v, Math.max(0.9, o.y.v * 0.8), o.z.v); fov = 38;
       } else {
-        pos.set(c.px, c.py, c.pz); look.set(lerp(sx * 48, o.x.v, 0.7), Math.max(0.8, o.y.v * 0.7), o.z.v * 0.8); fov = 42;
+        pos.set(c.px, c.py, c.pz); look.set(lerp(sx * 48, o.x.v, 0.7), Math.max(0.8, o.y.v * 0.7), o.z.v * 0.8); fov = c.cam === 2 ? 27 : c.cam === 3 ? 50 : 42;
       }
     } else if (c.kind === 'abertura') {
       const k = smooth(0, 1, Math.min(1, c.t / (c.dur || 8))), a = lerp(2.45, 1.75, k);

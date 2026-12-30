@@ -228,7 +228,7 @@ async function start(opts) {
       tmp.applyMatrix4(camera.projectionMatrix);
       return { x: (tmp.x + 1) / 2 * size.w, y: (1 - tmp.y) / 2 * size.h, behind };
     },
-    aim: k => Engine.shotPreview(m, k),
+    aim: k => Engine.shotPreview(m, k), aimPass: (kind, k) => Engine.passPreview(m, kind, k),
     formSlot: (t, i) => { const f = Engine.FORMS && Engine.FORMS[t.formation]; return f && f[i] ? f[i][0] : null; },
     cameras: CameraRig.MODES, getCamera: () => rig.mode, getFree: () => rig.free, setFree: v => rig.setFree(v), orbit: (dx, dy, zoom) => rig.orbit(dx, dy, zoom), orbitEnd: () => rig.orbitEnd(), setCamera: id => { rig.setMode(id); st.camera = id; if (opts.settings) opts.settings.camera = id; },
     getSound: () => audio.on, setSound: v => { audio.set(v); st.sound = v; if (opts.settings) opts.settings.sound = v; },
@@ -413,15 +413,16 @@ async function start(opts) {
 
     /* ---------- Entrada ---------- */
     let target = null;
-    const pending = { pass: false, through: false, lob: false, slide: false, call: false, shootPower: null };
+    const pending = { pass: false, through: false, lob: false, slide: false, call: false, shootPower: null, passPower: null, passHold: 0 };
     function readInput() {
       const i = hud.input(); rig.stick(i.mag, i.ang);
       for (const k of ['pass', 'through', 'lob', 'slide', 'call']) if (i[k]) pending[k] = true;
       if (i.shootPower !== null) pending.shootPower = i.shootPower;
+      if (i.pass || i.through || i.lob) { pending.passPower = i.passPower; pending.passHold = i.passHold; }
       const b = rig.basis();
-      return { mx: b.right.x * i.sx + b.fwd.x * i.sy, mz: b.right.z * i.sx + b.fwd.z * i.sy, sprint: i.sprint, shootHeld: i.shootHeld, tackle: i.tackle };
+      return { mx: b.right.x * i.sx + b.fwd.x * i.sy, mz: b.right.z * i.sx + b.fwd.z * i.sy, sprint: i.sprint, shootHeld: i.shootHeld, tackle: i.tackle, passKind: i.passKind, passLoad: i.passLoad };
     }
-    const flush = () => { pending.pass = pending.through = pending.lob = pending.slide = pending.call = false; pending.shootPower = null; };
+    const flush = () => { pending.pass = pending.through = pending.lob = pending.slide = pending.call = false; pending.shootPower = pending.passPower = null; pending.passHold = 0; };
     function pickTarget(i) {
       const u = vm.userPlayer; if (!u || !u.hasBall) return null;
       if ('passHint' in m) return m.passHint ? ensureView(m.passHint) : null;            // o motor já diz quem recebe
@@ -450,7 +451,7 @@ async function start(opts) {
     }
     // Cutscenes (js/scenes.js): param o motor, tomam a câmera e devolvem o lance
     const cenas = window.Scenes && opts.scenes !== false && st.scenes !== false ? Scenes.forMatch({ m, vm, scene, camera, host: root, hud, rig, director, ensureView, ensureModel, rel: opts.rel, toPlay,
-      userName: m.userPlayer ? m.userPlayer.ref.name : '', ball: { set(x, y, z) { vb.x = x; vb.y = y; vb.z = z; } },
+      cap: venue.capacity || 30000, userName: m.userPlayer ? m.userPlayer.ref.name : '', ball: { set(x, y, z) { vb.x = x; vb.y = y; vb.z = z; } },
       resync() { for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; } prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z; acc = 0; sync(1); } }) : null;
     dbg.cenas = cenas;
     let lastOwnerSpeed = 0;
@@ -514,7 +515,7 @@ async function start(opts) {
         const u = director.ev;
         if (!director.cut && director.t > 1.0) {
           director.cut = true; const who = u.own ? nearestOf(u.team) : vm.players.find(v => v.ref.id === u.id) || vm.players.find(v => v.ref.name === (u.name || u.by));
-          if (who && cenas && cenas.goal(who, startReplay)) return;
+          if (who && cenas && cenas.goal(who, startReplay)) { cenas.update(0); return; }
           if (who) { director.who = who; hud.setCinema('gol'); rig.cinema({ kind: 'gol', target: who }); }
         }
         if (director.t > 4.05 || m.phase !== 'goal' && director.t > 0.3) startReplay();
@@ -536,7 +537,7 @@ async function start(opts) {
       if (referee) { referee.root.visible = director.kind !== 'replay' && director.kind !== 'cena' && !(play && Math.hypot(refP.x - camera.position.x, refP.z - camera.position.z) < 3.5); if (referee.root.visible && !paused) { moveReferee(viewDt); referee.update(refP, vm, viewDt, camera); } }
       ball.update(vb, viewDt, camera);
       marks.update(vm.userPlayer, play && target, camera, real, play, vb);
-      if (stadium.update) stadium.update(viewDt, vm);
+      if (stadium.update) stadium.update(viewDt, vm); if (stadium.setShadowFocus && cenas && cenas.foco && st.quality === 'alta') stadium.setShadowFocus(clamp(cenas.foco.x, -50, 50), clamp(cenas.foco.z, -30, 30));
       hud.update(vm, viewDt); audio.update(m, real, paused || director.kind === 'fim');
     }
     function replay(real) {
@@ -545,7 +546,7 @@ async function start(opts) {
       director.rate = slow; director.tt += real * slow; showTape(director.tt);
       const end = director.pass === 0 ? g + 0.25 : g + 0.75;
       if (director.tt >= end) {
-        if (director.pass === 0) { director.pass = 1; director.tt = g - 1.15; showTape(director.tt); rig.cinema({ ...director.shot, cam: 1 }); }
+        if (director.pass === 0) { director.pass = 1; director.tt = g - 1.15; showTape(director.tt); director.alt = (director.alt || 0) % 3 + 1; rig.cinema({ ...director.shot, cam: director.alt }); }      // o segundo ângulo varia a cada gol
         else { hud.wipe(); toPlay(); }
       }
     }

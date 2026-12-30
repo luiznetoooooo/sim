@@ -15,7 +15,8 @@
   function rig(J) {
     const D = [], N = [], X = new (T().Vector3)(1, 0, 0), Y = new (T().Vector3)(0, 1, 0), Z = new (T().Vector3)(0, 0, 1), dn = new (T().Vector3)(0, -1, 0), q = () => new (T().Quaternion)();
     for (let b = 0; b < NB; b++) { D.push(q()); N.push(q()); const c = CH[b]; if (c) N[b].setFromUnitVectors(new (T().Vector3)(J[c][0] - J[b][0], J[c][1] - J[b][1], J[c][2] - J[b][2]).normalize(), dn); }
-    N[9].copy(N[8]); N[13].copy(N[12]);
+    // o antebraço se desdobra no eixo do cotovelo: sem isso ele fica torcido para dentro (palma para trás)
+    [7, 11].forEach(b => { const f = new (T().Vector3)(J[b + 2][0] - J[b + 1][0], J[b + 2][1] - J[b + 1][1], J[b + 2][2] - J[b + 1][2]).normalize().applyQuaternion(N[b]); N[b + 1].setFromUnitVectors(f, dn).multiply(N[b]); N[b + 2].copy(N[b + 1]); });
     const t = q(), g = Array.from({ length: NB }, q), rot = (o, ax, a) => o.multiply(t.setFromAxisAngle(ax, a * R));
     return (clip, p) => {
       rot(rot(rot(D[0].identity(), Y, p.h[1]), Z, p.h[2]), X, p.h[0]);
@@ -23,7 +24,7 @@
       for (let b = 4; b < 6; b++) rot(rot(rot(D[b].copy(D[b - 1]), Y, p.nk[1] / 2), Z, p.nk[2] / 2), X, p.nk[0] / 2);
       [['L', 1, 6, 14], ['R', -1, 10, 18]].forEach(([s, sg, c, th]) => {
         const a = p['a' + s], l = p['t' + s];
-        D[c].copy(D[3]); rot(rot(rot(D[c + 1].copy(D[c]), Z, sg * a[1]), X, -a[0]), Y, -sg * a[2]); rot(D[c + 2].copy(D[c + 1]), X, -p['e' + s]); D[c + 3].copy(D[c + 2]);
+        D[c].copy(D[3]); rot(rot(rot(D[c + 1].copy(D[c]), Z, sg * (a[1] + 7.4)), X, -a[0]), Y, -sg * a[2]); rot(D[c + 2].copy(D[c + 1]), X, -p['e' + s]); D[c + 3].copy(D[c + 2]);
         rot(rot(rot(D[th].copy(D[0]), X, -l[0]), Z, sg * l[1]), Y, sg * l[2]); rot(D[th + 1].copy(D[th]), X, p['k' + s]); rot(D[th + 2].copy(D[th + 1]), X, l[0] - p['k' + s]); D[th + 3].copy(D[th + 2]);
       });
       for (let b = 0; b < NB; b++) { g[b].copy(D[b]).multiply(N[b]); if (b) t.copy(g[PAR[b]]).invert().multiply(g[b]); else t.copy(g[0]); clip.q[b * 4] = t.x; clip.q[b * 4 + 1] = t.y; clip.q[b * 4 + 2] = t.z; clip.q[b * 4 + 3] = t.w; }
@@ -34,7 +35,7 @@
   function actor(scene, o, x, z, yaw) {
     const P = window.Players3D, pl = P.create(o), name = '_iv' + (uid++), clip = { n: 1, loop: true, dur: 1, q: new Float32Array(NB * 4), h: new Float32Array(3) }, data = P._data();
     data.clips[name] = clip; pl.root.position.set(x, 0, z); pl.root.rotation.y = yaw; scene.add(pl.root); pl._setLod(o.far ? 1 : 0);
-    const solve = rig(data.man.joints[pl.look.variant]), a = { root: pl.root, pose: REST(), k: pl.look.height, face: f => pl.face(f), set() { solve(clip, a.pose); return pl._raw(name, 0, false); }, dispose() { delete data.clips[name]; pl.dispose(); } };
+    const solve = rig(data.man.joints[pl.look.variant]), a = { root: pl.root, pose: REST(), k: pl.look.height, face: f => pl.face(f), hand: h => { pl._hand = h; }, set() { solve(clip, a.pose); return pl._raw(name, 0, false); }, dispose() { delete data.clips[name]; pl.dispose(); } };
     a.set(); return a;
   }
   // procura o ângulo de braço direito que leva a mão ao ponto pedido (espaço do modelo)
@@ -81,7 +82,7 @@
     const rep = crew(['iv-m', 'iv-d', 'iv-k'][o.who], [2, 4, 1][o.who], [8, 7, 3][o.who], ['#23304f', '#5a2230', '#2d3a36'][o.who], .64, .60, Math.atan2(-.64, -.60)), c2 = crew('iv-c', 3, 2, '#1d1f22', -1.45, 1.6, Math.atan2(1.45, -1.6), 1), c3 = crew('iv-j', 1, 2, '#6b6f74', -.95, 1.85, Math.atan2(.95, -1.85), 1);
     // microfone na altura do queixo do jogador, na ponta da mão do repórter
     const chin = new H.Vector3(.13, 1.49 * me.k, .27), mk = (a, cube) => { const g = new H.Group(); a.root.add(g); const b = new H.Mesh(keep(new H.CylinderGeometry(.013, .011, .2, 12)), keep(new H.MeshStandardMaterial({ color: 0x15171a, roughness: .5 }))); const hd = new H.Mesh(keep(new H.SphereGeometry(.028, 16, 12)), keep(new H.MeshStandardMaterial({ color: 0x24272b, roughness: 1 }))); hd.position.y = .115; g.add(b, hd); const k = box(.056, .045, .056, cube, 0, .068, 0, g); k.material.roughness = .5; return g; };
-    const grip = (a, mic, tgt) => { const l = a.root.worldToLocal(tgt.clone()), i = HAND_R * 3; const dir = new H.Vector3(l.x, 0, l.z).normalize(); reach(a, (l.x - dir.x * .17) / a.k, (l.y - .19) / a.k, (l.z - dir.z * .17) / a.k); const g = a.set(), e = i - 3, h = new H.Vector3(g[i], g[i + 1], g[i + 2]), f = h.clone().sub(new H.Vector3(g[e], g[e + 1], g[e + 2])).normalize(); h.addScaledVector(f, .085).multiplyScalar(a.k); h.y += .012; const d = l.clone().sub(h).normalize(); mic.position.copy(h).addScaledVector(d, .035); mic.quaternion.setFromUnitVectors(new H.Vector3(0, 1, 0), d); };
+    const grip = (a, mic, tgt) => { a.hand('semi'); const l = a.root.worldToLocal(tgt.clone()), i = HAND_R * 3; const dir = new H.Vector3(l.x, 0, l.z).normalize(); reach(a, (l.x - dir.x * .17) / a.k, (l.y - .19) / a.k, (l.z - dir.z * .17) / a.k); const g = a.set(), e = i - 3, h = new H.Vector3(g[i], g[i + 1], g[i + 2]), f = h.clone().sub(new H.Vector3(g[e], g[e + 1], g[e + 2])).normalize(); h.addScaledVector(f, .085).multiplyScalar(a.k); h.y += .012; const d = l.clone().sub(h).normalize(); mic.position.copy(h).addScaledVector(d, .035); mic.quaternion.setFromUnitVectors(new H.Vector3(0, 1, 0), d); };
     sc.updateMatrixWorld(true); grip(rep, mk(rep, '#ffd21f'), chin); grip(c3, mk(c3, '#d5301f'), new H.Vector3(-.52, 1.34, 1.25));
     c2.pose.aR = [72, 2, 8]; c2.pose.eR = 62; c2.pose.aL = [62, 0, 26]; c2.pose.eL = 74;
     const cg = new H.Group(); cg.position.set(-1.24, 1.52, 1.37); cg.rotation.y = Math.atan2(1.24, -1.37); sc.add(cg); box(.13, .17, .34, '#17191c', 0, 0, 0, cg); const ln = new H.Mesh(keep(new H.CylinderGeometry(.055, .065, .16, 20)), keep(new H.MeshStandardMaterial({ color: 0x0b0c0e, roughness: .25 }))); ln.rotation.x = Math.PI / 2; ln.position.z = .24; cg.add(ln); box(.02, .02, .01, '#ff2a1a', .045, .06, .175, cg, '#ff2a1a'); box(.03, 1.44, .03, '#17191c', 0, -.8, 0, cg);
