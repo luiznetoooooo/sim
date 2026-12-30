@@ -23,3 +23,9 @@ Base: versão atual do artifact. O menu foi aprovado ("muito bom"), então refin
 10. **Cutscenes de jogo.** Exemplo dado: no pênalti, um companheiro pega a bola e o usuário pede para bater.
 11. **Cutscenes de ambiente**, como o jogador descendo do ônibus. Só entram se ficarem boas de verdade; se não, ficam de fora.
 12. **Polida geral** no jogo.
+
+## Acrescentados depois (29/12, à noite)
+
+13. **Camisa do jogador.** Está muito bugada e grande demais no corpo. Ajustar caimento e tamanho.
+14. **Mais personalização do jogador**, com mais estilos de cabelo e outros itens. Procurar na internet bancos de modelos prontos e conferir a licença de cada um antes de usar.
+15. **Rede social com fundo próprio.** Hoje é só o post sobre o fundo padrão do jogo. Criar um visual só dela e dar uma melhorada geral nos posts.
