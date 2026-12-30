@@ -31,7 +31,9 @@ Base: versão atual do artifact. O menu foi aprovado ("muito bom"), então refin
 15. **Rede social com fundo próprio.** Hoje é só o post sobre o fundo padrão do jogo. Criar um visual só dela e dar uma melhorada geral nos posts.
 16. **Cutscenes de entrevista.** Cena de verdade, com o jogador sendo entrevistado, e não só uma tela no menu. As respostas têm consequência na carreira (técnico, torcida, companheiros).
 17. **Título "Objetivos" na tela inicial.** No painel da direita, a lista (nota 7,0 ou mais, 2 finalizações no alvo etc.) aparece solta embaixo dos medidores. Escrever "Objetivos" acima dela.
-18. **Repaginar o formato do treino.** Não é só o visual da aba: mudar como o treino funciona e é feito pelo jogador. O visual novo acompanha, sem cara de planilha.
+18. **Repaginar o formato do treino.** Não é só o visual da aba: mudar como o treino funciona e é feito pelo jogador. Ideia proposta ao usuário: desafios curtos jogáveis no campo (finalização, passe no alvo, cones, falta, desarme), em que o desempenho define o ganho, mais um treino rápido que rende menos. O visual novo acompanha, sem cara de planilha.
+19. **Chute obedecendo ao analógico.** Com o analógico para a esquerda, a bola sai igual a um chute sem direção. A mira precisa mudar o chute de forma clara para esquerda, direita e meio. Conferir em relação à câmera, inclusive girada ou solta.
+20. **Animação de chute virada para o lado certo.** Visto no jogo: jogador de costas chutando o vento para um lado e a bola saindo para o outro. O corpo tem que virar para a direção da bola antes do contato, ou usar um chute que combine (de virada, calcanhar).
 
 ### Visto no print do iPad (tela inicial, 22:05)
 
