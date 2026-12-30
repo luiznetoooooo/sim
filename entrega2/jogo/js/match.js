@@ -195,6 +195,9 @@ function createAudio(on) {
   };
 }
 
+/* O placar final dá o título ao time do usuário? opts.decide = {nome, vantagem, empate} vem da carreira. */
+function tituloDe(opts, team, s) { const d = opts.decide; if (!d) return null; const g = s[team] - s[1 - team] + (d.vantagem || 0); return g > 0 || !g && d.empate ? d.nome : null; }
+
 /* ---------- Partida ---------- */
 async function start(opts) {
   const st = Object.assign({ matchMinutes: 8, difficulty: 1, camera: 'bola', quality: 'media', sound: true, side: 'direita' }, opts.settings);
@@ -400,6 +403,7 @@ async function start(opts) {
       director.kind = 'fim'; hud.setCinema('ambiente'); rig.cinema({ kind: 'ambiente' });
       if (quit) { try { Engine.simulateToEnd(m); } catch (e) { console.error(e); } logI = m.log.length; }
       const result = Engine.result(m); if (cenas && cenas.result()) result.penAsk = cenas.result(); sync(1, 0);
+      if (cenas && cenas.fim && !quit && !forward && !opts.drill) { try { await cenas.fim(result); } catch (e) { console.error(e); } if (over) return; director.kind = 'fim'; hud.setCinema('ambiente'); rig.cinema({ kind: 'ambiente' }); }
       await hud.panel('fulltime', result);
       resolveEnd({ result, aborted: false });                  // sair simula o resto: o resultado é completo e vale
     }
@@ -450,9 +454,10 @@ async function start(opts) {
       vb.x = lerp(prev.bx, b.x, far); vb.y = lerp(prev.by, b.y, far); vb.z = lerp(prev.bz, b.z, far);
     }
     // Cutscenes (js/scenes.js): param o motor, tomam a câmera e devolvem o lance
-    const cenas = window.Scenes && opts.scenes !== false && st.scenes !== false ? Scenes.forMatch({ m, vm, scene, camera, host: root, hud, rig, director, ensureView, ensureModel, rel: opts.rel, toPlay,
+    const cenas0 = window.Scenes && opts.scenes !== false && st.scenes !== false, ctxCenas = cenas0 && { m, quer: () => !['gols', 'nenhuma'].includes(st.scenes), modo: { gols: 'gols', nenhuma: 'nenhuma' }[st.scenes] || 'todas', momentos: !!mom || !!opts.drill, quality: st.quality, pontos: () => stadium.pontos, titulo: s => tituloDe(opts, userTeam, s), vm, scene, camera, host: root, hud, rig, director, ensureView, ensureModel, rel: opts.rel, toPlay,
       cap: venue.capacity || 30000, userName: m.userPlayer ? m.userPlayer.ref.name : '', ball: { set(x, y, z) { vb.x = x; vb.y = y; vb.z = z; } },
-      resync() { for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; } prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z; acc = 0; sync(1); } }) : null;
+      resync() { for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; } prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z; acc = 0; sync(1); }, juiz: referee ? { view: refP, model: referee } : null, som: k => { if (k === 'apito') audio.whistle([0.5]); } };
+    let cenas = cenas0 ? Scenes.forMatch(ctxCenas) : null; if (cenas && window.Scenes2 && !opts.drill) cenas = Scenes2.junta(cenas, ctxCenas);      // confusão, cartão e camisa (js/scenes2.js)
     dbg.cenas = cenas;
     let lastOwnerSpeed = 0;
     function stepEngine(inp) {
@@ -534,7 +539,7 @@ async function start(opts) {
           && !(star && v !== director.who && Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < star * 0.8);
         if (q.root.visible) q.update(v, vm, viewDt, camera);
       }
-      if (referee) { referee.root.visible = director.kind !== 'replay' && director.kind !== 'cena' && !(play && Math.hypot(refP.x - camera.position.x, refP.z - camera.position.z) < 3.5); if (referee.root.visible && !paused) { moveReferee(viewDt); referee.update(refP, vm, viewDt, camera); } }
+      if (referee && !(director.kind === 'cena' && cenas && cenas.juiz)) { referee.root.visible = director.kind !== 'replay' && director.kind !== 'cena' && !(play && Math.hypot(refP.x - camera.position.x, refP.z - camera.position.z) < 3.5); if (referee.root.visible && !paused) { moveReferee(viewDt); referee.update(refP, vm, viewDt, camera); } }
       ball.update(vb, viewDt, camera);
       marks.update(vm.userPlayer, play && target, camera, real, play, vb);
       if (stadium.update) stadium.update(viewDt, vm); if (stadium.setShadowFocus && cenas && cenas.foco && st.quality === 'alta') stadium.setShadowFocus(clamp(cenas.foco.x, -50, 50), clamp(cenas.foco.z, -30, 30));

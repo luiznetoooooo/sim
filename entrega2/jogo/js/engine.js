@@ -1098,7 +1098,7 @@ function foul(m, p, q, sev) {
   if (m.phase !== 'play') return;
   m.stats[p.team].fouls++; p.st.fouls++;
   q.act = { name: 'fall', t: 0, dur: 1.4 }; q.stun = 1.2; q.kick = null;
-  ev(m, 'foul', p, { on: q.ref.name, text: `Falta de ${p.ref.name} em ${q.ref.name}` });
+  ev(m, 'foul', p, { on: q.ref.name, oid: q.ref.id, sev, text: `Falta de ${p.ref.name} em ${q.ref.name}` });
   rate(m, p, -.12, 'Falta cometida'); rate(m, q, .06, 'Sofreu falta');
   const d = m.tm[q.team].dir, pen = inBox(d, q.x, q.z);
   const promising = d * q.x > offsideU(m, q.team) - 3 && d * q.x > 10;
@@ -1119,6 +1119,11 @@ function card(m, p, red) {
     p.st.red++; m.stats[p.team].red++; p.card = 'red'; ev(m, 'red', p, { text: `${p.ref.name} expulso!` });
     rate(m, p, -1.6, 'Expulso'); p.gone = true;       // sai quando o jogo parar
   }
+}
+/* Cartão fora do lance (confusão na cena): segundo amarelo tira do jogo e troca o cobrador. */
+function advertir(m, p) {
+  if (!p.onPitch) return; card(m, p, false); if (!p.gone) return;
+  takeOff(m, p); const r = m.restart; if (r) { if (r.taker === p) r.taker = null; r.userTakes = r.userTakes && r.taker != null; if (!r.taker) { r.taker = chooseTaker(m); r.userTakes = !!r.taker && userOn(m) === r.taker; } }
 }
 function takeOff(m, p) {
   p.onPitch = false; p.act = null; p.kick = null; p.hasBall = false; p.st.minOut = m.minute;
@@ -2826,7 +2831,7 @@ function result(m) {
 }
 
 return { FORMS, LINE, ATTRS, FX, FZ, DT, GH, GBAR, R_BALL: R, NET, W_ROLE, LEVELS, ACT, overallOf, vmaxOf,
-  createMatch, setTaker, step, setInput, shotPreview, passPreview, setLive, stage, passeEm, afina, result, simulateToEnd };
+  createMatch, setTaker, advertir, step, setInput, shotPreview, passPreview, setLive, stage, passeEm, afina, result, simulateToEnd };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Engine;

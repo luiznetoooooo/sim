@@ -105,11 +105,11 @@ def poses(pi):
     else: a=arms((.25,-1,.1),(-.15,-.8,.5),(-.55,.05,1),(-.12,.12,1))
     L.append({**stand(.02),**a})
     L.append({**stand(.02),**arms((.62,.35,.5),(-.12,1,.1),(-.45,-.8,.2),(.25,.45,.9)),'spine03':rot([1,0,0],-5)})
-    L.append({**stand(.05),**arms((1,.22+j(),.25),(.75,.55,.45))})
+    L.append({**stand(.05),**arms((.62,-.62+j(),.5),(.52,.72,.45))})
     w={}; w.update(LR('upperleg01',(.03,-1,.32),(-.03,-1,-.22))); w.update(LR('lowerleg01',(.0,-1,.0),(-.0,-1,-.42)))
     L.append({**w,**arms((.2,-1,-.35),(.05,-.9,.12),(-.2,-1,.3),(-.03,-.85,.55)),'neck01':rot([1,0,0],16),'_back':1})
     if pi%3==2: a=arms((.38,.85,.45),(-.42,.95,.25))
-    else: a=arms((.42,.95,.25),(.02,1,.12),(-.28,-1,.2),(.15,-.8,.5))
+    else: a=arms((.55,.45,.45),(-.02,1,.2),(-.28,-1,.2),(.15,-.8,.5))
     L.append({**stand(0),**a})
     for i,d in enumerate(L):
         if d.pop('_back',0): d['root']=rot([0,1,0],180+r.uniform(-25,25)); d['head']=hd; continue
@@ -267,11 +267,11 @@ if MODE=='atlas':
           if k==7 and pi%4==1:
               c=(hand('L')+hand('R'))/2+[0,.6,.1]; v,f=box(c,np.array([.38,.75,.05])); obs.append(prop(v,f,(.015,.015,.02),(0,0,0),'skin'))
           if k==15 and pi%3!=2:
-              c=hand('L')+[0,.1,.1]; v,f=box(c+[0,1.9,0],np.array([.05,2.4,.05])); obs.append(prop(v,f,(.35,.33,.3),(0,0,0),'skin'))
+              c=hand('L')+[0,.1,.1]; v,f=box(c+[0,1.0,0],np.array([.05,1.5,.05])); obs.append(prop(v,f,(.35,.33,.3),(0,0,0),'skin'))
               n=8; vs=[];mm=[]
               for i in range(n+1):
-                  t=i/n; x=-t*3.4; z=.35*math.sin(t*7+pi)*t
-                  vs+=[c+[x,4.2+.25*math.sin(t*5+pi)*t,z],c+[x,2.0+.3*math.sin(t*5+pi)*t,z]]; mm+=[[1,int(t*3)%2,0],[1,int(t*3)%2,1]]
+                  t=i/n; x=-t*2.9; z=.35*math.sin(t*7+pi)*t
+                  vs+=[c+[x,2.45+.2*math.sin(t*5+pi)*t,z],c+[x,.55+.25*math.sin(t*5+pi)*t,z]]; mm+=[[1,int(t*3)%2,0],[1,int(t*3)%2,1]]
               obs.append(prop(vs,[[2*i,2*i+1,2*i+3,2*i+2] for i in range(n)],(.5,.5,.5),np.array(mm,float)))
           if k==15 and pi%3==2:
               c=(hand('L')+hand('R'))/2+[0,.55,.1]; v,f=box(c,np.array([.75,.38,.05])); obs.append(prop(v,f,(.015,.015,.02),(0,0,0),'skin'))

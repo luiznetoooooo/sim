@@ -8,7 +8,7 @@ import sys,json,base64,fcntl
 sys.path.insert(0,'/tmp/claude-0/s/508990973152/scratchpad/r3/animacoes'); _a=sys.argv; sys.argv=['x']
 from gen import *; from anim import *
 sys.argv=_a
-F='/home/user/sim/futebol-arcade/js/assets/player-anim.js'; K='ASSETS.playerAnim = '
+F='/tmp/claude-0/s/508990973152/scratchpad/e2/jogo/js/assets/player-anim.js'; K='ASSETS.playerAnim = '
 def _le():
     s=open(F).read(); i=s.index(K); A=json.loads(s[i+len(K):].rstrip().rstrip(';')); raw=base64.b64decode(A['b64']); C={}
     for k,m in A['clips'].items():

@@ -1,0 +1,6 @@
+const {chromium}=require('/opt/node22/lib/node_modules/playwright'),http=require('http'),fs=require('fs');const D=__dirname,ROOT=process.env.RR||'/tmp/claude-0/s/508990973152/scratchpad/e2/jogo';
+const srv=http.createServer((q,s)=>{const u=q.url.split('?')[0],f=u==='/t.html'?D+u:ROOT+u;fs.readFile(f,(e,b)=>{s.writeHead(e?404:200,{'content-type':u.endsWith('js')?'text/javascript':'text/html'});s.end(b)})}).listen(0);
+(async()=>{const jobs=JSON.parse(fs.readFileSync(process.argv[2]));const b=await chromium.launch({args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:1280,height:720}});p.on('console',m=>{if(m.type()=='error'||m.type()=='warning')console.log(m.text().slice(0,900))});p.on('pageerror',e=>console.log('ERR',e.stack));await p.goto('http://localhost:'+srv.address().port+'/t.html');
+for(const j of jobs){await p.setViewportSize({width:j.w||1280,height:j.h||720});const t=Date.now();await p.evaluate(o=>setup(o),j);const tb=Date.now()-t;for(const v of j.views){const r=await p.evaluate(v=>shot(v.p,v.l,v.f||45,v.b,v.t,v.e),v);await p.screenshot({path:D+'/'+(process.env.O||'out')+'/'+v.n+'.png'});console.log(v.n,JSON.stringify(r),'build',tb)}}
+await b.close();srv.close()})();

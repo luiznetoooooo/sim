@@ -34,7 +34,8 @@
   var Q = {
     baixa: { kit: 512, skin: 256, lod: [3.5, 17], half: 18, third: 34, lambert: true, normal: false, shadow: false },
     media: { kit: 512, skin: 512, lod: [7, 26], half: 26, third: 48, lambert: false, normal: true, shadow: false },
-    alta: { kit: 1024, skin: 512, lod: [11, 38], half: 40, third: 65, lambert: false, normal: true, shadow: true }
+    alta: { kit: 1024, skin: 512, lod: [11, 38], half: 40, third: 65, lambert: false, normal: true, shadow: true, fino: true },
+    ultra: { kit: 1024, skin: 1024, lod: [16, 50], half: 60, third: 90, lambert: false, normal: true, shadow: true, fino: true }
   };
 
   var D = null;          // dados decodificados
@@ -352,7 +353,7 @@
   var MOODS = { // aberta, falaA, falaB, sorriso, esforco, triste
     grito: [0.85, 0, 0, 0.35, 0.35, 0], feliz: [0, 0.18, 0, 0.9, 0, 0], triste: [0, 0, 0, 0, 0, 1], esforco: [0, 0.12, 0, 0, 0.9, 0], folego: [0, 0.4, 0, 0, 0.28, 0]
   };
-  var ACTMOOD = { celebrate: 'grito', fe_aviao: 'grito', fe_ceu: 'feliz', fe_escudo: 'grito', fe_abraco: 'feliz', fe_vibra: 'grito', fe_soco: 'grito', fe_joelho: 'grito', fe_punho: 'grito', fe_dedo: 'feliz', fe_orelha: 'feliz', fe_chama: 'grito', fe_ombro: 'grito', fe_ombro2: 'feliz', fe_pulinho: 'grito', fe_salto: 'grito', fe_ergue: 'grito', gk_chao: 'triste', sad: 'triste', shoot: 'esforco', lob: 'esforco', header: 'esforco', tackle: 'esforco', slide: 'esforco', fall: 'esforco', dive_l: 'esforco', dive_r: 'esforco', save: 'esforco', punch: 'esforco', wave: 'feliz', clap: 'feliz' };
+  var ACTMOOD = { vamos: 'grito', bola_vamos: 'grito', taca: 'grito', trofeu_alto: 'feliz', abraco: 'feliz', palmas_alto: 'feliz', maos_cabeca: 'triste', maos_joelho: 'folego', senta_chao: 'triste', reclama: 'grito', celebrate: 'grito', fe_aviao: 'grito', fe_ceu: 'feliz', fe_escudo: 'grito', fe_abraco: 'feliz', fe_vibra: 'grito', fe_soco: 'grito', fe_joelho: 'grito', fe_punho: 'grito', fe_dedo: 'feliz', fe_orelha: 'feliz', fe_chama: 'grito', fe_ombro: 'grito', fe_ombro2: 'feliz', fe_pulinho: 'grito', fe_salto: 'grito', fe_ergue: 'grito', gk_chao: 'triste', sad: 'triste', shoot: 'esforco', lob: 'esforco', header: 'esforco', tackle: 'esforco', slide: 'esforco', fall: 'esforco', dive_l: 'esforco', dive_r: 'esforco', save: 'esforco', punch: 'esforco', wave: 'feliz', clap: 'feliz', br_levanta: 'esforco', br_testa: 'esforco', br_empurra: 'grito', br_tranco: 'esforco', br_xinga: 'grito', br_puxa: 'grito', br_reclama: 'grito', ca_gira: 'grito', ca_joga: 'grito', ca_tira: 'grito' };
   var ACTTALK = { talk: 1, sit_talk: 1, ask: 1 };
   function Face() { this.w = [0, 0, 0, 0, 0, 0, 0]; this.talk = null; this.mood = undefined; this.a = this.b = this.sil = 0; this.n = 6; this.bl = 0.5 + Math.random() * 3; this.bt = 9; this.t = Math.random() * 9; }
   Face.prototype.step = function (act, v, dt) {
@@ -396,6 +397,7 @@
       var W = v3(J[sd ? HAND_R : HAND_L]), Fg = [];
       for (f = 0; f < 5; f++) { var L = HL[f], r = mean(sd, f, -0.007, 0.007), p2 = mean(sd, f, L * (f ? 0.22 : 0.3), L * (f ? 0.42 : 0.55)), p3 = mean(sd, f, L * 0.58, L * 0.76), tp = mean(sd, f, L * 0.88, 1), m = r.clone().addScaledVector(p2.clone().sub(r).normalize(), f ? 0 : -0.034); Fg.push(f ? [m, p2, p3, tp] : [m, r, p2, tp]); }
       var Y = Fg[2][0].clone().sub(W).normalize(), X = Fg[1][0].clone().sub(Fg[4][0]), N; X.addScaledVector(Y, -X.dot(Y)).normalize(); N = new THREE.Vector3().crossVectors(X, Y); if (N.dot(Fg[2][3].clone().sub(Fg[2][0])) < 0) N.negate(); // X para o polegar, N para a palma
+      (H.eixo = H.eixo || [])[sd] = [Y.clone(), N.clone()];
       for (f = 1; f < 5; f++) alinha(sd, f, Fg[f], X, Y, N);
       for (var n = 0; n < SHN.length; n++) {
         var sh = SHAPES[SHN[n]], out = H.rel[SHN[n]];
@@ -433,7 +435,7 @@
   }
   // qual forma a ação pede
   function handShape(act, tr, v, back) {
-    if (act) { if (act === 'fe_soco' || act === 'fe_vibra' || act === 'fe_punho' || act === 'fe_salto' || act === 'gk_chao') return 'punho'; if (act === 'fe_dedo') return 'dedo'; if (act === 'fe_ombro' || act === 'fe_ombro2') return 'relaxada'; if (/^(fe_|celebrate|control|peito|coxa|dom|slide|fall|header|throwin|hold|clap|wave|pickup|place)/.test(act)) return 'aberta'; if (act !== 'pass' && act !== 'shoot' && act !== 'lob' && act !== 'tackle') return 'relaxada'; }
+    if (act) { if (act === 'fe_soco' || act === 'fe_vibra' || act === 'fe_punho' || act === 'fe_salto' || act === 'gk_chao') return 'punho'; if (act === 'fe_dedo') return 'dedo'; if (act === 'fe_ombro' || act === 'fe_ombro2') return 'relaxada'; if (/^(fe_|celebrate|control|peito|coxa|dom|slide|fall|header|throwin|hold|clap|wave|pickup|place|bate|palmas|maos|reclama|vamos|bola_)/.test(act)) return 'aberta'; if (act !== 'pass' && act !== 'shoot' && act !== 'lob' && act !== 'tackle') return 'relaxada'; }
     return tr === 'burst' || (v > 6.2 && !back) ? 'semi' : tr === 'brake' ? 'relaxada' : v > 2.6 && !back ? 'solta' : 'relaxada';
   }
   function poseHands(M, h, V, want, dt) { // escreve as matrizes dos dedos: osso da mão x forma (mistura curta entre formas)
@@ -452,7 +454,7 @@
     var c = canvas(w, h), x = c.getContext('2d'); x.drawImage(D.img[name], 0, 0, w, h); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, w, h); return c;
   }
   function skinTexture(L, size) {
-    var hd = HAIR[L.hair], key = [L.skin, L.hair, L.hairColor, L.beard, L.brow, L.tattoo ? L.tattoo + '/' + L.seed : 0, L.under ? L.under + L.underCol : 0, size].join('|'), e = skinCache[key];
+    var hd = HAIR[L.hair], key = [L.skin, L.hair, L.hairColor, L.beard, L.brow, L.tattoo ? L.tattoo + '/' + L.seed : 0, L.under ? L.under + L.underCol : 0, L.calca || 0, size].join('|'), e = skinCache[key];
     if (e) { e.n++; return e; }
     var k = size / 1024, c = canvas(size), x = c.getContext('2d'), s = SKINS[L.skin], hc = HAIRCOL[L.hairColor], HW = Math.round(560 * k);
     x.drawImage(D.img[s.tex], 0, 0, size, size);
@@ -467,8 +469,13 @@
     var bw = Math.max(1, Math.round(b[2] * k)), bh = Math.max(1, Math.round(b[3] * k)); x.drawImage(tinted(bn, shade(hc, 0.75), bw, bh), b[0] * k, b[1] * k, bw, bh); x.globalAlpha = 1;
     var ey = D.man.EY; x.drawImage(D.img[s.tex], ey[0], ey[1], ey[2], ey[3], ey[0] * k, ey[1] * k, ey[2] * k, ey[3] * k);
     var lg = x.getImageData(Math.round(700 * k), Math.round(650 * k), Math.max(2, Math.round(180 * k)), Math.max(2, Math.round(30 * k))).data, lr = 0, lgG = 0, lb = 0, ln = lg.length / 4; for (var li = 0; li < lg.length; li += 4) { lr += lg[li]; lgG += lg[li + 1]; lb += lg[li + 2]; }
-    paintExtras(x, k, L);
+    paintExtras(x, k, L); if (L.calca) pintaCalca(x, size, L.calca);
     e = { key: key, tex: tex(c, true), n: 1, leg: 'rgb(' + Math.min(255, Math.round(lr / ln * 1.05)) + ',' + Math.min(255, Math.round(lgG / ln * 1.05)) + ',' + Math.min(255, Math.round(lb / ln * 1.05)) + ')' }; skinCache[key] = e; return e;
+  }
+  // agasalho da comissão técnica: a perna (abaixo do calção) na cor da calça
+  function pintaCalca(x, size, cor) {
+    var c = part('core', 0, 0), i, j, m = D.man.q / 32767, s = size / 65535; x.fillStyle = x.strokeStyle = cor; x.lineWidth = 3;
+    for (i = 0; i < c.i.length; i += 3) { var ok = true; for (j = 0; j < 3; j++) if (c.p[c.i[i + j] * 3 + 1] * m + 0.9 > 0.8 || Math.abs(c.p[c.i[i + j] * 3] * m) > 0.4) ok = false; if (!ok) continue; x.beginPath(); for (j = 0; j < 3; j++) x.lineTo(c.uv[c.i[i + j] * 2] * s, c.uv[c.i[i + j] * 2 + 1] * s); x.closePath(); x.fill(); x.stroke(); }
   }
   // pintura no atlas da pele: segunda pele no braço e na coxa, tatuagem
   var UNDER = [null, '#f2f3f4', '#15171b', null];
@@ -685,7 +692,15 @@
     // cenas: loop = corpo inteiro em laço; upper = só tronco e braços
     talk: { c: ['talk'], loop: 1, rate: 0.34 }, sit: { c: ['sit'], loop: 1, rate: 0.5 }, sit_talk: { c: ['sit_talk'], loop: 1, rate: 0.34 }, listen: { c: ['listen'], loop: 1, rate: 0.22 },
     wave: { c: ['wave'], upper: 1, rate: 0.9 }, clap: { c: ['clap'], upper: 1, rate: 2.1 }, hold: { c: ['hold'], upper: 1, rate: 0 }, hold_side: { c: ['hold_side'], upper: 1, rate: 0 }, ask: { c: ['ask'], upper: 1, rate: 0.55 },
-    point: { c: ['point'], half: 1 }, shake: { c: ['shake'], half: 1 }, place: { c: ['place'] }, pickup: { c: ['pickup'] }
+    // confusão, cartão e camisa (js/scenes2.js)
+    br_levanta: { c: ['br_levanta'] }, br_testa: { c: ['br_testa'], loop: 1, rate: 0.45 }, br_empurra: { c: ['br_empurra'], half: 1 }, br_tranco: { c: ['br_tranco'], half: 1 }, br_xinga: { c: ['br_xinga'], upper: 1, rate: 0.62 }, br_nada: { c: ['br_nada'], upper: 1, rate: 0.5 },
+    br_calma: { c: ['br_calma'], upper: 1, rate: 0.6 }, br_segura: { c: ['br_segura'], upper: 1, rate: 0.7 }, br_contem: { c: ['br_contem'], upper: 1, rate: 0.7 }, br_puxa: { c: ['br_puxa'], upper: 1, rate: 0.8 }, br_reclama: { c: ['br_reclama'], upper: 1, rate: 0.6 },
+    jz_apito: { c: ['jz_apito'], half: 1 }, jz_separa: { c: ['jz_separa'], upper: 1, rate: 0.5 }, jz_cartao: { c: ['jz_cartao'], half: 1 }, ca_tira: { c: ['ca_tira'], half: 1 }, ca_gira: { c: ['ca_gira'], upper: 1, rate: 1.7 }, ca_joga: { c: ['ca_joga'], half: 1 },
+    point: { c: ['point'], half: 1 }, shake: { c: ['shake'], half: 1 }, place: { c: ['place'] }, pickup: { c: ['pickup'] },
+    // cenas de jogo: objetos nas mãos (placa, troféu, taça, bola), cumprimentos e reações
+    placa: { c: ['placa'], upper: 1, rate: 0.3 }, trofeu: { c: ['trofeu'], upper: 1, rate: 0.35 }, trofeu_alto: { c: ['trofeu_alto'], upper: 1, rate: 0.8 }, taca: { c: ['taca'], upper: 1, rate: 1.2 }, entrega: { c: ['entrega'], half: 1 }, recebe: { c: ['recebe'], half: 1 },
+    bate_mao: { c: ['bate_mao'], half: 1 }, abraco: { c: ['abraco'] }, bola_vamos: { c: ['bola_vamos'], upper: 1, rate: 0.95, solto: 1 }, vamos: { c: ['vamos'], upper: 1, rate: 1.05, solto: 1 }, palmas_alto: { c: ['palmas_alto'], upper: 1, rate: 1.9 },
+    maos_cabeca: { c: ['maos_cabeca'], upper: 1, rate: 0.32 }, maos_joelho: { c: ['maos_joelho'], loop: 1, rate: 0.55 }, maos_cintura: { c: ['maos_cintura'], upper: 1, rate: 0.25 }, senta_chao: { c: ['senta_chao'], loop: 1, rate: 0.2 }, reclama: { c: ['reclama'], upper: 1, rate: 0.42 }, aquece: { c: ['aquece'], loop: 1, rate: 1.25 }
   };
 
   // ---------- jogador ----------
@@ -710,6 +725,7 @@
     var skel = new THREE.Skeleton(bones, bones.map(function () { return new THREE.Matrix4(); }));
     skel.update = function () { }; // as matrizes são escritas por computeBones
     L.underCol = L.under ? (lum(kit.shirt || '#fff') > 0.55 ? '#f1f2f3' : lum(kit.shirt || '#000') < 0.06 ? '#17191d' : shade(kit.shirt, 0.82)) : '';
+    L.calca = kit.calca || '';
     var skinNames = ['core']; if (!isGK) skinNames.push('hands'); if (!L.longa) skinNames.push('arms'); else if (!isGK) skinNames.push('pulso');
     var kitNames = [L.longa ? 'long' : 'shirt', 'low']; if (isGK) kitNames.push('glove');
     var hairName = HAIR[L.hair].mesh, big = o.preview || (o.quality === 'alta' && ref.isUser);
@@ -722,7 +738,9 @@
     var kp = { map: kt, roughness: 0.82, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -6 }; // roupa à frente da pele
     if (q.normal) { var nk = L.longa ? 'kitNL' : 'kitNS'; kp.normalMap = shared[nk] || (shared[nk] = tex(cleanMap(nk, '128,128,255'), false)); kp.normalScale = new THREE.Vector2(1.1, 1.1); }
     var mKit = mk(kp); kitShader(mKit, J, L.longa, kit);
+    var Im = window.Imagem, liso = hairName && !HAIR[L.hair].tex && L.hair !== 6;   // materiais: js/imagem.js
     var mHair = hairName ? mk({ map: imgTex(HAIR[L.hair].tex || hairName, true), color: new THREE.Color(HAIRCOL[L.hairColor]).multiplyScalar(DYE[L.hairColor] || (L.hairColor > 2 ? 0.9 : 0.95)), roughness: HAIR[L.hair].tex || L.hair === 6 ? 1 : 0.74, metalness: 0, alphaTest: 0.4, side: THREE.DoubleSide }) : null;
+    if (Im) { Im.pele(mSkin, { fino: q.fino || o.preview, claro: [1, 0.9, 0.7, 0.5, 0.25, 0.1][L.skin] }); Im.pano(mKit, q.fino || o.preview); if (mHair) { mHair.color.copy(new THREE.Color(HAIRCOL[L.hairColor]).convertSRGBToLinear().multiplyScalar(L.hairColor > 5 ? 1.5 : 1.9)).addScalar(0.006); Im.cabelo(mHair, !!liso); } }
     function sm(names, mat) { var m = new THREE.SkinnedMesh(geometry(names, 1, V), mat); m.bindMode = 'detached'; m.bind(skel, new THREE.Matrix4()); m.castShadow = q.shadow; m.receiveShadow = q.shadow; m.userData.names = names; body.add(m); meshes.push(m); return m; }
     sm(skinNames, mSkin); sm(kitNames, mKit); if (mHair) sm([hairName], mHair);
     var ACC = ['', '#f4f5f6', '#15171b', kit.shirt || '#c8102e'];
@@ -800,13 +818,14 @@
       if (isGK && window.Keeper3D) Keeper3D.reach(p, m, S, L, S.yaw, P, J, D.man.par, CLAV, dt);
       // na curva os braços abrem para equilibrar, o de fora um pouco mais
       var tl = (S.actW > 0.5 ? 0.25 : 1) * sm01((v - 2) / 2), tb = Math.min(0.3, Math.abs(S.lean) * 0.75) * tl; if (!isGK) { S.bola += ((p.hasBall ? 0.055 : 0) - S.bola) * hk; var ej = (1 - S.actW), eb = est.abre * ej + S.bola * tl; preRot(P.q, 28, 0, 0, 1, eb); preRot(P.q, 44, 0, 0, 1, -eb); preRot(P.q, 32, 0.755, 0.656, 0, -est.cot * ej); preRot(P.q, 48, 0.755, -0.656, 0, -est.cot * ej); } if (tb > 0.01) { preRot(P.q, 28, 0, 0, 1, tb * (S.lean > 0 ? 0.7 : 1.15)); preRot(P.q, 44, 0, 0, 1, -tb * (S.lean > 0 ? 1.15 : 0.7)); }
-      computeBones(P, J, skel.boneMatrices, 1); if (!isGK && S.lod < 2) poseHands(skel.boneMatrices, hand, V, o.hand || handShape(S.actN, S.tr, v, S.wb + S.ws > 0.4), dt);
+      if ((p.maos || p.jeito || S.mw) && window.Scenes2) Scenes2.corpo(p, S, L, P, J, D.man.par, CLAV, hands(V).eixo, dt);      // cenas: mãos presas a um ponto do mundo
+      computeBones(P, J, skel.boneMatrices, 1); if (!isGK && S.lod < 2) poseHands(skel.boneMatrices, hand, V, o.hand || p.dedos || handShape(S.actN, S.tr, v, S.wb + S.ws > 0.4), dt);
       skel.boneTexture && (skel.boneTexture.needsUpdate = true);
       // sombra de contato acompanha o quadril
       var hx = GP[0], hz = GP[2], lift = clamp(GP[1] - 1.05, 0, 0.6), low = clamp((0.75 - GP[1]) / 0.55, 0, 1); sh.position.set(hx * 0.9, 0.018, hz * 0.6); sh.scale.set(lerp(0.95, 1.7, low) * (1 - lift * 0.5), 1, lerp(0.8, 1.05, low) * (1 - lift * 0.5)); sh.material.opacity = (q.shadow ? 0.45 : 0.75) * (1 - lift);
     }
     var pend = 0, api = {
-      root: root, look: L, meshes: meshes,
+      root: root, look: L, meshes: meshes, sombra: function (on) { sh.visible = on; },
       update: function (p, m, dt, camera) {
         dt = Math.min(dt || 0, 0.1); root.visible = p.onPitch !== false; if (!root.visible) return;
         root.position.set(p.x, 0, p.z); pend += dt; var d = 6;
@@ -822,15 +841,16 @@
         out.set(M[m] * x + M[m + 4] * y + M[m + 8] * z + M[m + 12], M[m + 1] * x + M[m + 5] * y + M[m + 9] * z + M[m + 13], M[m + 2] * x + M[m + 6] * y + M[m + 10] * z + M[m + 14]);
         root.updateMatrixWorld(true); return body.localToWorld(out);
       },
-      joint: function (j, out) { var e = skel.boneMatrices, k = j * 16, a = J[j], b = body.scale; out = out || new THREE.Vector3(); out.set((e[k] * a[0] + e[k + 4] * a[1] + e[k + 8] * a[2] + e[k + 12]) * b.x, (e[k + 1] * a[0] + e[k + 5] * a[1] + e[k + 9] * a[2] + e[k + 13]) * b.y, (e[k + 2] * a[0] + e[k + 6] * a[1] + e[k + 10] * a[2] + e[k + 14]) * b.z); return out.applyAxisAngle(root.up, root.rotation.y).add(root.position); },
+      joint: function (j, out, off) { var e = skel.boneMatrices, k = j * 16, a = off ? [J[j][0] + off[0], J[j][1] + off[1], J[j][2] + off[2]] : J[j], b = body.scale; out = out || new THREE.Vector3(); out.set((e[k] * a[0] + e[k + 4] * a[1] + e[k + 8] * a[2] + e[k + 12]) * b.x, (e[k + 1] * a[0] + e[k + 5] * a[1] + e[k + 9] * a[2] + e[k + 13]) * b.y, (e[k + 2] * a[0] + e[k + 6] * a[1] + e[k + 10] * a[2] + e[k + 14]) * b.z); return out.applyAxisAngle(root.up, root.rotation.y).add(root.position); },
       setKit: function (k2) { var o2 = kitTexture(k2, { num: ref.num, name: o.noName ? '' : shirtName(ref), longa: L.longa, boots: L.boots, sock: L.sock, legCol: st.leg, glove: isGK ? gl : null, ref: o.noName }, o.preview ? 1024 : q.kit); mKit.map.dispose(); mKit.map = o2; mKit.userData.cuff.cT.value.set(trimOf(k2)).convertSRGBToLinear(); },
-      dispose: function () { if (root.parent) root.parent.remove(root); releaseSkin(st); mKit.map.dispose(); mats.forEach(function (x) { x.dispose(); }); sh.material.dispose(); skel.dispose(); },
+      dispose: function () { vivos.delete(api); if (root.parent) root.parent.remove(root); releaseSkin(st); mKit.map.dispose(); mats.forEach(function (x) { x.dispose(); }); sh.material.dispose(); skel.dispose(); },
       // rosto: talk 0..1 (null = automático), mood 'grito' | 'feliz' | 'triste' | 'esforco' | 'folego' | null (undefined = pela ação)
       face: function (f) { Fc = Fc || new Face(); if ('talk' in f) Fc.talk = f.talk; if ('mood' in f) Fc.mood = f.mood; return Fc; },
       _pose: pose, _S: S, _setLod: setLod, _raw: function (clip, ph, mir) { var now = performance.now(); if (!lastRaw && mFace) { for (var i = 0; i < 12; i++) faceStep(clip, 0, 0.05); Fc.w[6] = 0; Fc.bt = 9; } else faceStep(clip, 0, Math.min(0.05, (now - lastRaw) / 1000)); lastRaw = now; /* foto: já entra com a expressão */ sample(D.clips[clip], ph, mir, P); computeBones(P, J, skel.boneMatrices, 1); if (!isGK) poseHands(skel.boneMatrices, hand, V, api._hand || handShape(/^(jog|sprint|burst|brake)/.test(clip) ? null : clip, clip, clip === 'sprint' ? 9 : /^jog/.test(clip) ? 4 : 0), 9); skel.boneTexture && (skel.boneTexture.needsUpdate = true); return GP; }
     };
-    setLod(1); return api;
+    setLod(1); vivos.add(api); return api;
   }
+  var vivos = new Set();   // todos os jogadores montados (sombras projetadas)
   function create(o) { return build(o || {}); }
 
   var REFKIT = { referee: { shirt: '#f2d21b', shirt2: '#141414', pattern: 'solid', shorts: '#141414', socks: '#141414', num: '#141414' }, assistant: { shirt: '#f2d21b', shirt2: '#141414', pattern: 'solid', shorts: '#141414', socks: '#141414', num: '#141414' } };
@@ -866,5 +886,5 @@
     return { set: set, dispose: function () { dead = true; cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); if (pl) pl.dispose(); renderer.dispose(); }, get angle() { return ang; }, set angle(v) { ang = v; } };
   }
 
-  window.Players3D = { load: load, create: create, createReferee: createReferee, createPreview: createPreview, HAIR_LABELS: ['Raspado', 'Máquina', 'Curto', 'Topete', 'Penteado para trás', 'Franja lateral', 'Black power', 'Tranças nagô', 'Rabo de cavalo', 'Longo', 'Moicano', 'Topo reto', 'Cachos com degradê', 'Twists', 'Dreads', 'Coque'], HAIR_COLORS: HAIRCOL, BOOT_COLORS: BOOTS.map(function (b) { return b[0]; }), BEARD_LABELS: ['Sem barba', 'Por fazer', 'Cavanhaque', 'Cheia', 'Bigode', 'Só no queixo', 'Contorno'], _data: function () { return D; } };
+  window.Players3D = { vivos: vivos, load: load, create: create, createReferee: createReferee, createPreview: createPreview, HAIR_LABELS: ['Raspado', 'Máquina', 'Curto', 'Topete', 'Penteado para trás', 'Franja lateral', 'Black power', 'Tranças nagô', 'Rabo de cavalo', 'Longo', 'Moicano', 'Topo reto', 'Cachos com degradê', 'Twists', 'Dreads', 'Coque'], HAIR_COLORS: HAIRCOL, BOOT_COLORS: BOOTS.map(function (b) { return b[0]; }), BEARD_LABELS: ['Sem barba', 'Por fazer', 'Cavanhaque', 'Cheia', 'Bigode', 'Só no queixo', 'Contorno'], _data: function () { return D; } };
 })();

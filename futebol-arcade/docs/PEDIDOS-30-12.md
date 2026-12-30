@@ -89,6 +89,6 @@ Passe no ponto futuro, recepção correndo e força no botão; goleiro e chute m
 Medido na dificuldade 4 (mira humana): 54% até 11 m, 26% de 11 a 17, 11% de 17 a 23. Partidas simuladas: 2,4 a 3,5 gols.
 Pendências: lançamento e cruzamento imprecisos (~30% e ~20%); companheiros patinam um pouco na comemoração; mãos à frente no fim da freada; times da CPU finalizam menos que antes (~16 por jogo no total).
 
-### Entrega 2, pausada até renovar o limite (18:21)
-Imagem e estádio só têm preparação (`entrega2/` na branch futebol-arcade-wip, cada um com ESTADO.md). Depois as cenas: substituição, buscar a bola, camisa, fim de jogo, melhor em campo, brigas, ônibus. Usar `dir.cut` de scenes.js.
+### Entrega 2, em andamento desde 15:22 (pausa perto de 95% do limite do usuário, volta 18:21)
+Trabalho em andamento em `entrega2/` na branch futebol-arcade-wip (cada pasta com ESTADO.md). O usuário também pediu: **corrigir a camisa/uniforme** na região do braço (não é o braço).
 A cópia `e2/jogo` já tem a Entrega 1.

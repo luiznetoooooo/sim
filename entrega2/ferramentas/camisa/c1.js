@@ -1,0 +1,1 @@
+window.CEL=[];for(const L of [0,1])for(const [c,p,y,f] of [['idle',.2,20,'t'],['jog',.3,60,'t'],['sprint',.25,0,'t'],['sprint',.7,150,'t'],['shoot',.5,30,'t'],['pass',.5,-30,'t'],['throwin',.4,0,'t'],['throwin',.4,160,'t'],['fe_ceu',.5,0,'t'],['fe_ceu',.5,180,'t'],['fe_aviao',.3,20,'t'],['header',.5,60,'t']])CEL.push([c,p,y,f,{long:L,kit:L?'branco':'azul'}]);

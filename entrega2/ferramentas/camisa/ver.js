@@ -1,0 +1,5 @@
+// vê malhas posadas em ver.json: [{nome, m:[{p,i,c}]}] x 3 ângulos
+init(W,H,true);S.background=new THREE.Color('#5c6b70');const d=await (await fetch('/ver.json')).json();const AN=[0,75,180],cols=Math.max(3,Math.floor(W/260)),rows=Math.ceil(d.length*3/cols);R.setScissorTest(true);
+d.forEach((e,i)=>{const g=new THREE.Group();e.m.forEach(m=>{const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(m.p,3));G.setIndex(m.i);G.computeVertexNormals();g.add(new THREE.Mesh(G,new THREE.MeshStandardMaterial({color:m.c,roughness:.8,side:THREE.DoubleSide})))});S.add(g);
+AN.forEach((an,k)=>{const n=i*3+k,w=W/cols,h=H/rows,x=(n%cols)*w,y=H-h-Math.floor(n/cols)*h,a=an*Math.PI/180,t=new THREE.Vector3(0,e.y||1.32,0);C.fov=24;C.position.set(Math.sin(a)*2.5,t.y+.2,Math.cos(a)*2.5);C.lookAt(t);C.aspect=w/h;C.updateProjectionMatrix();R.setViewport(x,y,w,h);R.setScissor(x,y,w,h);R.render(S,C)});S.remove(g);
+const l=document.createElement('div');l.textContent=e.nome;l.style.cssText=`position:absolute;left:${(i*3%cols)*W/cols+4}px;top:${Math.floor(i*3/cols)*H/rows+2}px;color:#fff;font:12px sans-serif`;document.body.appendChild(l)});

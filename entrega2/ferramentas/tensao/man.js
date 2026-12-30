@@ -1,0 +1,1 @@
+global.window=global;const J='/tmp/claude-0/s/508990973152/scratchpad/e2/jogo/js/assets/';require(J+'player-geo.js');const m=ASSETS.playerGeo.man;console.log(Object.keys(m),Object.keys(m.meshes).map(k=>k+':'+m.meshes[k].map(e=>e.n+'/'+e.t).join(',')).join(' | '));console.log(m.par,m.joints[0].map((a,i)=>i+':'+a.map(x=>x.toFixed(3))).join(' '))

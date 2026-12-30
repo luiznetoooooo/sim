@@ -20,3 +20,10 @@ Jogo: `/home/user/sim/futebol-arcade` (scripts clássicos com defer, Three.js r1
 
 ## Entrega
 Essencial primeiro, extras só se sobrar. Olhe os prints de verdade antes de dizer que ficou bom. Responda em até 15 linhas: o que mudou (arquivo/função), números antes e depois, o que NÃO ficou bom ou não foi testado.
+
+## ENTREGA 2 (vale para todos a partir de agora, no lugar do que contrariar acima)
+- Todos trabalham na CÓPIA `S/e2/jogo` (já tem a Entrega 1). Não toque em /home/user/sim. Adapte raiz do servidor/JSR das ferramentas. `S/r6/clipes.py`: confira o caminho do arquivo e aponte para a cópia (variável de ambiente ou parâmetro), sem quebrar para os outros.
+- O usuário jogou a Entrega 1: "tá bem melhor". Não piore jogabilidade: passe, goleiro, chute e braços ficam como estão.
+- O limite de uso é curto e pode acabar a qualquer momento: trabalhe em etapas que deixam o jogo válido, grave `ESTADO.md` na sua pasta a cada etapa (feito, próximo passo, comandos), monte folhas reduzidas de prints em vez de abrir muitas imagens, leia trechos e não arquivos inteiros. Ajudantes só se indispensável.
+- Áreas: imagem (grade.js, imagem.js, materiais, renderer), estádio (stadium.js), camisa (geometria/pesos/forma do uniforme em players3d.js e player-geo), cenas (scenes.js: substituição, bola na rede, fim de jogo, melhor em campo), tensão (briga, cartão, camisa para a torcida, ônibus: em arquivo NOVO `js/scenes2.js`, registrado no index.html).
+- Cenas usam `dir.cut` e `corre/desliza/encara` (docs/CONTRATO.md). Curtas, toque pula, nunca duas seguidas, com um interruptor em Opções ("Cenas: todas / só gols / nenhuma") feito pelo agente de cenas.
