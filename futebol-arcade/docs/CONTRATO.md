@@ -47,7 +47,11 @@ Atributos (0..99): pace shoot pass dribble defend physical. Carreira gera attrs 
 - playerRef = {id,name,num,pos,attrs,ovr,height,foot,app,isUser}
 - createMatch(home, away, {halfDur /*s reais por tempo*/, userTeam, difficulty:0..4, live:bool, subs:true, userSubIn: minuto|null}) -> m
 - step(m, dt); setInput(m, input) (só live)
-  input = {mx,mz /*mundo, |v|<=1*/, sprint, pass, through, lob, shootHeld, shootPower /*null ou 0..1 ao soltar*/, tackle, slide, call /*pedir a bola*/}
+  input = {mx,mz /*mundo, |v|<=1*/, sprint, pass, through, lob, shootHeld, shootPower /*null ou 0..1 ao soltar*/, tackle, slide, call /*pedir a bola*/,
+    passPower /*junto de pass/through/lob: null = automático (toque rápido), 0..1 = força ao soltar*/, passHold /*s com o dedo no botão, adianta a preparação até 0,08*/,
+    passKind, passLoad /*passe sendo carregado agora: qual e 0..1; só para m.passHint*/}
+  passPreview(m, kind, força) -> {bx,bz,x,z,y,target,chao:true} | null   ponto de chegada do passe carregado
+  passeEm(m) -> {x,z,v,safe..} | null e afina(m): bola já a caminho do usuário refeita para o ponto futuro (só entre cortes; js/moments.js)
 - m: {t, minute /*0..90+*/, half, phase:'kickoff|play|deadball|goal|halftime|fulltime', restart:{kind,team,x,z}|null, score, stats[2], teams[2],
   players[], ball:{x,y,z,vx,vy,vz,owner}, userPlayer, userRating, log[], finished}
 - jogador em campo p: {ref,team,slot,pos,line,x,z,vx,vz,fx,fz /*direção do corpo*/, onPitch, isUser, energy,
@@ -120,6 +124,12 @@ lib/three, lib/GLTFLoader, lib/SkeletonUtils, data/serie-a..d, assets/*, save, e
   `cam` fixa: {at:[x,y,z], look:[x,y,z]|id, fov, to:{at,look,fov}} (move durante `dur`). `cam` de ator: {on:id, ang:graus a partir da frente, dist, h, lookH=1.55, fov=30, spin:graus/s}. Sem `cam`, mantém a anterior.
   `ask` espera a resposta (ou `auto` s) e ignora `dur`. Batida pode ser função `(dir, ultimaEscolha) => batida | [batidas] | null`, resolvida na hora: use para ramificar.
   Toque fora dos botões ou Enter pula até a próxima pergunta (ou o fim); `run` das batidas puladas ainda roda.
+- **Corrida com peso** (r6): `a.corre(alvo, {vel, ac, fr, curva, espera, slot})`: alvo = `[[x,z],...]` (caminho em curva), `[x,z]` ou id de ator + `slot:[frente, direita]` para correr ao lado dele. `a.ritmo(vel, ac)` muda o passo, `a.desliza(atrito)` escorrega, `a.encara(ponto|id)` vira o corpo andando devagar, `a.embala(vx, vz)` já entra correndo, `a.futuro(s)` prevê a posição. `a.peso` alto = os outros desviam; `a.raio` menor = pode abraçar; `a.perto = true` = rosto em detalhe.
+- **Sequência de planos** (r6): `dir.cut([planos], alvo)` ou, na batida, `{dur, cut:[planos], alvo}`. Alvo = id ou `[ids]`. Plano = nome de `Scenes.PLANOS` ('frente', 'baixa', 'lateral', 'costas', 'rosto', 'medio', 'orbita', 'grua', 'reacao') ou `{p, dur, alvo, ...ajustes}`, ou fixo `{at, look, fov, to, dur}`.
+  Ajustes: `ang` (0 = de frente, 90 = de lado, 180 = por trás), `dist`, `h`, `lookH`, `fov`, `mola` (peso em s), `mao` (tremor), `gira`/`sobe`/`avanca` por segundo, `alem` (olha adiante do alvo), `neutro` (não prende o lado).
+  O diretor escolhe lado, ângulo e distância: mantém o lado entre cortes (180°), exige mudança real de ângulo ou tamanho, evita placas, rede e gente na frente, e a câmera sobe se alguém tapar. O corte cai na pisada depois de `dur`, ou no acento: `dir.marca()` (aceita antecipar 0,45 s) e `dir.marca(true)` (corta já). O último plano fica até o fim da batida. `dir.foco` = ponto olhado (foco da lente); `dir.lado` = lado da câmera (+1 = direita de quem corre).
+  Ex.: `dir.play([{ dur: 5, cut: ['frente', { p: 'rosto', dur: 1.4 }, 'grua'], alvo: 'eu', run() { eu.corre([[30, 0], [44, 20], [30, 32]], { vel: 6 }); } }])`.
+- **Gol**: `cenas.goal(quem, depois, {festa})` atende todos os gols (longa para o usuário, curta para os outros). Tabela `FESTAS` em scenes.js. Gestos sobre a corrida: `fe_punho fe_dedo fe_orelha fe_chama fe_aviao fe_ceu fe_escudo fe_ombro fe_ombro2`; corpo inteiro: `fe_salto fe_joelho fe_ergue fe_pulinho fe_abraco gk_chao`. `act.ph0` e `act.rt` = fase inicial e ritmo do gesto.
 - Partida: `Scenes.forMatch(ctx)` monta entrada em campo, pênalti (pedir para bater) e comemoração do usuário. `opts.scenes === false` ou `settings.scenes === false` desliga. `Engine.setTaker(m, p)` troca o cobrador. `opts.rel` = {coach, fans, mates}. `result.penAsk` = {asked, got, taken, scored}.
 
 ## Correção de cor

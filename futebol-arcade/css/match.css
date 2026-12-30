@@ -71,7 +71,8 @@
 .m-aimdot { width: calc(15 * var(--u)); height: calc(15 * var(--u)); margin: calc(-7.5 * var(--u)) 0 0 calc(-7.5 * var(--u)); border: calc(2.5 * var(--u)) solid #ffd21f; border-radius: 50%; box-shadow: 0 0 0 1px rgba(7, 48, 28, .7); }
 .m-aimline.on, .m-aimdot.on { opacity: .9; }
 .m-power { position: absolute; left: calc(-34 * var(--u)); top: 0; width: calc(68 * var(--u)); height: calc(8 * var(--u)); background: rgba(20, 16, 10, .72); padding: calc(1.5 * var(--u)); opacity: 0; }
-.m-power.on { opacity: 1; } .m-power i { display: block; height: 100%; background: var(--goldhi); transform-origin: 0 50%; } .m-power.hot i { background: #e8582f; }
+.m-power.on { opacity: 1; } .m-power i { display: block; height: 100%; background: var(--goldhi); transform-origin: 0 50%; } .m-power.hot i { background: #e8582f; } .m-power.passe i { background: linear-gradient(90deg, #bfe9cf, #38d27c); }
+.m-aimdot.chao { border-color: #7dfbae; height: calc(9 * var(--u)); width: calc(20 * var(--u)); margin: calc(-4.5 * var(--u)) 0 0 calc(-10 * var(--u)); }      /* ponto do passe, deitado no gramado */
 
 /* Controles */
 .m-pad { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
@@ -80,12 +81,12 @@
 .m-stick.on { opacity: 1; border-color: rgba(255, 255, 255, .65); } .m-stick.on i { background: rgba(244, 247, 238, .92); } .m-stick.run { border-color: var(--goldhi); box-shadow: 0 0 0 calc(3 * var(--u)) rgba(255, 231, 119, .35); } .m-stick.run i { background: var(--goldhi); }
 .m-abtn { position: absolute; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: calc(1 * var(--u)); color: #fff; background: rgba(4, 32, 18, .5); box-shadow: inset 0 0 0 calc(1.5 * var(--u)) rgba(255, 255, 255, .5); transition: transform .08s, background .08s; }
 .m-abtn.off { display: none; }
-.m-ab-i svg { width: calc(23 * var(--u)); } .m-ab-a .m-ab-i svg { width: calc(31 * var(--u)); } .m-ab-b .m-ab-i svg { width: calc(27 * var(--u)); }
+.m-ab-i svg { width: calc(23 * var(--u)); } .m-ab-a .m-ab-i svg { width: calc(26 * var(--u)); } .m-ab-b .m-ab-i svg { width: calc(35 * var(--u)); }
 .m-abtn em { font-size: calc(11 * var(--u)); font-weight: 650; font-stretch: 78%; line-height: 1; white-space: nowrap; }
-.m-ab-a em { font-size: calc(12.5 * var(--u)); }
-.m-ab-a { background: rgba(244, 247, 238, .88); color: var(--ink); box-shadow: none; }
+.m-ab-b em { font-size: calc(13.5 * var(--u)); }
+.m-ab-a, .m-ab-b { background: rgba(244, 247, 238, .88); color: var(--ink); box-shadow: none; }
 .m-abtn[data-act=shoot].m-ab-b { background: rgba(255, 210, 31, .92); color: var(--ink); box-shadow: none; }
-.m-abtn.down { transform: scale(.92); background: var(--paper); color: var(--ink); } .m-ab-a.down { background: var(--goldhi); }
+.m-abtn.down { transform: scale(.92); background: var(--paper); color: var(--ink); } .m-ab-a.down, .m-ab-b.down { background: var(--goldhi); }
 /* tamanho explícito: o Safari não estica um <svg> só com inset e o aro saía do lugar */
 .hud .m-ab-p { position: absolute; left: calc(-5 * var(--u)); top: calc(-5 * var(--u)); width: calc(100% + 10 * var(--u)); height: calc(100% + 10 * var(--u)); margin: 0; transform: rotate(-90deg); transform-origin: 50% 50%; pointer-events: none; } .hud .m-ab-p { stroke: var(--paper); stroke-width: 6; stroke-linecap: butt; }
 .m-ab-p circle { stroke-dasharray: 295; stroke-dashoffset: 295; }

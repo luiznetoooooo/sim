@@ -80,3 +80,15 @@ Pedido: gol muito difícil na dificuldade máxima; passes no ponto futuro e com 
 Medido na dificuldade máxima, chutes simulados com mira humana: 24% gol, 60% defesa, 15% fora; de 11 a 23 m só 7% de gol. Passe em curso para o usuário, ele correndo para o gol: a bola fica para trás em mais da metade e ele domina 10%.
 Acrescentado depois: **brigas** dentro do jogo (ex.: depois de uma falta); **tentar de novo a cena do ônibus**; **comemorações em movimento**, porque hoje o jogador para para comemorar e fica irreal. Continua valendo: só começar depois do sim do usuário.
 Acrescentado também: cena de **melhor em campo**; **mais de uma câmera** na mesma cena (a comemoração vista de um ângulo e depois de outro); **melhorar o ambiente do estádio**.
+**Aprovado para começar pela Entrega 1** (passe, goleiro e chute, braços, comemorações com várias câmeras), usando um agente por parte, que podem criar ajudantes. Depois a Entrega 2.
+- Entrega 1, a mais: **trocar o botão de passe pelo de chute**, para o Chute ser o maior (feito).
+- Entrega 2, a mais: **o mais realista possível**, referência nos melhores jogos atuais: sombras, luzes, rostos, gramado, estádio, tudo; parecer jogo de última geração e não de celular, rodando muito bem. Aceita rodar fora do Claude se precisar.
+
+### Entrega 1, feita em 30/12 à tarde
+Passe no ponto futuro, recepção correndo e força no botão; goleiro e chute mais justos; braços; comemorações em movimento com 3 ou 4 câmeras; Chute no botão grande.
+Medido na dificuldade 4 (mira humana): 54% até 11 m, 26% de 11 a 17, 11% de 17 a 23. Partidas simuladas: 2,4 a 3,5 gols.
+Pendências: lançamento e cruzamento imprecisos (~30% e ~20%); companheiros patinam um pouco na comemoração; mãos à frente no fim da freada; times da CPU finalizam menos que antes (~16 por jogo no total).
+
+### Entrega 2, pausada até renovar o limite (18:21)
+Imagem e estádio só têm preparação (`entrega2/` na branch futebol-arcade-wip, cada um com ESTADO.md). Depois as cenas: substituição, buscar a bola, camisa, fim de jogo, melhor em campo, brigas, ônibus. Usar `dir.cut` de scenes.js.
+A cópia `e2/jogo` é anterior à Entrega 1: trazer as mudanças antes de continuar.

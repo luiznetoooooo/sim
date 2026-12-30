@@ -38,17 +38,19 @@ const ICON = {
   ff: S('<path d="m5 8 9 8-9 8zm11 0 9 8-9 8z" class="fill"/>')
 };
 
-/* Botões por contexto; ação = campo do input. O chute fica sempre em b; 'solta' é a bola sem dono que o usuário pode alcançar */
+/* Botões por contexto; ação = campo do input. O chute fica sempre em b, o botão grande; 'solta' é a bola sem dono que o usuário pode alcançar */
 const SETS = {
   mine: { a: ['pass', 'Passe'], b: ['shoot', 'Chute'], c: ['lob', 'Lançar'], d: ['through', 'Enfiada'], e: ['sprint', 'Corrida'] },
   solta: { a: ['pass', 'Passe'], b: ['shoot', 'Chute'], c: ['lob', 'Lançar'], d: ['slide', 'Carrinho'], e: ['sprint', 'Corrida'] },
   ours: { a: ['call', 'Pedir'], b: ['shoot', 'De primeira'], e: ['sprint', 'Corrida'] },
-  theirs: { a: ['press', 'Pressão'], b: ['slide', 'Carrinho'], e: ['sprint', 'Corrida'] }
+  theirs: { a: ['slide', 'Carrinho'], b: ['press', 'Pressão'], e: ['sprint', 'Corrida'] }
 };
 /* Centros a partir do canto inferior da mão que joga: [x, y, tamanho] em unidades de 390 px de altura */
-const LAYOUT = { a: [76, 72, 78], b: [54, 176, 68], c: [128, 166, 58], d: [177, 110, 58], e: [182, 38, 58] };
+const LAYOUT = { a: [54, 180, 66], b: [78, 74, 86], c: [128, 166, 58], d: [177, 110, 58], e: [182, 38, 58] };
 const KEYS = { KeyJ: 'pass', KeyK: 'shoot', KeyL: 'lob', KeyI: 'through', KeyU: 'slide' };
 const SHOOT_T = 0.85;
+const TAP_T = 0.18, PASS_T = 0.62;                 // passe: toque rápido é automático; segurar enche a barra em mais 0,62 s
+const isPass = a => a === 'pass' || a === 'through' || a === 'lob';
 
 function mount(root, ctx) {
   const { home, away, settings } = ctx;
@@ -122,23 +124,29 @@ function mount(root, ctx) {
   const keys = new Set();
   const cam = { id: null, x: 0, y: 0, id2: null, x2: 0, y2: 0 };       // dedo(s) movendo a câmera
   const stick = { id: null, bx: 0, by: 0, x: 0, y: 0, mag: 0, ang: 0, sprint: false };
+  let passAct = '', passT0 = 0, passOut = null;      // passe sendo carregado e a última força solta
   let shootT = 0, shootRelease = null, context = '', ctxT = 0, clk = 0, touchUsed = false;
   const buzz = n => { try { if (navigator.vibrate && touchUsed) navigator.vibrate(n); } catch (e) { /* sem vibração */ } };
 
   function press(act) {
     held[act] = (held[act] || 0) + 1;
-    if (act === 'shoot') { if (held.shoot === 1) shootT = 0; } else if (act !== 'sprint') edge[act] = true;
+    if (act === 'shoot') { if (held.shoot === 1) shootT = 0; }
+    else if (isPass(act)) { if (held[act] === 1) { if (passAct) sendPass(); passAct = act; passT0 = performance.now(); } }
+    else if (act !== 'sprint') edge[act] = true;
   }
+  const passLoad = () => { const t = (performance.now() - passT0) / 1000; return t < TAP_T ? null : clamp((t - TAP_T) / PASS_T, 0, 1); };
+  function sendPass() { edge[passAct] = true; passOut = { power: passLoad(), hold: (performance.now() - passT0) / 1000 }; passAct = ''; }
   function release(act, cancel) {
     if (!held[act]) return;
     held[act]--;
+    if (act === passAct && !held[act]) { if (cancel) passAct = ''; else sendPass(); }
     if (act === 'shoot' && !held.shoot) { if (!cancel) shootRelease = clamp(shootT / SHOOT_T, 0.12, 1); shootT = 0; }
   }
   function releaseAll() {
     if (cam.id !== null) { cam.id = cam.id2 = null; ctx.orbitEnd && ctx.orbitEnd(); }
     for (const k in held) held[k] = 0;
     for (const k in btns) btns[k].e.classList.remove('down');
-    pointers.clear(); keys.clear(); shootT = 0; shootRelease = null; stick.id = null; stick.mag = 0; stick.sprint = false;
+    pointers.clear(); keys.clear(); shootT = 0; shootRelease = null; passAct = ''; passOut = null; stick.id = null; stick.mag = 0; stick.sprint = false;
     for (const k in edge) delete edge[k];
     drawStick();
   }
@@ -162,7 +170,7 @@ function mount(root, ctx) {
 
   function setContext(c) {
     if (c === context) return;
-    context = c;
+    context = c; if (c === 'ours' || c === 'theirs') passAct = '';           // perdeu a bola carregando o passe: esquece a força
     for (const k in btns) {
       const b = btns[k], d = SETS[c][k], a = d ? d[0] : '';
       if (a !== b.act) { b.old = b.act; b.oldT = clk; b.e.classList.remove('down'); }      // dedo que ficou no botão: solta a ação antiga ao levantar, sem disparar a nova
@@ -172,9 +180,9 @@ function mount(root, ctx) {
     }
   }
 
-  // O botão acabou de trocar sob o dedo: vale o que a pessoa via. Chute nunca vira carrinho, nem pressão ou pedido vira passe.
+  // O botão acabou de trocar sob o dedo: vale o que a pessoa via. Chute nunca vira pressão, nem carrinho ou pedido vira passe.
   function actOf(b) {
-    if (clk - b.oldT < 0.2 && (b.old === 'shoot' && b.act === 'slide' || b.act === 'pass' && (b.old === 'press' || b.old === 'call'))) return b.old;
+    if (clk - b.oldT < 0.2 && (b.old === 'shoot' && b.act === 'press' || b.act === 'pass' && (b.old === 'slide' || b.old === 'call'))) return b.old;
     return b.act;
   }
 
@@ -280,10 +288,11 @@ function mount(root, ctx) {
       sx, sy, mag, ang: Math.atan2(sy, sx),
       sprint: !!held.sprint || stick.sprint || keys.has('ShiftLeft') || keys.has('ShiftRight'),
       pass: !!edge.pass, through: !!edge.through, lob: !!edge.lob, slide: !!edge.slide, call: !!edge.call,
-      tackle: !!held.press || !!edge.press, shootHeld: !!held.shoot, shootPower: shootRelease
+      tackle: !!held.press || !!edge.press, shootHeld: !!held.shoot, shootPower: shootRelease,
+      passPower: passOut ? passOut.power : null, passHold: passOut ? passOut.hold : 0, passKind: passAct || null, passLoad: passAct ? passLoad() : null
     };
     for (const k in edge) delete edge[k];
-    shootRelease = null;
+    shootRelease = null; passOut = null;
     return out;
   }
 
@@ -349,9 +358,10 @@ function mount(root, ctx) {
     if (ctx.orbit && (keys.has('KeyQ') || keys.has('KeyE'))) { ctx.orbit((keys.has('KeyE') ? 1 : -1) * dt * 2, 0, 0); ctx.orbitEnd(); }
     // Força do chute
     if (held.shoot) shootT += dt;
-    const k = held.shoot ? clamp(shootT / SHOOT_T, 0, 1) : 0;
-    btns.b.ring.style.strokeDashoffset = 295 * (1 - (btns.b.act === 'shoot' ? k : 0));
-    btns.a.ring.style.strokeDashoffset = 295 * (1 - (btns.a.act === 'call' ? clamp((m.callT || 0) / 2.6, 0, 1) : 0));      // pedido de bola ainda valendo
+    const pk = passAct && !held.shoot ? passLoad() || 0 : 0, k = held.shoot ? clamp(shootT / SHOOT_T, 0, 1) : pk;
+    for (const n of ['c', 'd']) btns[n].ring.style.strokeDashoffset = 295 * (1 - (btns[n].act === passAct ? pk : 0));
+    btns.b.ring.style.strokeDashoffset = 295 * (1 - (btns.b.act === 'shoot' && !pk ? k : 0));
+    btns.a.ring.style.strokeDashoffset = 295 * (1 - (btns.a.act === 'call' ? clamp((m.callT || 0) / 2.6, 0, 1) : btns.a.act === passAct ? pk : 0));      // pedido de bola ainda valendo
     btns.e.ring.style.strokeDashoffset = p && p.stam != null && p.stam < 0.98 ? 295 * (1 - clamp(p.stam, 0, 1)) : 295;
     btns.e.e.classList.toggle('low', !!p && p.stam != null && p.stam < 0.25);
     const mineToTake = !!(m.restart && m.restart.userTakes && m.restart.ready);
@@ -359,27 +369,27 @@ function mount(root, ctx) {
     power.classList.toggle('on', k > 0 && !cinema);
     if (k > 0 && p) {
       const q = ctx.project(p.x, -0.1, p.z);
-      power.style.transform = `translate(${q.x}px,${q.y + 8 * u}px)`; power.firstChild.style.transform = `scaleX(${k})`; power.classList.toggle('hot', k > 0.82);
+      power.style.transform = `translate(${q.x}px,${q.y + 8 * u}px)`; power.firstChild.style.transform = `scaleX(${k})`; power.classList.toggle('hot', !pk && k > 0.82); power.classList.toggle('passe', pk > 0);
     }
-    drawAim(m, p, cinema ? 0 : k);
+    drawAim(m, p, cinema ? 0 : k, pk);
     ballArrow(p, on);
     radarT -= dt; if (radarT <= 0) { radarT = 0.05; drawRadar(); }
   }
 
   /* Mira do chute: traço no gramado na direção da bola e ponto no gol, só enquanto o botão está apertado */
-  function drawAim(m, p, k) {
-    const a = k > 0 && p && ctx.aim ? ctx.aim(k) : null;
+  function drawAim(m, p, k, pk) {
+    const a = k > 0 && p && ctx.aim ? (pk ? ctx.aimPass && ctx.aimPass(passAct, pk) : ctx.aim(k)) : null;
     let line = false, dot = false;
     if (a) {
       const dx = a.x - a.bx, dz = a.z - a.bz, l = Math.hypot(dx, dz) || 1, at = d => ctx.project(a.bx + dx / l * d, 0.02, a.bz + dz / l * d);
-      const q0 = at(0.9), q1 = at(Math.min(l, 4.6));
+      const q0 = at(0.9), q1 = at(Math.min(l, a.chao ? 9 : 4.6));
       if (!q0.behind && !q1.behind) {
         const vx = q1.x - q0.x, vy = q1.y - q0.y; line = true;
         aimLine.style.width = Math.hypot(vx, vy) + 'px'; aimLine.style.transform = `translate(${q0.x}px,${q0.y}px) rotate(${Math.atan2(vy, vx)}rad)`;
       }
       if (!a.free) { const g = ctx.project(a.x, a.y, a.z); if (!g.behind) { dot = true; aimDot.style.transform = `translate(${g.x}px,${g.y}px)`; } }
     }
-    aimLine.classList.toggle('on', line); aimDot.classList.toggle('on', dot);
+    aimDot.classList.toggle('chao', !!(a && a.chao)); aimLine.classList.toggle('on', line); aimDot.classList.toggle('on', dot);
   }
 
   function pop(e, cls) { e.classList.remove('up', 'down', 'bump'); void e.offsetWidth; e.classList.add(cls); }
