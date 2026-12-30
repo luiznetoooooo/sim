@@ -89,6 +89,22 @@
     var e = D.man.meshes[name][lod], n = e.n, b = D.geo;
     return { n: n, i: new Uint16Array(b, e.i, e.t * 3), uv: new Uint16Array(b, e.uv, n * 2), si: new Uint8Array(b, e.si, n * 4), sw: new Uint8Array(b, e.sw, n * 4), p: new Int16Array(b, e.p + variant * n * 6, n * 3), nn: new Int8Array(b, e.nn + variant * n * 3, n * 3) };
   }
+  // Camisa: o pano do tronco, abaixo da axila, não pode ser puxado pelo braço (senão vira asa quando ele sobe).
+  function armpit(P, S, W, n, J) {
+    for (var k = 0; k < n; k++) {
+      var x = P[k * 3], y = P[k * 3 + 1], sd = x > 0 ? 7 : 11, a = J[sd], b = J[sd + 1], dx = Math.abs(b[0]) - Math.abs(a[0]), dy = b[1] - a[1], l = Math.sqrt(dx * dx + dy * dy); dx /= l; dy /= l;
+      var ux = Math.abs(x) - Math.abs(a[0]), uy = y - a[1], along = ux * dx + uy * dy, under = ux * dy - uy * dx;   // under: distância abaixo do eixo do braço, para o lado do tronco
+      var keep = 1 - clamp((under - ARMPIT[0]) / ARMPIT[1], 0, 1); keep = keep * keep * (3 - 2 * keep); if (keep > 0.995) continue;
+      var cut = 0, best = -1; for (var i = 0; i < 4; i++) { var q = k * 4 + i, bn = S[q]; if (bn >= sd && bn <= sd + 2) { var w = W[q], nw = Math.round(w * keep); cut += w - nw; W[q] = nw; } }
+      if (!cut) continue;
+      var to = y > (J[2][1] + J[3][1]) / 2 ? 3 : y > (J[1][1] + J[2][1]) / 2 ? 2 : 1;
+      for (i = 0; i < 4; i++) if (S[k * 4 + i] === to) best = k * 4 + i;
+      if (best < 0) for (i = 0; i < 4; i++) { q = k * 4 + i; if (S[q] < 4 && W[q] > 0 && (best < 0 || W[q] > W[best])) best = q; }
+      if (best < 0) { for (i = 0; i < 4; i++) { q = k * 4 + i; if (best < 0 || W[q] < W[best]) best = q; } cut += W[best]; W[best] = 0; S[best] = to; }
+      W[best] = Math.min(255, W[best] + cut); void along;
+    }
+  }
+  var ARMPIT = [0.05, 0.04];
   function geometry(names, lod, variant) {
     var key = names.join('+') + '|' + lod + '|' + variant; if (geoCache[key]) return geoCache[key];
     var ps = names.map(function (x) { return part(x, lod, variant); }), nv = 0, ni = 0;
@@ -100,6 +116,7 @@
       for (k = 0; k < p.i.length; k++) I[oi + k] = p.i[k] + o;
       o += p.n; oi += p.i.length;
     });
+    if (names[0] === 'shirt' || names[0] === 'long') armpit(P, S, W, ps[0].n, D.man.joints[variant]);
     var g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3, true));
     g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(S, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true));
@@ -323,7 +340,10 @@
     // at: [instante do contato no motor, fase do clipe em que o pé cruza a bola]; dx: corpo sai para o lado e deixa o pé na linha da bola
     pass: { c: ['pass', 'pass2'], kick: 1, at: [0.4, 0.5], dx: 0.34 }, shoot: { c: ['shoot', 'shoot2'], kick: 1, at: [0.45, 0.555], dx: 0.27 }, lob: { c: ['lob'], kick: 1, at: [0.45, 0.565], dx: 0.4 }, header: { c: ['header'] }, control: { c: ['control'], kick: 1, half: 1 },
     tackle: { c: ['tackle'], kick: 1 }, slide: { c: ['slide'], kick: 1 }, fall: { c: ['fall'] }, dive_l: { c: ['dive_l'] }, dive_r: { c: ['dive_l'], mir: 1 }, 'catch': { c: ['catch'], half: 1 }, save: { c: ['catch'], half: 1 }, punch: { c: ['header'], half: 1 }, throwin: { c: ['throwin'], half: 1 },
-    celebrate: { c: ['cele1', 'cele2', 'cele3'], upper: 1, rate: 1.1 }, sad: { c: ['sad1', 'sad2'], upper: 1, rate: 0.3 },
+    celebrate: { c: ['fe_ceu', 'fe_escudo', 'fe_ceu'], upper: 1, rate: 0.6 },
+    // comemorações: braços por cima da corrida (upper) ou corpo inteiro (loop); joelho segue a duração da ação
+    fe_aviao: { c: ['fe_aviao'], upper: 1, rate: 0.75 }, fe_ceu: { c: ['fe_ceu'], upper: 1, rate: 0.5 }, fe_escudo: { c: ['fe_escudo'], upper: 1, rate: 0.55 }, fe_abraco: { c: ['fe_abraco'], loop: 1, rate: 1.1 },
+    fe_vibra: { c: ['fe_vibra'], loop: 1, rate: 0.62 }, fe_soco: { c: ['fe_soco'], loop: 1, rate: 0.74 }, fe_joelho: { c: ['fe_joelho'] }, sad: { c: ['sad1', 'sad2'], upper: 1, rate: 0.3 },
     // cenas: loop = corpo inteiro em laço; upper = só tronco e braços
     talk: { c: ['talk'], loop: 1, rate: 0.34 }, sit: { c: ['sit'], loop: 1, rate: 0.5 }, sit_talk: { c: ['sit_talk'], loop: 1, rate: 0.34 }, listen: { c: ['listen'], loop: 1, rate: 0.22 },
     wave: { c: ['wave'], upper: 1, rate: 0.9 }, clap: { c: ['clap'], upper: 1, rate: 2.1 }, hold: { c: ['hold'], upper: 1, rate: 0 }, hold_side: { c: ['hold_side'], upper: 1, rate: 0 }, ask: { c: ['ask'], upper: 1, rate: 0.55 },
@@ -402,7 +422,7 @@
       var ln = clamp(-S.turn * v * 0.028, -0.34, 0.34), pt = clamp(S.acc * 0.022, -0.16, 0.2) * Math.min(1, v); S.lean += (ln - S.lean) * (1 - Math.exp(-dt * 8)); S.pitch += (pt - S.pitch) * (1 - Math.exp(-dt * 6));
       if (Math.abs(S.lean) > 0.004 || Math.abs(S.pitch) > 0.004) { preRot(P.q, 0, 0, 0, 1, S.lean); preRot(P.q, 0, 1, 0, 0, S.pitch); P.h[0] -= Math.sin(S.lean) * 0.9; P.h[2] += Math.sin(S.pitch) * 0.9; P.h[1] -= (1 - Math.cos(S.lean)) * 0.9; }
       // goleiro atento: base baixa parado e mãos prontas também andando
-      if (isGK && !p.act && !p.kick && S.rdy > 0.3 && !(m && m.ball && m.ball.held)) { sample(D.clips.ready, 0, false, T1); var rq = S.rdy * 0.85 * (1 - sm01((vr - 0.6) / 2.4)); blend(P, T1, rq); blend(P, T1, S.rdy * 0.6 * (1 - sm01((vr - 4) / 2)), 6, 14); }
+      if (isGK && !p.act && !p.kick && S.rdy > 0.3 && !(m && m.ball && m.ball.held)) { sample(D.clips.ready, 0, false, T1); var rq = S.rdy * 0.85 * (1 - sm01((vr - 0.6) / 2.4)); var cq = near < 9 ? sm01((9 - near) / 4) : 0; blend(P, T1, Math.max(rq, cq * 0.34)); blend(P, T1, Math.max(S.rdy * 0.6 * (1 - sm01((vr - 4) / 2)), cq * 0.8), 1, 14); }   // no um contra um chega agachado, de braços abertos
       // ação
       var a = p.act, A = a && a.name && ACT[a.name];
       if (A) {

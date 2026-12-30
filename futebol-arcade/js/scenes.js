@@ -241,6 +241,9 @@ function forMatch(ctx) {
   }
   const wide2 = (px, d) => ({ at: [px + d * 2.6, 1.7, -3.1], look: [px - d * 0.1, 1.25, -0.1], fov: 34 });
 
+  /* Comemorações do usuário: como ele corre e como termina; nunca repete duas seguidas */
+  const FESTAS = [{ corre: 'fe_ceu', fim: 'fe_joelho', dur: 2.0 }, { corre: 'fe_aviao', fim: 'fe_vibra', dur: 1.9 }, { corre: 'fe_escudo', fim: 'fe_soco', dur: 2.6 }, { corre: 'fe_aviao', fim: 'fe_escudo', dur: 1.9 }, { corre: 'fe_escudo', fim: 'fe_ceu', dur: 1.8 }];
+  let festa = Math.floor(Math.random() * 5);
   /* Gol do usuário: comemora com os companheiros mais próximos */
   function goal(who, after) {
     if (who !== vm.userPlayer) return false;
@@ -252,9 +255,12 @@ function forMatch(ctx) {
     U.place(cx - sx * 5, cz - sz * 7, sx * 0.55, sz * 0.8).walk(cx, cz, 5.2); U.view.act = null;
     A.forEach((a, i) => a.place(cx - sx * (9.5 + i * 1.5), cz - sz * (10 + i * 1.6), sx * 0.6, sz * 0.8).look('eu'));
     const spots = [[-0.95, -0.35], [0.35, -1.0], [-0.5, -1.1]];
+    festa = (festa + 1 + Math.floor(Math.random() * 3)) % FESTAS.length; const F = FESTAS[festa], slide = F.fim === 'fe_joelho';
+    const chega = vel => A.forEach((a, i) => a.walk(U.x + sx * spots[i][0], U.z + sz * spots[i][1], vel + i * 0.25));
     dir.play([
-      { dur: 1.9, run() { U.hold(null); A.forEach((a, i) => a.walk(cx + sx * spots[i][0], cz + sz * spots[i][1], 5.4 + i * 0.2)); }, tick(_, t) { if (!U.view.act && t > 0.15) U.act('celebrate', 9); }, cam: { at: [cx + sx * 4.4, 1.25, cz + sz * 5.4], look: 'eu', fov: 34 } },
-      { dur: 2.4, run() { U.face(cx + sx * 4, cz + sz * 5); U.act('celebrate', 9); A.forEach(a => a.face(cx, cz)); }, tick(_, t) { A.forEach((a, i) => { if (!a.view.act && t > 0.5 + i * 0.25) a.act('celebrate', 9); }); }, cam: { on: 'eu', ang: 22, dist: 4.1, h: 1.35, lookH: 1.35, fov: 36, spin: -7 } }
+      { dur: 1.7, run() { U.hold(null); A.forEach((a, i) => a.walk(cx - sx * (5 + i), cz - sz * (5 + i), 5 + i * 0.2)); }, tick(_, t) { if (!U.view.act && t > 0.12) U.act(F.corre, 9); }, cam: { at: [cx + sx * 4.4, 1.25, cz + sz * 5.4], look: 'eu', fov: 34 } },
+      { dur: F.dur, run() { if (slide) U.walk(cx + sx * 1.7, cz + sz * 2.4, 4.6); else { U.walk(cx, cz, 5.2); U.settle(); U.face(cx + sx * 4, cz + sz * 5); } U.act(F.fim, slide ? F.dur + 1.6 : 9); }, cam: slide ? { on: 'eu', ang: 12, dist: 4.7, h: 0.8, lookH: 0.92, fov: 36, spin: -5 } : { on: 'eu', ang: 14, dist: 4.4, h: 1.05, lookH: 1.3, fov: 37, spin: -6 } },
+      { dur: 2.0, run() { chega(5.2); }, tick(_, t) { A.forEach((a, i) => { if (t > 0.45 + i * 0.15 && !a.view.act && !a.view.vx && !a.view.vz) { a.face(U.x, U.z); a.act(i === 0 ? 'fe_abraco' : i === 1 ? 'fe_vibra' : 'fe_ceu', 9); } }); }, cam: { on: 'eu', ang: 26, dist: 4.6, h: 1.5, lookH: slide ? 0.95 : 1.3, fov: 37, spin: 8 } }
     ]).then(() => end(after));
     return true;
   }

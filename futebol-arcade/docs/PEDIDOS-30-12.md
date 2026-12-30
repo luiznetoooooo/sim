@@ -60,3 +60,8 @@ Base: versão atual do artifact. O menu foi aprovado ("muito bom"), então refin
 - **Goleiro no um contra um:** deu para entrar no gol com bola e tudo. De longe ele defende bem. Precisa sair no atacante, fechar o ângulo e disputar a bola no pé.
 - **Comemorações:** melhorar.
 - **Braços dos personagens:** melhorar.
+
+### Feito depois do teste na Godot
+- Goleiro no um contra um (`faceOff` em `js/engine.js`): acompanha quem abre para o lado, se joga nos pés e, quando toca, agarra ou tira a bola do pé. Antes a bola voltava para o atacante, e ele entrava com ela no gol.
+- Braços refeitos em caminhada, trote e corrida; axila da camisa sem "asa" (`armpit` em `js/players3d.js`).
+- Cinco comemorações (`FEST` em `js/engine.js`, `FESTAS` em `js/scenes.js`) e abraço dos companheiros.

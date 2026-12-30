@@ -11,7 +11,7 @@ const LEAD := [0.34, 0.4, 0.45, 0.49, 0.6]
 var pl: Node3D; var pt: AnimationTree
 var gk: Node3D; var gt: AnimationTree
 var ball: MeshInstance3D; var cam: Camera3D; var sun: DirectionalLight3D
-var net_mat: ShaderMaterial; var crowd_mat: ShaderMaterial; var ring: MeshInstance3D; var aim_m: MeshInstance3D
+var gsk: Skeleton3D; var hl := 0; var hr := 0; var net_mat: ShaderMaterial; var crowd_mat: ShaderMaterial; var ring: MeshInstance3D; var aim_m: MeshInstance3D
 var ui: Control
 var font: FontVariation
 # jogador
@@ -33,7 +33,7 @@ func _ready() -> void:
 	font = FontVariation.new(); font.base_font = load("res://fonte.woff2"); var ts := TextServerManager.get_primary_interface(); font.variation_opentype = {ts.name_to_tag("wght"): 780, ts.name_to_tag("wdth"): 105}
 	_world(); _stadium(); _goal()
 	pl = _actor("res://jogador.glb"); pt = _tree(pl, false)
-	gk = _actor("res://goleiro.glb"); gt = _tree(gk, true)
+	gk = _actor("res://goleiro.glb"); gt = _tree(gk, true); gsk = gk.find_children("*", "Skeleton3D", true, false)[0]; hl = gsk.find_bone("handL"); hr = gsk.find_bone("handR")
 	ball = MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = R; sm.height = R * 2; sm.radial_segments = 32; sm.rings = 16; ball.mesh = sm
 	var bm := StandardMaterial3D.new(); bm.albedo_texture = _ball_tex(); bm.roughness = 0.45; ball.material_override = bm; add_child(ball)
 	ring = _flat_ring(0.62, 0.055, Color(1, 0.83, 0.12)); add_child(ring)
@@ -164,10 +164,9 @@ func _shoot() -> void:
 	if bp.distance_to(kp) < 8.0 and randf() < 0.55: react = 0.02 # de perto ele se antecipa e fecha o canto; dive = {}
 
 func _ball(h: float) -> void:
-	if held:
-		var f := Vector3(sin(kyaw), 0, cos(kyaw)); var y := 1.12 if dive.is_empty() else lerpf(float(dive.y), 0.35, clampf((float(dive.t) - float(dive.at)) / 0.3, 0, 1))
-		var side := Vector3.ZERO if dive.is_empty() else Vector3(cos(kyaw), 0, -sin(kyaw)) * float(dive.e)
-		bp = bp.lerp(kp + side + f * 0.32 + Vector3(0, y, 0), 1 - exp(-h * 22)); bv = kv; return
+	if held: # presa entre as duas mãos do esqueleto
+		var a: Vector3 = gk.global_transform * gsk.get_bone_global_pose(hl).origin; var b: Vector3 = gk.global_transform * gsk.get_bone_global_pose(hr).origin
+		var mid := (a + b) * 0.5 + Vector3(sin(kyaw), 0, cos(kyaw)) * 0.09; mid.y = maxf(mid.y, R); bp = bp.lerp(mid, 1 - exp(-h * 26)); bv = Vector3.ZERO; return
 	if not has_ball:
 		bv.y -= G * h; bv -= bv * bv.length() * 0.0045 * h; bv.x += spin.y * h * -1.0
 		if bp.y <= R + 0.005 and absf(bv.y) < 0.6: bv.y = 0; bp.y = R; var s := Vector2(bv.x, bv.z); s = s.move_toward(Vector2.ZERO, 1.6 * h); bv.x = s.x; bv.z = s.y
@@ -200,7 +199,7 @@ func _keeper(h: float) -> void:
 	if not dive.is_empty():
 		dive.t += h
 		if dive.t < dive.at + 0.25: kp += dive.v * h
-		if dive.t > dive.dur: dive = {}; kstun = 0.15
+		if dive.t > dive.dur: dive = {}; kstun = 0.06
 		return
 	kv = kv.move_toward(Vector3.ZERO, 14 * h)
 	if state != "jogo" or held: _face(bp if not held else Vector3(kp.x, 0, 20), h); return
@@ -218,13 +217,21 @@ func _keeper(h: float) -> void:
 				if absf(x - kp.x) > 0.3 and t > 0.55: kv.x = move_toward(kv.x, signf(x - kp.x) * 4.0, 16 * h); kp.x += kv.x * h
 				elif t < 0.55: _dive(Vector3(x, clampf(y, 0.12, 2.5), kp.z), t)
 		return
-	# um contra um: sai, fecha o ângulo e disputa a bola no pé
-	var bl := Vector3(bp.x, 0, bp.z); var dg := bl.length(); var gap := bl - kp; gap.y = 0; var near := gap.length()
-	var out := clampf((21.0 - dg) / 9.0, 0, 1); var loose := not has_ball or (Vector3(bp.x, 0, bp.z) - pos).length() > 0.62
-	if near < 1.55 and dg < 17 and kp.length() < 17.5 and bp.y < 1.2 and (near < 1.0 or (loose and near < 1.4)): _dive(Vector3(bp.x + bv.x * 0.13 + randfn(0, 0.2), 0.2, bp.z + bv.z * 0.13 + randfn(0, 0.16)), 0.24, true); return
-	var tgt := bl.normalized() * lerpf(1.4, maxf(1.4, dg - 2.0), out * out * 0.92); tgt.z = maxf(tgt.z, 0.7)
-	var wv := (tgt - kp) * 4.0; wv = wv.limit_length(lerpf(3.2, 5.8, out)); if near < 3.2 and has_ball: wv = wv.limit_length(3.4)
-	kv += (wv - kv).limit_length(15 * h); kp += kv * h; _face(bp, h)
+	# um contra um: fica sempre entre a bola e o gol, acompanha o drible e disputa a bola no pé
+	var bl := Vector3(bp.x, 0, bp.z); var hv := Vector3(bv.x, 0, bv.z); var gap := bl - kp; gap.y = 0; var near := gap.length()
+	var ah := bl + hv * 0.26; ah.z = maxf(ah.z, 0.0); var gp := Vector3(clampf(ah.x * 0.4, -2.3, 2.3), 0, 0); var di := ah - gp; var dd := maxf(di.length(), 0.01)
+	var beaten := bp.z < kp.z + 0.15 and dd < 14 # já passou por ele: corre para a linha do gol
+	var danger := dd < 17 and bp.z > -0.3 and bp.y < 1.2
+	var rel := hv - kv; var cross := absf(rel.dot(Vector3(gap.z, 0, -gap.x).normalized())) if near > 0.01 else 0.0
+	var loose := not has_ball or (bl - pos).length() > 0.62
+	if danger and (near < 1.1 or (near < 1.75 and kick < 0 and (loose or beaten or cross > 3.0))):
+		var er := 0.14 + clampf(cross - 2.0, 0, 5) * 0.1
+		var hitp := bl + hv * 0.2 + Vector3(randfn(0, er), 0, randfn(0, er)); hitp.y = 0.18; _dive(hitp, 0.27, true); return # decide e não corrige mais: corte atrasado engana
+	var out := clampf((22.0 - dd) / 8.0, 0, 1); var keep := lerpf(1.6, dd * 0.55, clampf((dd - 4.5) / 5.0, 0, 1)) if dd > 3 else 0.9
+	if has_ball and vel.length() < 1.2 and near < 4.5: keep = 0.6 # parou na frente dele: ele vai buscar
+	var tgt := gp + di / dd * maxf(dd - keep, 0.55); tgt.z = maxf(tgt.z, 0.45); tgt.x = clampf(tgt.x, -8.5, 8.5)
+	if not beaten and dd > 5: tgt = tgt.lerp(gp + di / dd * 1.4, 1 - out)
+	var wv := ((tgt - kp) * 6.0).limit_length(lerpf(3.4, 6.3, out)); kv += (wv - kv).limit_length(24 * h); kp += kv * h; _face(bp, h)
 
 func _face(p: Vector3, h: float) -> void:
 	kyaw = lerp_angle(kyaw, atan2(p.x - kp.x, p.z - kp.z), 1 - exp(-h * 10))
@@ -238,16 +245,18 @@ func _dive(t: Vector3, at: float, smother := false) -> void:
 	if s < 0 and c in ["gk_low", "gk_mid", "gk_high", "gk_side"]: c += "_m"
 	var mv := ax * signf(s) * maxf(0, e - reach); if smother: mv = d - ax * s * minf(1, reach / maxf(e, 0.01))
 	(gt.tree_root as AnimationNodeBlendTree).get_node("clip").animation = c
-	dive = {t = 0.0, at = at, y = t.y, e = signf(s) * reach, v = (mv / at).limit_length(4.9 if not smother else 6.0), dur = at + (1.15 if e > 0.5 else 0.7), hit = false, sm = smother}
+	dive = {t = 0.0, at = at, y = t.y, e = signf(s) * reach, v = (mv / at).limit_length(4.9 if not smother else 6.0), dur = at + (0.62 if smother else (1.15 if e > 0.5 else 0.7)), hit = false, sm = smother}
 
 func _touch_keeper() -> void:
 	if held or state != "jogo": return
 	var c := kp + Vector3(0, 0.95, 0); var hit := false; var n := Vector3.ZERO
-	if not dive.is_empty() and not dive.hit and absf(dive.t - dive.at) < 0.13:
-		var hand := kp + Vector3(cos(kyaw), 0, -sin(kyaw)) * float(dive.e) + Vector3(sin(kyaw), 0, cos(kyaw)) * 0.25; hand.y = dive.y
-		if hand.distance_to(bp) < (0.46 if not dive.get("sm", false) else 0.31): hit = true; n = (bp - hand + Vector3(0, 0.12, 0.35)).normalized()
+	if not dive.is_empty() and not dive.hit and dive.t > dive.at - 0.1 and dive.t < dive.at + (0.34 if dive.sm else 0.13):
+		var sdv := Vector3(cos(kyaw), 0, -sin(kyaw)) * float(dive.e); var fw := Vector3(sin(kyaw), 0, cos(kyaw)) * 0.2
+		var a := kp + fw + Vector3(0, minf(0.9, float(dive.y) + 0.1), 0); var hand := kp + fw + sdv + Vector3(0, float(dive.y), 0) # corpo inteiro, do tronco às mãos
+		var cl := Geometry3D.get_closest_point_to_segment(bp, a, hand); var rad := 0.36 if dive.sm else 0.42
+		if cl.distance_to(bp) < rad: hit = true; n = (bp - cl + Vector3(0, 0.12, 0.35)).normalized()
 	var fl := Vector3(bp.x - c.x, 0, bp.z - c.z)
-	if not hit and fl.length() < 0.34 and bp.y < 1.85 and dive.is_empty(): hit = true; n = fl.normalized()
+	if not hit and fl.length() < 0.42 and bp.y < 1.85 and dive.is_empty(): hit = true; n = fl.normalized()
 	if not hit: return
 	var sp := bv.length(); if not dive.is_empty(): dive.hit = true
 	var was := has_ball; has_ball = false
@@ -273,6 +282,9 @@ func _animate(dt: float) -> void:
 	if not dive.is_empty():
 		var t: float = dive.t; var at: float = dive.at; dg = 1.0 if t < dive.dur - 0.12 else 0.0
 		gt.set("parameters/seek/seek_request", 0.4 * pow(t / at, 0.85) if t < at else (0.4 + 0.2 * (t - at) / 0.24 if t < at + 0.24 else minf(0.6 + 0.4 * (t - at - 0.24) / maxf(0.1, float(dive.dur) - at - 0.24), 1)))
+	elif held: # em pé, abraçando a bola
+		var gc: AnimationNodeAnimation = (gt.tree_root as AnimationNodeBlendTree).get_node("clip"); if gc.animation != "gk_cmid": gc.animation = "gk_cmid"
+		dg = 1.0; gt.set("parameters/seek/seek_request", 0.62)
 	gt.set("parameters/d/blend_amount", move_toward(dw, dg, dt * (14 if dg > dw else 6))); gt.advance(dt)
 	ring.position = pos + Vector3(0, 0.02, 0); ring.visible = state == "jogo"
 	aim_m.visible = charge >= 0 and has_ball
@@ -341,6 +353,19 @@ func _robot(_dt: float) -> void: # só no teste
 	var g := Vector3(0, 0, -1) - pos; stick = Vector2(g.x, g.z).normalized(); sprint = true
 	if auto == "finta" and pos.distance_to(kp) < 5.0: # corta para o lado do goleiro e entra
 		var sd := 1.0 if (rounds % 2 == 0) else -1.0; stick = Vector2(sd * 0.95, -0.35) if pos.distance_to(kp) < 3.6 and pos.z > kp.z - 0.3 else stick
+	var nk := pos.distance_to(kp); var sd2 := 1.0 if (rounds % 2 == 0) else -1.0
+	if auto == "lento": sprint = false
+	if auto == "lado": # abre longe e contorna
+		sprint = true; var tx := Vector3(sd2 * 8.5, 0, 7) if pos.z > 8 else Vector3(sd2 * 2.6, 0, -1); var gg := tx - pos; stick = Vector2(gg.x, gg.z).normalized()
+	if auto == "para": # freia na frente dele, espera e sai para o lado
+		sprint = nk > 6; if nk < 4.2 and st_t < 6.5: stick = Vector2.ZERO
+		elif nk < 4.5 and pos.z > kp.z + 0.1: stick = Vector2(sd2, -0.5).normalized()
+	if auto == "zig": sprint = true; stick = Vector2(sin(st_t * 5.0) * 0.9, -0.6).normalized() if pos.z > 1.5 else stick
+	if auto == "contorna" and nk < 6.0 and pos.z > kp.z - 0.2: sprint = true; var away := (pos - kp).normalized(); var tan := Vector3(away.z, 0, -away.x) * sd2; var mv := (tan * (1.0 if nk < 3.2 else 0.5) + Vector3(0, 0, -0.6)); stick = Vector2(mv.x, mv.z).normalized()
+	if auto in ["dribla", "corta"]: # corta tarde e bate quando o goleiro cai
+		sprint = nk > 5; if nk < (3.4 if auto == "dribla" else 2.7) and pos.z > kp.z: stick = Vector2(sd2, -0.25).normalized(); sprint = true
+		if has_ball and kick < 0 and not dive.is_empty() and charge < 0: charge = 0
+		if charge > 0.15 and has_ball and kick < 0: stick = Vector2(-sd2 * 0.25, -1).normalized(); _start_shot(); charge = -1
 	if auto in ["chute", "perto", "fraco"] and has_ball and kick < 0:
 		if charge < 0 and pos.z < (17 if auto != "perto" else 11): charge = 0
 		elif charge > (0.5 if auto != "fraco" else 0.2): stick = Vector2(-0.9 if shots % 2 else 0.9, -0.4); _start_shot(); charge = -1
