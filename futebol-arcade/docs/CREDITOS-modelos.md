@@ -5,6 +5,7 @@ Arquivos: `js/players3d.js`, `js/assets/player-geo.js`, `js/assets/player-tex.js
 | Item | Origem | Licença |
 |---|---|---|
 | Malha do corpo, alvos de proporção/rosto, pesos, olho | MakeHuman — github.com/makehumancommunity/makehuman (`makehuman/data`) | CC0 1.0 (`LICENSE.ASSETS.md`) |
+| Formas do rosto em `js/assets/player-face.js`: boca aberta, fala, sorriso, esforço, tristeza, piscar, interior da boca, dentes e língua | MakeHuman — alvos de expressão (`makehuman/data/targets/expression`) e malha base | CC0 1.0 (`LICENSE.ASSETS.md`) |
 | Peles, cabelos (short01-04, ponytail01, long01), sobrancelhas, cílios, camiseta/calça/tênis que serviram de base ao uniforme | Assets de sistema do MakeHuman, copiados do espelho github.com/dmaugis/makehuman-py3-assets | CC0 1.0 (ver nota) |
 | Corridas (jog, jog2, parte do sprint), caminhada e chutes/passes (35_01, 35_17, 16_45, 09_05, 10_01, 10_02, 10_03, 10_05, 11_01) | CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), versão BVH de Bruce Hahne — github.com/una-dinosauria/cmu-mocap | Uso livre, inclusive comercial, sem restrição |
 | Passo lateral, corrida de costas, freada e arrancada (102_27, 143_39, 143_02, 143_03) | CMU Graphics Lab Motion Capture Database, mesma versão BVH | Uso livre, inclusive comercial, sem restrição |

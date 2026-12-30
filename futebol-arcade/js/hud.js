@@ -38,9 +38,10 @@ const ICON = {
   ff: S('<path d="m5 8 9 8-9 8zm11 0 9 8-9 8z" class="fill"/>')
 };
 
-/* Botões por contexto; ação = campo do input */
+/* Botões por contexto; ação = campo do input. O chute fica sempre em b; 'solta' é a bola sem dono que o usuário pode alcançar */
 const SETS = {
   mine: { a: ['pass', 'Passe'], b: ['shoot', 'Chute'], c: ['lob', 'Lançar'], d: ['through', 'Enfiada'], e: ['sprint', 'Corrida'] },
+  solta: { a: ['pass', 'Passe'], b: ['shoot', 'Chute'], c: ['lob', 'Lançar'], d: ['slide', 'Carrinho'], e: ['sprint', 'Corrida'] },
   ours: { a: ['call', 'Pedir'], b: ['shoot', 'De primeira'], e: ['sprint', 'Corrida'] },
   theirs: { a: ['press', 'Pressão'], b: ['slide', 'Carrinho'], e: ['sprint', 'Corrida'] }
 };
@@ -113,7 +114,7 @@ function mount(root, ctx) {
   const btns = {};
   for (const k in LAYOUT) {
     const b = el('m-abtn m-ab-' + k, `<svg class="m-ab-p" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg><span class="m-ab-i"></span><em></em>`);
-    pad.appendChild(b); btns[k] = { e: b, icon: b.querySelector('.m-ab-i'), lab: b.querySelector('em'), ring: b.querySelector('circle'), act: '', x: 0, y: 0, r: 0 };
+    pad.appendChild(b); btns[k] = { e: b, icon: b.querySelector('.m-ab-i'), lab: b.querySelector('em'), ring: b.querySelector('circle'), act: '', old: '', oldT: -9, x: 0, y: 0, r: 0 };
   }
   const held = {};                                   // ação -> nº de dedos/teclas
   const edge = {};                                   // ações disparadas desde a última leitura
@@ -121,7 +122,7 @@ function mount(root, ctx) {
   const keys = new Set();
   const cam = { id: null, x: 0, y: 0, id2: null, x2: 0, y2: 0 };       // dedo(s) movendo a câmera
   const stick = { id: null, bx: 0, by: 0, x: 0, y: 0, mag: 0, ang: 0, sprint: false };
-  let shootT = 0, shootRelease = null, context = '', ctxT = 0, touchUsed = false;
+  let shootT = 0, shootRelease = null, context = '', ctxT = 0, clk = 0, touchUsed = false;
   const buzz = n => { try { if (navigator.vibrate && touchUsed) navigator.vibrate(n); } catch (e) { /* sem vibração */ } };
 
   function press(act) {
@@ -163,11 +164,18 @@ function mount(root, ctx) {
     if (c === context) return;
     context = c;
     for (const k in btns) {
-      const b = btns[k], d = SETS[c][k];
+      const b = btns[k], d = SETS[c][k], a = d ? d[0] : '';
+      if (a !== b.act) { b.old = b.act; b.oldT = clk; b.e.classList.remove('down'); }      // dedo que ficou no botão: solta a ação antiga ao levantar, sem disparar a nova
       b.e.classList.toggle('off', !d);
-      b.act = d ? d[0] : '';
+      b.act = a;
       if (d) { b.icon.innerHTML = ICON[d[0]]; b.lab.textContent = d[1]; b.e.dataset.act = d[0]; }
     }
+  }
+
+  // O botão acabou de trocar sob o dedo: vale o que a pessoa via. Chute nunca vira carrinho, nem pressão ou pedido vira passe.
+  function actOf(b) {
+    if (clk - b.oldT < 0.2 && (b.old === 'shoot' && b.act === 'slide' || b.act === 'pass' && (b.old === 'press' || b.old === 'call'))) return b.old;
+    return b.act;
   }
 
   function drawStick() {
@@ -202,8 +210,8 @@ function mount(root, ctx) {
       if (d < 1.38 && d < bd) { bd = d; best = b; }
     }
     if (best) {
-      pointers.set(e.pointerId, { btn: best, act: best.act });
-      best.e.classList.add('down'); press(best.act); buzz(best.act === 'sprint' ? 5 : 9);
+      const act = actOf(best); pointers.set(e.pointerId, { btn: best, act });
+      best.e.classList.add('down'); press(act); buzz(act === 'sprint' ? 5 : 9);
     } else if (stick.id === null && (leftHand() ? p.x > W * 0.46 : p.x < W * 0.54) && p.y > H * (ctx.getFree && ctx.getFree() ? 0.45 : 0.2)) {      // câmera solta: a metade de cima inteira serve para girar e aproximar
       stick.id = e.pointerId; pointers.set(e.pointerId, { stick: true });
       const R = 50 * u;
@@ -325,13 +333,18 @@ function mount(root, ctx) {
       if (!on) releaseAll();
     }
 
-    // Contexto dos botões: só muda depois de estável e sem dedo no botão
+    // Contexto dos botões. Sem dono, manda quem chega primeiro (m.side) e não o último toque: rebote é ataque
+    clk += dt;
     const ow = m.ball.owner, tm = p ? p.team : 0;
-    const want = p && (p.hasBall || (ow && ow.ref === p.ref)) ? 'mine'
+    const tg = m.ball.target, vem = p && !ow && !m.restart && tg && tg.ref === p.ref;       // passe a caminho dele
+    const want = p && (p.hasBall || vem || (ow && ow.ref === p.ref)) ? 'mine'
       : m.restart ? (m.restart.team === tm ? ((m.restart.userTakes ?? (p && Math.hypot(p.x - m.ball.x, p.z - m.ball.z) < 2)) ? 'mine' : 'ours') : 'theirs')
-      : ow ? (ow.team === tm ? 'ours' : 'theirs') : ((m.poss ?? m.ball.lastTouchTeam) === tm ? 'ours' : 'theirs');
+      : ow ? (ow.team === tm ? 'ours' : 'theirs') : m.free ? 'solta' : ((m.side ?? m.poss ?? m.ball.lastTouchTeam) === tm ? 'ours' : 'theirs');
     if (want === context) ctxT = 0;
-    else { ctxT += dt; const busy = held.shoot || held.press; if (!context || (want === 'mine' && !held.shoot) || (ctxT > 0.22 && !busy) || ctxT > 1.2) { setContext(want); ctxT = 0; } }
+    else { // bola dele ou sobra: na hora, mesmo com o dedo em Pressão. Com o chute apertado, o botão não vira carrinho
+      ctxT += dt; const wait = !context || want === 'mine' || want === 'solta' ? 0 : m.restart || p && ow && Math.hypot(ow.x - p.x, ow.z - p.z) < 18 ? 0.1 : 0.25;      // longe dele, espera firmar para não piscar
+      if (ctxT >= wait && !(held.shoot && want === 'theirs')) { setContext(want); ctxT = 0; }
+    }
 
     if (ctx.orbit && (keys.has('KeyQ') || keys.has('KeyE'))) { ctx.orbit((keys.has('KeyE') ? 1 : -1) * dt * 2, 0, 0); ctx.orbitEnd(); }
     // Força do chute

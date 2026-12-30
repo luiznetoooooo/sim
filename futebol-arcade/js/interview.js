@@ -34,7 +34,7 @@
   function actor(scene, o, x, z, yaw) {
     const P = window.Players3D, pl = P.create(o), name = '_iv' + (uid++), clip = { n: 1, loop: true, dur: 1, q: new Float32Array(NB * 4), h: new Float32Array(3) }, data = P._data();
     data.clips[name] = clip; pl.root.position.set(x, 0, z); pl.root.rotation.y = yaw; scene.add(pl.root); pl._setLod(o.far ? 1 : 0);
-    const solve = rig(data.man.joints[pl.look.variant]), a = { root: pl.root, pose: REST(), k: pl.look.height, set() { solve(clip, a.pose); return pl._raw(name, 0, false); }, dispose() { delete data.clips[name]; pl.dispose(); } };
+    const solve = rig(data.man.joints[pl.look.variant]), a = { root: pl.root, pose: REST(), k: pl.look.height, face: f => pl.face(f), set() { solve(clip, a.pose); return pl._raw(name, 0, false); }, dispose() { delete data.clips[name]; pl.dispose(); } };
     a.set(); return a;
   }
   // procura o ângulo de braço direito que leva a mão ao ponto pedido (espaço do modelo)
@@ -92,11 +92,12 @@
       wide: [[1.5, 1.85, 5.2], [-.1, 1.2, .1], 27, [-.6, -.1, -.6]], ask: [[.66, 1.62, -.74], [.62, 1.53, .6], 28, [-.08, 0, .04]],
       over: [[1.0, 1.66, 2.35], [.2, 1.55, .0], 25, [-.12, 0, -.12]], close: [[-.12, 1.58, 2.1], [.1, 1.57, 0], 21, [.08, 0, -.2]], end: [[.24, 1.56, 2.1], [.14, 1.55, 0], 23, [-.12, .02, .25]] };
     // o rosto muda com a altura do jogador
-    const dy = (me.k - 1) * 1.55; let shot = SH.wide, t0 = 0, t = 0, last = 0, raf = 0, dead = false, talk = null, len = 6, still = calm();
+    const dy = (me.k - 1) * 1.55; let shot = SH.wide, t0 = 0, t = 0, last = 0, raf = 0, dead = false, talk = null, len = 6, fim = 0, still = calm();
     const g = me.set(), headY = g[HEAD * 3 + 1] * me.k;
     function anim() {
-      const s = Math.sin, br = s(t * 1.7), mp = me.pose, rp = rep.pose, on = talk === 'me' ? 1 : 0, rn = talk === 'rep' ? 1 : 0;
+      const s = Math.sin, br = s(t * 1.7), mp = me.pose, rp = rep.pose, on = talk === 'me' && t < fim ? 1 : 0, rn = talk === 'rep' && t < fim ? 1 : 0;
       me.g = (me.g || 0) + (on - (me.g || 0)) * .08; rep.g = (rep.g || 0) + (rn - (rep.g || 0)) * .1; const G = me.g, Rg = rep.g;
+      me.face({ talk: still ? 0 : on, mood: me.mood }); rep.face({ talk: still ? 0 : rn }); // boca de quem está com a legenda na tela
       mp.sp = [2 + br * .8, 5 + s(t * .5) * 2 + G * s(t * 1.1) * 3, s(t * .37) * 1.2]; mp.h = [0, s(t * .31) * 1.5, s(t * .37) * .9];
       mp.nk = [6 + s(t * .7) * 1.5 + G * (s(t * 4.1) * 2.6 + s(t * 2.3) * 2 - 3), 20 + s(t * .43) * 3 + G * (s(t * .9) * 9 - 7), s(t * .61) * 2 + G * s(t * 1.7) * 2.5];
       mp.aL = [2 + G * (20 + s(t * 1.9) * 7), 10 + G * 5, 8 + G * (14 + s(t * 2.6) * 10)]; mp.eL = 24 + G * (52 + s(t * 2.2) * 16);
@@ -115,7 +116,7 @@
       cam.setViewOffset(w, h, 0, h * (shot === SH.wide ? .08 : .17), w, h); ren.render(sc, cam);
     }
     raf = requestAnimationFrame(frame);
-    return { shot(n, who, L) { shot = SH[n] || SH.over; t0 = t; talk = who || null; len = L || 9; }, still(v) { still = v; }, headY, dispose() { dead = true; cancelAnimationFrame(raf);[me, rep, c2, c3].forEach(a => a.dispose()); junk.forEach(x => x.dispose()); ren.dispose(); const x = ren.getContext().getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } };
+    return { shot(n, who, L, F) { shot = SH[n] || SH.over; t0 = t; talk = who || null; len = L || 9; fim = t + (F == null ? len : F); }, get state() { return { t, fim, talk, me: me.face({}).w, rep: rep.face({}).w }; }, still(v) { still = v; }, headY, dispose() { dead = true; cancelAnimationFrame(raf);[me, rep, c2, c3].forEach(a => a.dispose()); junk.forEach(x => x.dispose()); ren.dispose(); const x = ren.getContext().getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } };
   }
 
   /* ---------- fluxo ---------- */
@@ -130,7 +131,7 @@
     try { await window.Players3D.load(); if (!dead) w = world({ el, ref: o.ref, kit: o.kit || {}, low: o.low, who }); window.Interview._w = w; } catch (e) { el.classList.add('flat'); if (window.console) console.warn('entrevista sem 3D:', e && e.message); }
     el.insertAdjacentHTML('beforeend', `<header class="iv-top"><b>Zona mista</b><span class="iv-n"></span><button class="iv-skip">Pular entrevista</button></header><section class="iv-box" aria-live="polite"></section>`);
     const ld = el.querySelector('.iv-load'); if (ld) ld.classList.add('out');
-    const box = el.querySelector('.iv-box'), num = el.querySelector('.iv-n'), cut = (n, a, L) => w && w.shot(n, a, L);
+    const box = el.querySelector('.iv-box'), num = el.querySelector('.iv-n'), cut = (n, a, L, F) => w && w.shot(n, a, L, F);
     el.querySelector('.iv-skip').onclick = () => quit(true);
     function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); quit(true); } else if (/^[1-4]$/.test(e.key)) { const b = box.querySelectorAll('.iv-ch button')[+e.key - 1]; if (b) { e.stopPropagation(); b.click(); } } }
     document.addEventListener('keydown', key, true);
@@ -138,12 +139,13 @@
       cut('wide', null, 7); await wait(calm() ? 200 : 1900);
       for (let i = 0; i < o.questions.length && !dead; i++) {
         const q = o.questions[i]; num.textContent = o.questions.length > 1 ? `Pergunta ${i + 1} de ${o.questions.length}` : '';
-        cut('ask', 'rep', 7);
+        const secs = s => Math.min(9, Math.max(1.6, .5 + String(s).length * .062)), ql = secs(q.text); // tempo de fala pelo tamanho da frase
+        cut('ask', 'rep', 7, ql);
         box.className = 'iv-box in'; box.innerHTML = `<p class="iv-who">${REP[who]}</p><p class="iv-q">${esc(q.text)}</p><div class="iv-ch">${q.choices.map(c => `<button data-id="${esc(c.id)}">${esc(c.text)}</button>`).join('')}</div>`;
-        const tm = setTimeout(() => cut('over', null, 14), calm() ? 0 : 2600);
+        const tm = setTimeout(() => cut('over', 'rep', 14, Math.max(0, ql - 2.6)), calm() ? 0 : 2600);
         const b = await new Promise(r => box.querySelectorAll('.iv-ch button').forEach(x => { x.onclick = () => r(x); })); clearTimeout(tm); if (dead) return;
         const r = o.say(b.dataset.id) || {}; answered++;
-        cut(i % 2 ? 'end' : 'close', 'me', 8);
+        cut(i % 2 ? 'end' : 'close', 'me', 8, secs(b.textContent));
         const chips = RELS.map(([k, l]) => { const v = (r.relDelta || {})[k] || 0; return Math.abs(v) < .1 ? '' : `<li class="${v > 0 ? 'up' : 'down'}"><b>${fmt(v)}</b>${l}</li>`; }).join('');
         const lastQ = i === o.questions.length - 1;
         box.className = 'iv-box ans in'; box.innerHTML = `<p class="iv-who">${esc(o.ref.name)}</p><p class="iv-q">“${esc(b.textContent)}”</p><div class="iv-fx"><ul>${chips || '<li class="eq">Sem efeito nas relações</li>'}</ul><p>${esc(r.msg || '')}${r.news ? ' <em>Saiu nas notícias.</em>' : ''}</p><button class="iv-go">${lastQ ? 'Encerrar' : 'Próxima pergunta'}</button></div>`;

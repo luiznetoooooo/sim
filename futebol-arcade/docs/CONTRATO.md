@@ -52,7 +52,7 @@ Atributos (0..99): pace shoot pass dribble defend physical. Carreira gera attrs 
   players[], ball:{x,y,z,vx,vy,vz,owner}, userPlayer, userRating, log[], finished}
 - jogador em campo p: {ref,team,slot,pos,line,x,z,vx,vz,fx,fz /*direção do corpo*/, onPitch, isUser, energy,
   act:{name,t,dur}|null, hasBall, card}
-  act.name ∈ pass, shoot, lob, header, control, tackle, slide, fall, dive_l, dive_r, save, punch, catch, throwin, celebrate, sad . Locomoção (idle/jog/run/sprint) o render deduz da velocidade.
+  act.name ∈ pass, shoot, lob, header, control, peito, coxa, dom_alto, sola, dom_lado, tackle, slide, fall, dive_l, dive_r, save, punch, catch, throwin, celebrate, sad . Locomoção (idle/jog/run/sprint) o render deduz da velocidade.
 - log: {type:'goal|shot|save|post|foul|yellow|red|offside|corner|throwin|goalkick|freekick|penalty|sub|halftime|fulltime|chance', minute, team, name, id, assist, text}
 - result(m) -> {score, stats:[{shots,sot,passes,passOk,poss /*0..100*/,tackles,corners,fouls,offsides,yellow,red}], events:log filtrado,
   players:[{id,team,name,rating,goals,assists,shots,sot,passes,passOk,tackles,saves,minutes,yellow,red}], user:{mesmos campos}|null}
@@ -76,6 +76,9 @@ Atributos (0..99): pace shoot pass dribble defend physical. Carreira gera attrs 
   Uma vez: `point` (aponta à frente, 1,2 s), `shake` (aperto de mão, 1,4 s), `place` (abaixa e põe a bola no chão, 1,4 s; solta em t/dur = 0,55), `pickup` (pega a bola do chão, 1,4 s; pega em 0,45).
   `p.calm = true` usa a caminhada calma de passeio; velocidade natural 1,2 m/s. `p.seat = metros` sobe ou desce o quadril do sentado.
   `api.bone(nome)` -> Vector3 mundial de 'head','handL','handR','footL','footR','hips' após o update: use para prender bola e microfone.
+  `api.face({talk, mood})` -> boca e expressão (só no LOD 0): talk 0..1, null = automático; mood 'grito'|'feliz'|'triste'|'esforco'|'folego'|null, undefined = pela ação. Pisca sozinho. Nas cenas, `view.closeup` garante o LOD 0 até 6 m e quem tem a legenda (`say.who` ou `say.actor`) mexe a boca.
+- Domínios (r5): `peito` (bola a 1,2–1,66 m), `coxa` (0,96–1,24), `dom_alto` (pé alto, 0,55–0,84), `sola` (rasteira, parado), `dom_lado` (por dentro, saindo para o lado) e `control`. Alturas para 1,80 m; tabela `DOM` no motor.
+  O motor planeja o toque em `p.dom = {name, t, x, z, bx, bz, y, dy, cx, cz, at, go}` (prepDom/moveDom) e começa a ação `at` s antes; o toque cai em `ACT[nome].at` do clipe. `act.k = {dy: salto extra (m), mir: sai para a direita}`. Depois do toque a bola já é do jogador e desce por gravidade.
 - Contrato de fase mantido: `p.gph` (passada, 0 = pé esquerdo mais à frente) e `at` em ACT (contato do motor -> fase do clipe).
 ## Stadium3D (global)
 - build(scene, renderer, {home, away, quality, time:'dia|tarde|noite', capacity}) -> {update(dt, m), onEvent(e), dispose()} : gramado, linhas, gols/redes, arquibancada, torcida, luzes, placas, céu.

@@ -51,7 +51,7 @@ function director({ scene, camera, host }) {
         model.root.visible = vis;
         if (vis) { const keep = v.onPitch; v.onPitch = true; model.update(v, eye, dt, camera); v.onPitch = keep; model.root.visible = true; }
       },
-      dispose() { delete actors[id]; if (own) model.dispose(); }
+      dispose() { delete actors[id]; v.closeup = false; if (own) model.dispose(); else if (model.face) model.face({ talk: null }); }
     };
     return (actors[id] = a);
   }
@@ -75,6 +75,14 @@ function director({ scene, camera, host }) {
     camera.position.copy(from); camera.lookAt(look);
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
+  }
+
+  // boca: só mexe em quem está com a legenda; sem legenda, cada um segue a própria ação
+  const nome = s => String(s || '').trim().split(' ')[0].toLowerCase();
+  function falas() {
+    const s = run && run.b && run.b.say, on = s && run.t < Math.min((run.b.dur || 9) - 0.15, 0.35 + String(s.text).length * 0.07);
+    const poucos = Object.keys(actors).length < 6;      // cena com pouca gente: rosto em detalhe também na qualidade baixa
+    for (const k in actors) { const a = actors[k]; a.view.closeup = poucos; const ref = a.view.ref || (a.view.src && a.view.src.ref) || {}; if (a.model.face) a.model.face({ talk: s ? (on && (s.actor ? s.actor === k : s.who && nome(ref.name) === nome(s.who)) ? 1 : 0) : null }); }
   }
 
   /* ---------- Roteiro ---------- */
@@ -125,7 +133,8 @@ function director({ scene, camera, host }) {
           if (b.ask.auto) { const i = askEl.querySelector('.sc-time i'); if (i) i.style.transform = `scaleX(${clamp(1 - r.t / b.ask.auto, 0, 1)})`; if (r.t > b.ask.auto) choose(b.ask.def || b.ask.options[0].id); }
         } else if (r.t >= (b.dur || 0)) next();
       }
-      for (const k in actors) actors[k].update(dt);
+      if (run) shoot(run.cam, run.ct, run.cd);          // antes dos atores: o detalhe deles depende da câmera da cena, não da do jogo
+      falas(); for (const k in actors) actors[k].update(dt);
       if (run) shoot(run.cam, run.ct, run.cd);
     },
     clear() { for (const k in actors) actors[k].dispose(); },

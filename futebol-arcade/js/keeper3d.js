@@ -73,7 +73,7 @@
     var c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, lx = (dx * c - dz * s) / hw, ly = b.y / L.height, lz = (dx * s + dz * c) / hw;
     if (!held) { // o alvo é o ponto que o motor escolheu; só cola na bola se ela passar mesmo ali
       if (own) { var kk = a.k || D0, sg = a.name === 'dive_r' ? -1 : a.name === 'dive_l' ? 1 : 0; S.gx = sg * kk.e / hw; S.gy = kk.y / L.height; }
-      var ex = S.gx || 0, ey = S.gy || 1, q = sm((0.62 - Math.hypot(lx - ex, ly - ey)) / 0.3) * sm((0.9 - Math.abs(lz)) / 0.5) * sm((lz + 0.35) / 0.3);
+      var ex = S.gx || 0, ey = S.gy || 1, q = sm((0.46 - Math.hypot(lx - ex, ly - ey)) / 0.16) * sm((0.9 - Math.abs(lz)) / 0.5) * sm((lz + 0.35) / 0.3);
       lx = ex + (lx - ex) * q; ly = ey + (ly - ey) * q; lz = 0.22 + (lz - 0.22) * q;
     }
     hands(P0.q, P0.h, J, par, clav, lx, ly, lz, S.gkw, side);

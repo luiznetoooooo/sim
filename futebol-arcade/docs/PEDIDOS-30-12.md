@@ -65,3 +65,12 @@ Base: versão atual do artifact. O menu foi aprovado ("muito bom"), então refin
 - Goleiro no um contra um (`faceOff` em `js/engine.js`): acompanha quem abre para o lado, se joga nos pés e, quando toca, agarra ou tira a bola do pé. Antes a bola voltava para o atacante, e ele entrava com ela no gol.
 - Braços refeitos em caminhada, trote e corrida; axila da camisa sem "asa" (`armpit` em `js/players3d.js`).
 - Cinco comemorações (`FEST` em `js/engine.js`, `FESTAS` em `js/scenes.js`) e abraço dos companheiros.
+
+## Rodada só de gameplay (30/12, tarde)
+Pedido: jogo mais rápido, passes mais fortes, jogadores menos travados, goleiro equilibrado, domínio de peito, reconhecer ataque e defesa no rebote, braços, camisa. Sem som.
+- **Ritmo:** passe rasteiro cerca de 33% mais rápido, arrancada e giro mais vivos, seu jogador anda a 80% da máxima sem Corrida, menos espera na bola parada.
+- **Goleiro:** canto bem batido entra, meio fraco nem tanto; corte na hora certa vence o duelo; segundo lance no rebote. Alvos medidos em chutes simulados com mira imperfeita.
+- **Rebote:** contexto "bola solta" (`m.side`, `m.loose`, `m.free`), com Chute sempre no mesmo lugar.
+- **Domínio:** peito, coxa, pé alto, sola e para o lado; o corpo dá uma passada até a bola rasteira que chega longe do pé.
+- **Corpo:** braços refeitos em 16 clipes, mãos relaxada, semi, punho e aberta; rosto com fala, grito, esforço, tristeza e piscar; camisa com pesos, barra e mangas novos.
+- **Falta melhorar:** pontinhas na barra da camisa com a coxa erguida, dedo mínimo no punho, lançamento longo com pouco acerto, desarmes menos frequentes.
