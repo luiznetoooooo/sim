@@ -34,6 +34,7 @@ Base: versão atual do artifact. O menu foi aprovado ("muito bom"), então refin
 18. **Repaginar o formato do treino.** Não é só o visual da aba: mudar como o treino funciona e é feito pelo jogador. Ideia proposta ao usuário: desafios curtos jogáveis no campo (finalização, passe no alvo, cones, falta, desarme), em que o desempenho define o ganho, mais um treino rápido que rende menos. O visual novo acompanha, sem cara de planilha.
 19. **Chute obedecendo ao analógico.** Com o analógico para a esquerda, a bola sai igual a um chute sem direção. A mira precisa mudar o chute de forma clara para esquerda, direita e meio. Conferir em relação à câmera, inclusive girada ou solta.
 20. **Animação de chute virada para o lado certo.** Visto no jogo: jogador de costas chutando o vento para um lado e a bola saindo para o outro. O corpo tem que virar para a direção da bola antes do contato, ou usar um chute que combine (de virada, calcanhar).
+21. **Correção de cor.** Pedido curto, sem detalhe. Entendido como tratamento de cor da imagem 3D: contraste, saturação, luz e tom de pele, gramado e uniformes mais naturais, na partida e no jogador do menu. Comparar antes e depois, de dia e à noite, e conferir o peso no iPad.
 
 ### Pistas no código para os itens 19 e 20 (só leitura, nada testado)
 
