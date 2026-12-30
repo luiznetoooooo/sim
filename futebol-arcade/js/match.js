@@ -78,7 +78,7 @@ function createBall(scene, quality) {
       const d = camera.position.distanceTo(mesh.position), k = 1 + 0.5 * clamp((d - 20) / 40, 0, 1);   // tamanho real perto; só cresce um pouco a mais de 20 m
       if (lx !== null) {
         const dx = b.x - lx, dz = b.z - lz, s = Math.hypot(dx, dz);
-        if (s > 1e-4 && s < 4) { axis.set(dz / s, 0, -dx / s); q.setFromAxisAngle(axis, Math.min(s / (0.11 * k), 1.2)); mesh.quaternion.premultiply(q); }
+        if (s > 1e-4 && s < 4) { axis.set(dz / s, 0, -dx / s); q.setFromAxisAngle(axis, Math.min(s / (0.11 * k), 2.6)); mesh.quaternion.premultiply(q); }
       }
       lx = b.x; lz = b.z;
       const y = Math.max(b.y, 0.11);
@@ -92,7 +92,7 @@ function createBall(scene, quality) {
 /* Marcas no gramado: aro do jogador, cursor na cabeça e aro do companheiro alvo. */
 function createMarks(scene) {
   const flat = (geo, color, op) => {
-    const k = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
+    const k = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 }));      // pouco deslocamento: o aro passa por baixo da bola
     k.rotation.x = -Math.PI / 2; k.position.y = 0.03; k.renderOrder = 4; k.visible = false; scene.add(k); return k;
   };
   const me = flat(new THREE.RingGeometry(0.5, 0.6, 40), 0xf1c64a, 0.95);
@@ -180,7 +180,7 @@ function createAudio(on) {
     roar(big) { heat = Math.max(heat, big ? 1.5 : 0.9); burst(big ? 5 : 1.8, big ? 520 : 700, big ? 900 : 380, big ? 0.9 : 0.42, 'bandpass', 0.6); if (big) burst(3.5, 1500, 1100, 0.3, 'bandpass', 0.8); },
     update(m, dt, paused) {
       if (!ac) return;
-      const b = m.ball, near = clamp((Math.abs(b.x) - 18) / 32, 0, 1) * (1 - 0.4 * Math.abs(b.z) / FZ);
+      const b = m.ball, near = (clamp((Math.abs(b.x) - 18) / 32, 0, 1) * (1 - 0.4 * Math.abs(b.z) / FZ)) || 0;
       heat = Math.max(near * 0.55, heat - dt * 0.28);
       const k = paused ? 0.4 : 1, t = ac.currentTime;
       crowd.gain.setTargetAtTime((0.17 + heat * 0.32) * k, t, 0.35); high.gain.setTargetAtTime((0.025 + heat * 0.13) * k, t, 0.35); crowdF.frequency.setTargetAtTime(480 + heat * 260, t, 0.4);
@@ -205,7 +205,8 @@ async function start(opts) {
   const audio = createAudio(!!st.sound); audio.init();
   const wake = () => audio.init(); root.addEventListener('pointerdown', wake);
 
-  const m = Engine.createMatch(home, away, { halfDur: st.matchMinutes * 30, userTeam, difficulty: st.difficulty, live: true, subs: true, userSubIn: opts.userSubIn ?? null });
+  const m = Engine.createMatch(home, away, { halfDur: opts.highlights ? 300 : st.matchMinutes * 30, userTeam, difficulty: st.difficulty, live: true, subs: true, userSubIn: opts.userSubIn ?? null });
+  if (opts.drill) opts.drill.setup(m);                              // treino jogável (js/training.js)
   const camera = new THREE.PerspectiveCamera(40, 2, 0.3, 700);
   const rig = CameraRig.create(camera); rig.setMode(st.camera);
   const size = { w: 1, h: 1 }, tmp = new THREE.Vector3();
@@ -227,6 +228,7 @@ async function start(opts) {
       tmp.applyMatrix4(camera.projectionMatrix);
       return { x: (tmp.x + 1) / 2 * size.w, y: (1 - tmp.y) / 2 * size.h, behind };
     },
+    aim: k => Engine.shotPreview(m, k),
     formSlot: (t, i) => { const f = Engine.FORMS && Engine.FORMS[t.formation]; return f && f[i] ? f[i][0] : null; },
     cameras: CameraRig.MODES, getCamera: () => rig.mode, getFree: () => rig.free, setFree: v => rig.setFree(v), orbit: (dx, dy, zoom) => rig.orbit(dx, dy, zoom), orbitEnd: () => rig.orbitEnd(), setCamera: id => { rig.setMode(id); st.camera = id; if (opts.settings) opts.settings.camera = id; },
     getSound: () => audio.on, setSound: v => { audio.set(v); st.sound = v; if (opts.settings) opts.settings.sound = v; },
@@ -237,6 +239,7 @@ async function start(opts) {
   function cleanup() {
     over = true; cancelAnimationFrame(raf); if (ro) ro.disconnect();
     document.removeEventListener('visibilitychange', onHide);
+    if (dbg.cenas) dbg.cenas.dispose();
     hud.destroy(); audio.close();
     for (const k of models.values()) { try { k.dispose(); } catch (e) { console.warn(e); } }
     try { stadium && stadium.dispose(); referee && referee.dispose && referee.dispose(); } catch (e) { console.warn(e); }
@@ -244,7 +247,7 @@ async function start(opts) {
     root.remove(); if (rootEl === root) rootEl = null;
     if (api._cur === dbg) api._cur = null;
   }
-  const onHide = () => { if (document.hidden && !paused && director.kind === 'jogo') togglePause(); };
+  const onHide = () => { if (document.hidden && !paused && (director.kind === 'jogo' || director.kind === 'avanco')) togglePause(); };
 
   const dbg = { m, vm, rig, hud, camera, audio, st };
   api._cur = dbg;
@@ -267,7 +270,7 @@ async function start(opts) {
     const nets = [];
     scene.traverse(o => { if (o.isMesh && o.renderOrder === 5 && o.material.transparent) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; if (b.min.x > 52 || b.max.x < -52) nets.push({ o, s: Math.sign(b.min.x) }); } });
     const ball = createBall(scene, st.quality), marks = createMarks(scene);
-    if (Players3D.createReferee) { referee = Players3D.createReferee({ quality: st.quality }); if (referee) scene.add(referee.root); }
+    if (Players3D.createReferee && !opts.drill) { referee = Players3D.createReferee({ quality: st.quality }); if (referee) scene.add(referee.root); }
     const refP = { ref: { id: 'arb', name: 'Árbitro', height: 182 }, x: 4, z: 9, vx: 0, vz: 0, fx: -1, fz: 0, onPitch: true, act: null, energy: 100, team: -1 };
 
     const kitOf = p => { const t = p.team === 0 ? home : away; return p.pos === 'GK' && p.slot === 0 || p.ref.pos === 'GK' ? (t.gkKit || t.kit) : t.kit; };
@@ -277,7 +280,7 @@ async function start(opts) {
       return v;
     };
     // Aparência gerada pela carreira pode vir com índices negativos: normaliza sem alterar o original
-    const APP = { skin: 6, hair: 10, hairColor: 6, beard: 4, boots: 8 };
+    const APP = { skin: 6, hair: 16, hairColor: 10, beard: 7, boots: 12 };
     const cleanRef = ref => {
       if (!ref.app) return ref;
       const app = { ...ref.app }; for (const k in APP) if (typeof app[k] === 'number') app[k] = ((Math.round(app[k]) % APP[k]) + APP[k]) % APP[k];
@@ -318,7 +321,7 @@ async function start(opts) {
     function record() {
       if (simT - recT < REC) return; recT = simT;
       const f = { t: simT, b: [m.ball.x, m.ball.y, m.ball.z], p: new Map() };
-      for (const p of m.players) if (p.onPitch !== false) f.p.set(p, [p.x, p.z, p.fx, p.fz, p.vx, p.vz, p.act ? p.act.name : null, p.act ? p.act.t : 0, p.act ? p.act.dur : 1]);
+      for (const p of m.players) if (p.onPitch !== false) f.p.set(p, [p.x, p.z, p.fx, p.fz, p.vx, p.vz, p.act ? p.act.name : null, p.act ? p.act.t : 0, p.act ? p.act.dur : 1, p.act ? p.act.k : null]);
       tape.push(f); while (tape.length > 200) tape.shift();
     }
     function showTape(t) {
@@ -329,16 +332,32 @@ async function start(opts) {
       for (const v of vm.players) {
         const q = b.p.get(v.src), p = a.p.get(v.src) || q; v.onPitch = !!q; v.gph = null; if (!q) continue;
         v.x = lerp(p[0], q[0], k); v.z = lerp(p[1], q[1], k); v.fx = lerp(p[2], q[2], k); v.fz = lerp(p[3], q[3], k); v.vx = q[4]; v.vz = q[5];
-        if (q[6]) { if (!v.act || v.act.name !== q[6] || q[7] < v.act.t - 0.05) v.act = { name: q[6], t: q[7], dur: q[8] }; v.act.t = p[6] === q[6] ? lerp(p[7], q[7], k) : q[7]; } else v.act = null;
+        if (q[6]) { if (!v.act || v.act.name !== q[6] || q[7] < v.act.t - 0.05) v.act = { name: q[6], t: q[7], dur: q[8], k: q[9] }; v.act.t = p[6] === q[6] ? lerp(p[7], q[7], k) : q[7]; } else v.act = null;
       }
     }
 
     /* ---------- Direção ---------- */
     let logI = m.log.length, cutN = m.cut;
-    function toPlay() { director.kind = 'jogo'; director.t = 0; hud.setCinema(null); rig.cinema(null); hud.releaseAll(); }
+    // Melhores momentos (js/moments.js): entre um lance e outro a partida corre na tela de narração
+    const mom = opts.highlights && window.Moments ? Moments.mount(root, { m, home, away, speed: st.momentSpeed, onSpeed: v => { st.momentSpeed = v; if (opts.settings) opts.settings.momentSpeed = v; },
+      onPause: () => togglePause(), onFinish: () => { if (director.kind === 'avanco') { mom.hide(); fulltime(true); } }, onGoal: () => { audio.net(); audio.roar(true); } }) : null;
+    dbg.mom = mom;
+    const snap = () => { for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; v.pgph = p.gph; } prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z; };
+    function toFeed() { if (mom.live) { mom.leave(); hud.wipe(); } director.kind = 'avanco'; director.t = 0; rig.cinema(null); hud.setCinema('momentos'); mom.show(); }
+    function feed(real) {
+      if (mom.calling) { mom.wait(real); return; }
+      const s = mom.advance(real, () => { Engine.step(m, DT); simT += DT; }); logI = m.log.length;
+      if (m.phase === 'halftime' && !director.passedHalf) { mom.hide(); snap(); sync(1); halftime(); return; }
+      if (m.finished || m.phase === 'fulltime') { mom.hide(); snap(); sync(1); fulltime(false); return; }
+      if (s) mom.call(s, () => {
+        tape.length = 0; cutN = m.cut; acc = 0; m.userFeedback.length = 0; snap(); sync(1); hud.wipe(); mom.hide();
+        director.kind = 'jogo'; director.t = 0; director.hold = 0.9; hud.setCinema(null); rig.cinema(null); rig.cut(); hud.releaseAll(); hud.say(s.tip);
+      });
+    }
+    function toPlay() { if (mom && (!mom.live || m.phase === 'goal' || mom.core.done(0))) { toFeed(); return; } director.kind = 'jogo'; director.t = 0; hud.setCinema(null); rig.cinema(null); hud.releaseAll(); }
     function startReplay() {
       const e = director.ev, g = director.goalT, side = director.side;
-      if (tape.length < 20 || forward) { toPlay(); return; }
+      if (tape.length < 20 || forward || st.replay === false) { toPlay(); return; }
       const f = tape.find(q => q.t >= (g - lastShotT < 2.2 ? lastShotT : g - 1)) || tape[0];
       director.kind = 'replay'; director.t = 0; director.tt = g - 2.4; director.pass = 0; director.swap = 0;
       director.shot = { kind: 'replay', cam: 0, side, x0: f.b[0], z0: f.b[2], team: e.team };
@@ -352,6 +371,7 @@ async function start(opts) {
     function events() {
       for (; logI < m.log.length; logI++) {
         const e = m.log[logI];
+        if (cenas) cenas.event(e);
         hud.event(e); if (stadium.onEvent) stadium.onEvent({ ...e, ball: { x: m.ball.x, y: m.ball.y, z: m.ball.z } });
         switch (e.type) {
           case 'shot': lastShotT = simT; break;
@@ -379,16 +399,16 @@ async function start(opts) {
     async function fulltime(quit) {
       director.kind = 'fim'; hud.setCinema('ambiente'); rig.cinema({ kind: 'ambiente' });
       if (quit) { try { Engine.simulateToEnd(m); } catch (e) { console.error(e); } logI = m.log.length; }
-      const result = Engine.result(m); sync(1, 0);
+      const result = Engine.result(m); if (cenas && cenas.result()) result.penAsk = cenas.result(); sync(1, 0);
       await hud.panel('fulltime', result);
       resolveEnd({ result, aborted: false });                  // sair simula o resto: o resultado é completo e vale
     }
     togglePause = async () => {
       if (paused) { hud.closePanel(); return; }
-      if (director.kind !== 'jogo' && director.kind !== 'gol') return;
-      paused = true; const v = await hud.panel('pause'); if (over) return;
+      if (director.kind !== 'jogo' && director.kind !== 'gol' && (director.kind !== 'avanco' || mom.calling)) return;
+      paused = true; const v = await (opts.drill ? opts.drill.pause() : hud.panel('pause')); if (over) return;
       paused = false; last = performance.now();
-      if (v === 'quit') fulltime(true);
+      if (v === 'quit' && !opts.drill) { if (mom) mom.hide(); fulltime(true); }
     };
 
     /* ---------- Entrada ---------- */
@@ -421,18 +441,24 @@ async function start(opts) {
       for (const p of m.players) {
         const v = ensureView(p), dx = p.x - v.px, dz = p.z - v.pz, k = dx * dx + dz * dz > 4 ? 1 : alpha;
         v.x = lerp(v.px, p.x, k); v.z = lerp(v.pz, p.z, k); v.fx = lerp(v.pfx, p.fx, k); v.fz = lerp(v.pfz, p.fz, k);
-        v.vx = p.vx; v.vz = p.vz; v.gph = p.gph; v.act = p.act || null; v.onPitch = p.onPitch; vm.players.push(v);
+        v.vx = p.vx; v.vz = p.vz; v.act = p.act || null; v.onPitch = p.onPitch; vm.players.push(v);
+        const gd = v.pgph == null ? 0 : p.gph - v.pgph; v.gph = p.gph - (gd - Math.round(gd)) * (1 - k);                       // fase da passada no mesmo instante da bola
       }
       vm.userPlayer = m.userPlayer ? ensureView(m.userPlayer) : null;
       const b = m.ball, far = Math.hypot(b.x - prev.bx, b.z - prev.bz) > 3 ? 1 : alpha;
       vb.x = lerp(prev.bx, b.x, far); vb.y = lerp(prev.by, b.y, far); vb.z = lerp(prev.bz, b.z, far);
     }
+    // Cutscenes (js/scenes.js): param o motor, tomam a câmera e devolvem o lance
+    const cenas = window.Scenes && opts.scenes !== false && st.scenes !== false ? Scenes.forMatch({ m, vm, scene, camera, host: root, hud, rig, director, ensureView, ensureModel, rel: opts.rel, toPlay,
+      userName: m.userPlayer ? m.userPlayer.ref.name : '', ball: { set(x, y, z) { vb.x = x; vb.y = y; vb.z = z; } },
+      resync() { for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; } prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z; acc = 0; sync(1); } }) : null;
+    dbg.cenas = cenas;
     let lastOwnerSpeed = 0;
     function stepEngine(inp) {
-      for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; }
+      for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; v.pgph = p.gph; }
       prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z;
       Engine.setInput(m, { ...inp, ...pending });
-      Engine.step(m, DT); flush(); simT += DT; record();
+      Engine.step(m, DT); if (opts.drill) opts.drill.step(DT); flush(); simT += DT; record();
       const s = Math.hypot(m.ball.vx, m.ball.vy, m.ball.vz), dv = s - lastOwnerSpeed; lastOwnerSpeed = s;
       if (dv > 3.2 && m.phase === 'play') audio.kick(clamp((s - 6) / 24, 0, 1));
       if (m.cut !== cutN) {                                              // reposicionamento em bloco: corte seco
@@ -440,7 +466,7 @@ async function start(opts) {
         for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; }
         prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z;
       }
-      events();
+      if (!opts.drill) events();
     }
     function moveReferee(dt) {
       const b = vm.ball, u = vm.userPlayer; let gx = clamp(b.x * 0.86 - 7, -44, 44), gz = clamp(b.z + (b.z > 0 ? -10 : 10), -28, 28);
@@ -461,47 +487,53 @@ async function start(opts) {
       const ms = now - last; last = now; if (ms <= 0) return;
       const real = Math.min(ms / 1000, 0.1); adapt(ms, real);
       tick(real);
-      renderer.render(scene, camera);
+      if (director.kind !== 'avanco') renderer.render(scene, camera);
     }
     function tick(real) {
+      if (director.kind === 'avanco') { if (!paused) feed(real); audio.update(m, real, paused); return; }
       let viewDt = paused ? 0 : real;
       const k = director.kind; director.t += viewDt;
       if (!paused && (k === 'jogo' || k === 'gol')) {
         const inp = k === 'jogo' ? readInput() : { mx: 0, mz: 0, sprint: false };
         if (forward && m.userPlayer && m.userPlayer.onPitch !== false) forward = false;
-        acc += real * (forward ? 14 : 1);
+        if (director.hold > 0) { director.hold -= real; acc = 0; } else acc += real * (forward ? 14 : 1);          // melhores momentos: um respiro para se situar
         const t0 = performance.now(), cap = forward ? 90 : 6; let n = 0;
         while (acc >= DT && n < cap && director.kind === k) {
           stepEngine(inp); acc -= DT; n++;
+          if (cenas && cenas.check(forward)) break;
+          if (mom && mom.live && k === 'jogo' && mom.tick(DT) && m.phase !== 'halftime' && !m.finished) { toFeed(); return; }
           if (m.phase === 'halftime' && !director.passedHalf) { halftime(); break; }
           if (m.finished || m.phase === 'fulltime') { fulltime(false); break; }
           if (forward && performance.now() - t0 > 14) break;
         }
-        if (acc > DT * 2) acc = 0;                                       // aparelho lento: câmera lenta em vez de travar
-        sync(clamp(acc / DT, 0, 1)); if (k === 'jogo') target = pickTarget(inp);
+        if (acc > DT * 2) acc = DT * 0.999;                                       // aparelho lento: câmera lenta em vez de travar
+        if (director.kind !== 'cena') sync(clamp(acc / DT, 0, 1)); if (k === 'jogo') target = pickTarget(inp);
         if (forward) viewDt = real * 2;
       }
       if (director.kind === 'gol') {
         const u = director.ev;
         if (!director.cut && director.t > 1.0) {
           director.cut = true; const who = u.own ? nearestOf(u.team) : vm.players.find(v => v.ref.id === u.id) || vm.players.find(v => v.ref.name === (u.name || u.by));
+          if (who && cenas && cenas.goal(who, startReplay)) return;
           if (who) { director.who = who; hud.setCinema('gol'); rig.cinema({ kind: 'gol', target: who }); }
         }
         if (director.t > 4.05 || m.phase !== 'goal' && director.t > 0.3) startReplay();
       } else if (director.kind === 'replay' && !paused) replay(real);
       rig.update(viewDt, vm);
+      if (director.kind === 'cena' && cenas) cenas.update(viewDt);
       if (director.kind === 'replay') viewDt *= director.rate || 0.5;
       camera.updateMatrixWorld();
       const play = director.kind === 'jogo';
       for (const n of nets) n.o.visible = !(play && camera.position.x * n.s > 53.5 && camera.position.y < 7 && Math.abs(camera.position.z) < 9);
       const star = director.kind === 'gol' && director.cut && rig.inCinema ? camera.position.distanceTo(tmp.set(director.who.x, 1, director.who.z)) : 0;
       for (const v of vm.players) {
+        if (director.kind === 'cena' && cenas && cenas.owns(v)) continue;
         const q = ensureModel(v); if (!q) continue;
         q.root.visible = v.onPitch !== false && !(play && v !== vm.userPlayer && Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < 1.7 && camera.position.y < 4.5)
           && !(star && v !== director.who && Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < star * 0.8);
         if (q.root.visible) q.update(v, vm, viewDt, camera);
       }
-      if (referee) { referee.root.visible = director.kind !== 'replay' && !(play && Math.hypot(refP.x - camera.position.x, refP.z - camera.position.z) < 3.5); if (referee.root.visible && !paused) { moveReferee(viewDt); referee.update(refP, vm, viewDt, camera); } }
+      if (referee) { referee.root.visible = director.kind !== 'replay' && director.kind !== 'cena' && !(play && Math.hypot(refP.x - camera.position.x, refP.z - camera.position.z) < 3.5); if (referee.root.visible && !paused) { moveReferee(viewDt); referee.update(refP, vm, viewDt, camera); } }
       ball.update(vb, viewDt, camera);
       marks.update(vm.userPlayer, play && target, camera, real, play, vb);
       if (stadium.update) stadium.update(viewDt, vm);
@@ -524,8 +556,9 @@ async function start(opts) {
     hud.update(vm, 0); renderer.compile(scene, camera);
     document.addEventListener('visibilitychange', onHide);
     raf = requestAnimationFrame(t => { last = t - 16; hud.ready(); frame(t); });
+    if (opts.drill) await opts.drill.intro(dbg, resolveEnd);
     if (!opts.skipIntro) await hud.panel('intro', { venue: venue.stadium, auto: 14000 });
-    hud.wipe(); await new Promise(r => setTimeout(r, 260)); toPlay(); audio.whistle([0.55]); acc = 0;
+    hud.wipe(); await new Promise(r => setTimeout(r, 260)); if (cenas && !opts.skipIntro) await cenas.entrance(); toPlay(); audio.whistle([0.55]); acc = 0;
     const out = await ended; cleanup(); return out;
   } catch (err) { cleanup(); throw err; }
 }

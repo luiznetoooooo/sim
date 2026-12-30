@@ -59,13 +59,17 @@
 .hud.cine .m-cambtn, .hud.benched .m-cambtn { display: none; }
 .m-radar { position: absolute; left: 33%; bottom: var(--sb); transform: translateX(-50%); background: rgba(10, 16, 9, .58); box-shadow: 0 0 0 1px rgba(244, 247, 238, .22); }
 .hud.left .m-radar { left: 67%; }
-.m-radar canvas { display: block; }
+.m-radar canvas { display: block; } .hud.noradar .m-radar { display: none; }
 
 /* Marcas */
 .m-ballarrow { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity .15s; color: #fff; }
 .m-ballarrow.on { opacity: 1; }
 .m-ballarrow svg { position: absolute; width: calc(32 * var(--u)); height: calc(32 * var(--u)); left: calc(-16 * var(--u)); top: calc(-16 * var(--u)); fill: var(--goldhi); stroke: var(--ink); stroke-width: 3; }
 .m-ballarrow b { position: absolute; top: calc(17 * var(--u)); left: calc(-30 * var(--u)); width: calc(60 * var(--u)); text-align: center; font-size: calc(12 * var(--u)); font-weight: 750; text-shadow: 0 1px 3px #000, 0 0 4px #000; }
+.m-aimline, .m-aimdot { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
+.m-aimline { height: calc(3 * var(--u)); margin-top: calc(-1.5 * var(--u)); transform-origin: 0 50%; background: linear-gradient(90deg, rgba(255, 210, 31, 0), rgba(255, 210, 31, .85)); border-radius: 9px; }
+.m-aimdot { width: calc(15 * var(--u)); height: calc(15 * var(--u)); margin: calc(-7.5 * var(--u)) 0 0 calc(-7.5 * var(--u)); border: calc(2.5 * var(--u)) solid #ffd21f; border-radius: 50%; box-shadow: 0 0 0 1px rgba(7, 48, 28, .7); }
+.m-aimline.on, .m-aimdot.on { opacity: .9; }
 .m-power { position: absolute; left: calc(-34 * var(--u)); top: 0; width: calc(68 * var(--u)); height: calc(8 * var(--u)); background: rgba(20, 16, 10, .72); padding: calc(1.5 * var(--u)); opacity: 0; }
 .m-power.on { opacity: 1; } .m-power i { display: block; height: 100%; background: var(--goldhi); transform-origin: 0 50%; } .m-power.hot i { background: #e8582f; }
 

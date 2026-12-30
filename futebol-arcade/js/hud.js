@@ -55,7 +55,7 @@ function mount(root, ctx) {
   let m = ctx.m, u = 1, W = 844, H = 390, dead = false;
   const hud = el('hud');
   root.appendChild(hud);
-  hud.classList.toggle('left', settings.side === 'esquerda');
+  hud.classList.toggle('left', settings.side === 'esquerda'); hud.classList.toggle('noradar', settings.radar === false);
 
   /* ---------- Placar ---------- */
   const chip = t => { const [a, b] = kitColors(t); return `<i class="m-chip" style="--a:${a};--b:${b}"></i>`; };
@@ -96,6 +96,7 @@ function mount(root, ctx) {
   /* ---------- Marcas sobre o campo ---------- */
   const arrow = el('m-ballarrow', '<svg viewBox="0 0 40 40"><path d="M20 3 33 27 20 21 7 27z"/></svg><b></b>'); hud.appendChild(arrow);
   const power = el('m-power', '<i></i>'); hud.appendChild(power);
+  const aimLine = el('m-aimline'), aimDot = el('m-aimdot'); hud.appendChild(aimLine); hud.appendChild(aimDot);
   const floats = el('m-floats'); hud.appendChild(floats);
   const lower = el('m-lower'); hud.appendChild(lower);
   const toast = el('m-toast'); hud.appendChild(toast);
@@ -149,7 +150,7 @@ function mount(root, ctx) {
     const cs = getComputedStyle(hud);
     const sr = parseFloat(cs.getPropertyValue('padding-right')) || 0, sl = parseFloat(cs.getPropertyValue('padding-left')) || 0, sb = parseFloat(cs.getPropertyValue('padding-bottom')) || 0;
     for (const k in LAYOUT) {
-      const [x, y, d] = LAYOUT[k], b = btns[k];
+      const big = settings.buttons === 'grande' ? 1.14 : 1, [x, y, d] = LAYOUT[k].map(v => v * big), b = btns[k];
       b.x = leftHand() ? sl + x * u : W - sr - x * u; b.y = H - sb - y * u; b.r = d * u / 2;
       b.e.style.cssText = `left:${b.x - b.r}px;top:${b.y - b.r}px;width:${2 * b.r}px;height:${2 * b.r}px`;
     }
@@ -347,8 +348,25 @@ function mount(root, ctx) {
       const q = ctx.project(p.x, -0.1, p.z);
       power.style.transform = `translate(${q.x}px,${q.y + 8 * u}px)`; power.firstChild.style.transform = `scaleX(${k})`; power.classList.toggle('hot', k > 0.82);
     }
+    drawAim(m, p, cinema ? 0 : k);
     ballArrow(p, on);
     radarT -= dt; if (radarT <= 0) { radarT = 0.05; drawRadar(); }
+  }
+
+  /* Mira do chute: traço no gramado na direção da bola e ponto no gol, só enquanto o botão está apertado */
+  function drawAim(m, p, k) {
+    const a = k > 0 && p && ctx.aim ? ctx.aim(k) : null;
+    let line = false, dot = false;
+    if (a) {
+      const dx = a.x - a.bx, dz = a.z - a.bz, l = Math.hypot(dx, dz) || 1, at = d => ctx.project(a.bx + dx / l * d, 0.02, a.bz + dz / l * d);
+      const q0 = at(0.9), q1 = at(Math.min(l, 4.6));
+      if (!q0.behind && !q1.behind) {
+        const vx = q1.x - q0.x, vy = q1.y - q0.y; line = true;
+        aimLine.style.width = Math.hypot(vx, vy) + 'px'; aimLine.style.transform = `translate(${q0.x}px,${q0.y}px) rotate(${Math.atan2(vy, vx)}rad)`;
+      }
+      if (!a.free) { const g = ctx.project(a.x, a.y, a.z); if (!g.behind) { dot = true; aimDot.style.transform = `translate(${g.x}px,${g.y}px)`; } }
+    }
+    aimLine.classList.toggle('on', line); aimDot.classList.toggle('on', dot);
   }
 
   function pop(e, cls) { e.classList.remove('up', 'down', 'bump'); void e.offsetWidth; e.classList.add(cls); }

@@ -52,17 +52,31 @@ Atributos (0..99): pace shoot pass dribble defend physical. Carreira gera attrs 
   players[], ball:{x,y,z,vx,vy,vz,owner}, userPlayer, userRating, log[], finished}
 - jogador em campo p: {ref,team,slot,pos,line,x,z,vx,vz,fx,fz /*direção do corpo*/, onPitch, isUser, energy,
   act:{name,t,dur}|null, hasBall, card}
-  act.name ∈ pass, shoot, lob, header, control, tackle, slide, fall, dive_l, dive_r, catch, throwin, celebrate, sad . Locomoção (idle/jog/run/sprint) o render deduz da velocidade.
+  act.name ∈ pass, shoot, lob, header, control, tackle, slide, fall, dive_l, dive_r, save, punch, catch, throwin, celebrate, sad . Locomoção (idle/jog/run/sprint) o render deduz da velocidade.
 - log: {type:'goal|shot|save|post|foul|yellow|red|offside|corner|throwin|goalkick|freekick|penalty|sub|halftime|fulltime|chance', minute, team, name, id, assist, text}
 - result(m) -> {score, stats:[{shots,sot,passes,passOk,poss /*0..100*/,tackles,corners,fouls,offsides,yellow,red}], events:log filtrado,
   players:[{id,team,name,rating,goals,assists,shots,sot,passes,passOk,tackles,saves,minutes,yellow,red}], user:{mesmos campos}|null}
 - simulateToEnd(m): conclui rápido.
+
+## Rating (global; também module.exports) — js/rating.js, carregado antes de engine.js
+- Tabela única da nota por posição (TABLE: valor do lance x peso). Motor, simulação e Melhores momentos usam a mesma; não some nota por fora dela.
+- No motor: rate(m, p, delta, texto, chave?) procura a chave pelo texto (Rating.keyOf); texto novo vale peso 1 até entrar em TABLE ou KEY. p.why guarda o acumulado.
+- fromStats(pos, stats, {gf, ga, min, bonus, noise}) -> {rating, why} para partida sem motor ao vivo.
+- whyList(why, max) -> [{key, text, n, delta}] ; focus(pos) -> o que mais pesa na posição. result().players[] e user trazem também intercepts, cuts, key, lost e why.
+- CAL.live / CAL.sim: [ajuste por 90 min, ganho] por grupo de posição, medidos para média 6,65 e desvio 0,85.
 
 ## Players3D (global)
 - load() -> Promise ; create({ref, kit, isGK, quality}) -> {root:THREE.Group, update(p, m, dt, camera), dispose()}
 - update posiciona root em (p.x,0,p.z), gira para (fx,fz), mistura animações por velocidade e toca p.act.
 - app = {skin:0..5, hair:0..9 (estilo), hairColor:0..5, beard:0..3, boots:0..7, sleeves:'curta'|'longa'}
 - createPreview(canvas, {ref,kit}) -> {set({ref,kit}), dispose()} : jogador girando em pose parada, para o menu.
+- Clipes de cena (cenas, entrevista). Uso: `p.act = {name, t, dur}`; quem anima avança `t` (só importa nos que não são laço).
+  Laço, corpo inteiro: `talk` (em pé falando com as mãos), `sit` (sentado, altura do assento ~0,45 m), `sit_talk` (sentado falando), `listen` (em pé, braços cruzados).
+  Laço, só tronco e braços, pernas seguem a velocidade (parado ou andando): `wave` (acena), `clap` (aplaude), `hold` (bola nas mãos à frente da barriga), `hold_side` (bola debaixo do braço direito), `ask` (pede a bola, mão no peito e braço aberto).
+  Uma vez: `point` (aponta à frente, 1,2 s), `shake` (aperto de mão, 1,4 s), `place` (abaixa e põe a bola no chão, 1,4 s; solta em t/dur = 0,55), `pickup` (pega a bola do chão, 1,4 s; pega em 0,45).
+  `p.calm = true` usa a caminhada calma de passeio; velocidade natural 1,2 m/s. `p.seat = metros` sobe ou desce o quadril do sentado.
+  `api.bone(nome)` -> Vector3 mundial de 'head','handL','handR','footL','footR','hips' após o update: use para prender bola e microfone.
+- Contrato de fase mantido: `p.gph` (passada, 0 = pé esquerdo mais à frente) e `at` em ACT (contato do motor -> fase do clipe).
 ## Stadium3D (global)
 - build(scene, renderer, {home, away, quality, time:'dia|tarde|noite', capacity}) -> {update(dt, m), onEvent(e), dispose()} : gramado, linhas, gols/redes, arquibancada, torcida, luzes, placas, céu.
   Luzes da cena são deste módulo (direcional principal com castShadow em quality alta).
@@ -92,3 +106,21 @@ Atributos (0..99): pace shoot pass dribble defend physical. Carreira gera attrs 
 ## Save (global): await Save.load() -> C|null ; Save.save(C) ; Save.clear()
 ## Ordem no index.html
 lib/three, lib/GLTFLoader, lib/SkeletonUtils, data/serie-a..d, assets/*, save, engine, career, players3d, stadium, camera, hud, match, app
+
+## Scenes (global; js/scenes.js + css/scenes.css) — cutscenes
+- `Scenes.mount(host, {quality, bg, lights:true})` -> {scene, camera, renderer, dir, dispose()} : palco próprio FORA da partida (canvas dentro de host + laço). Ex.: entrevista, ônibus. Chame `await Players3D.load()` antes. `lights:false` para luz própria.
+- `Scenes.director({scene, camera, host})` -> dir : só o diretor, para quem já tem cena e laço (a partida usa assim; chame `dir.update(dt)` por quadro).
+- `dir.actor(id, spec)` -> ator. spec = {ref, kit, isGK, quality, x, z, face:[fx,fz]} cria o modelo; {view, model} empresta um que já existe.
+  Ator: `place(x,z,fx,fz)`, `walk(x,z,vel=1.5)`, `face(x,z)` (vira para o ponto), `look([x,y,z]|id|null)`, `act(nome,dur)`, `hold(nome,fase 0..1)` (pose congelada; `hold(null)` solta; 'catch' em 1 = braços segurando a bola), `hands()` -> Vector3 entre as mãos, `show(bool)`, `x`,`z`,`model`.
+- `await dir.play(batidas, {skip:true})` -> {skipped, choice} ; `choice` = id da última pergunta. Batida:
+  `{dur, run(dir), cam, say:{who,text}, ask:{title, options:[{id,text,sub?}], auto:s, def:id}, tick(dir,t)}`
+  `cam` fixa: {at:[x,y,z], look:[x,y,z]|id, fov, to:{at,look,fov}} (move durante `dur`). `cam` de ator: {on:id, ang:graus a partir da frente, dist, h, lookH=1.55, fov=30, spin:graus/s}. Sem `cam`, mantém a anterior.
+  `ask` espera a resposta (ou `auto` s) e ignora `dur`. Batida pode ser função `(dir, ultimaEscolha) => batida | [batidas] | null`, resolvida na hora: use para ramificar.
+  Toque fora dos botões ou Enter pula até a próxima pergunta (ou o fim); `run` das batidas puladas ainda roda.
+- Partida: `Scenes.forMatch(ctx)` monta entrada em campo, pênalti (pedir para bater) e comemoração do usuário. `opts.scenes === false` ou `settings.scenes === false` desliga. `Engine.setTaker(m, p)` troca o cobrador. `opts.rel` = {coach, fans, mates}. `result.penAsk` = {asked, got, taken, scored}.
+
+## Correção de cor
+`js/grade.js`, carregado antes de players3d e stadium. Grade.apply(renderer, "dia"|"tarde"|"noite"|"estudio"|número de exposição) define a curva de tom própria, sem passe extra. Stadium3D já chama. Cenário sem Stadium3D: Grade.apply + Grade.lights(cena), que monta três pontos de luz. Não trocar toneMapping direto.
+
+## Interview (js/interview.js)
+`Interview.play({root, ref, kit, questions, say(id), low}) -> Promise<{answered, skipped}>`: cena 3D da zona mista. `questions` = `Career.pendingTalks(C)` com `role === 'imprensa'`; `say` = `Career.talk(C, id)`. O app abre depois do pós-jogo e pela mensagem da imprensa no início. Pular deixa as perguntas pendentes até a próxima rodada.

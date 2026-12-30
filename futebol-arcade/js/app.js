@@ -30,10 +30,11 @@ const ATTR = [['pace', 'Velocidade'], ['shoot', 'Finalização'], ['pass', 'Pass
 const ATTRN = Object.fromEntries(ATTR);
 const DIVN = { A: 'Série A', B: 'Série B', C: 'Série C', D: 'Série D' };
 const SKIN = ['#f3d3b8', '#e2b48f', '#c98f63', '#a56b42', '#7a4a2c', '#4d2e1c'];
-const HAIR = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#cfa763', '#8f8a84'];   // mesma ordem de players3d.js
-const BOOTS = ['#f4f5f7', '#14161a', '#e8372c', '#d8f13a', '#2f7df0', '#ff6a1f', '#f25fa8', '#21d3b8'];
+const HAIR = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#cfa763', '#8f8a84', '#e9e2cf', '#a3281c', '#2352c9', '#d8579f'];   // mesma ordem de players3d.js
+const BOOTS = ['#f4f5f7', '#14161a', '#e8372c', '#d8f13a', '#2f7df0', '#ff6a1f', '#f25fa8', '#21d3b8', '#d9b04a', '#7a3ff2', '#0b0c0e', '#0d7a4a'];
+const LOOKN = { hair: 16, beard: 7, brow: 4 }, BROWS = ['Fina', 'Reta', 'Grossa', 'Marcada'], BEARDS = ['Sem barba', 'Por fazer', 'Cavanhaque', 'Cheia', 'Bigode', 'Só no queixo', 'Contorno'];
 const DIFF = ['Iniciante', 'Amador', 'Profissional', 'Craque', 'Lenda'];
-const DEFAULTS = { matchMinutes: 8, difficulty: 1, camera: '', camV: 2, quality: 'media', sound: true, side: 'direita' };
+const DEFAULTS = { matchMinutes: 8, difficulty: 1, camera: '', camV: 2, quality: 'media', sound: true, side: 'direita', buttons: 'normal', radar: true, replay: true };
 
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const SEM = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -154,6 +155,7 @@ function layout() {
   s.width = STAGE.w + 'px'; s.height = STAGE.h + 'px';
   s.transform = STAGE.rot ? `translateX(${W}px) rotate(90deg)` : 'none';
   document.documentElement.style.fontSize = inMatch ? '' : 10 * STAGE.u + 'px';
+  s.setProperty('--sh', STAGE.h / STAGE.u / 10 + 'rem');      // altura do palco em rem: medida fixa para o campinho (altura em % com aspect-ratio não é confiável no Safari)
   window.dispatchEvent(new CustomEvent('stageresize', { detail: STAGE }));
 }
 
@@ -280,12 +282,19 @@ const stepper = (a, txt, lo, hi) => `<div class="step"><button data-a="${a}" dat
 
 function lookRows(A) {
   const sw = (k, cols) => `<div class="swatches">${cols.map((c, i) => `<button class="sw" data-a="look" data-v="${k}:${i}" aria-pressed="${A[k] === i}" aria-label="${k} ${i + 1}"><i style="background:${c}"></i></button>`).join('')}</div>`;
-  const st = (k, n, names) => stepper('look-' + k, names ? names[A[k]] : (A[k] + 1) + ' de ' + n);
+  const st = (k, n, names) => stepper('look-' + k, names ? names[A[k] | 0] : ((A[k] | 0) + 1) + ' de ' + n);
+  const op = (k, names) => `<div class="seg wrap">${names.map((n, i) => `<button data-a="look" data-v="${k}:${i}" aria-pressed="${(A[k] | 0) === i}">${n}</button>`).join('')}</div>`;
   return `<div class="look">
     <div><label>Pele</label>${sw('skin', SKIN)}</div>
-    <div><label>Cabelo</label>${st('hair', 10, (mod.Players3D && mod.Players3D.HAIR_LABELS) || null)}</div>
+    <div><label>Cabelo</label>${st('hair', LOOKN.hair, (mod.Players3D && mod.Players3D.HAIR_LABELS) || null)}</div>
     <div><label>Cor do cabelo</label>${sw('hairColor', HAIR)}</div>
-    <div><label>Barba</label>${st('beard', 4, ['Sem barba', 'Por fazer', 'Cavanhaque', 'Cheia'])}</div>
+    <div><label>Barba</label>${st('beard', LOOKN.beard, BEARDS)}</div>
+    <div><label>Sobrancelha</label>${st('brow', LOOKN.brow, BROWS)}</div>
+    <div><label>Tatuagem</label>${op('tattoo', ['Sem', 'Bracelete', 'Braço fechado'])}</div>
+    <div><label>Faixa na cabeça</label>${op('band', ['Sem', 'Branca', 'Preta', 'Do time'])}</div>
+    <div><label>Munhequeira</label>${op('wrist', ['Sem', 'Branca', 'Preta', 'Do time'])}</div>
+    <div><label>Segunda pele</label>${op('under', ['Sem', 'Braços', 'Pernas', 'Completa'])}</div>
+    <div><label>Meião</label>${op('sock', ['Alto', 'Baixo', 'Esparadrapo'])}</div>
     <div><label>Chuteira</label>${sw('boots', BOOTS)}</div>
     <div><label>Manga</label>${seg('sleeve', [['curta', 'Curta'], ['longa', 'Longa']], A.sleeves)}</div></div>`;
 }
@@ -294,8 +303,9 @@ function lookChanged() {
   if (S.view === 'make') vMake(); else { save(); hub(); }
 }
 act.look = v => { const [k, i] = v.split(':'); curApp()[k] = +i; lookChanged(); };
-act['look-hair'] = v => { const A = curApp(); A.hair = (A.hair + +v + 10) % 10; lookChanged(); };
-act['look-beard'] = v => { const A = curApp(); A.beard = (A.beard + +v + 4) % 4; lookChanged(); };
+act['look-hair'] = v => { const A = curApp(); A.hair = (A.hair + +v + LOOKN.hair) % LOOKN.hair; lookChanged(); };
+act['look-beard'] = v => { const A = curApp(); A.beard = (A.beard + +v + LOOKN.beard) % LOOKN.beard; lookChanged(); };
+act['look-brow'] = v => { const A = curApp(); A.brow = ((A.brow | 0) + +v + LOOKN.brow) % LOOKN.brow; lookChanged(); };
 act.sleeve = v => { curApp().sleeves = v; lookChanged(); };
 
 const POSXY = { ST: [50, 12], LW: [18, 21], RW: [82, 21], CAM: [50, 30], LM: [16, 47], CM: [50, 48], RM: [84, 47], CDM: [50, 66], LB: [18, 79], CB: [50, 84], RB: [82, 79] };
@@ -360,7 +370,18 @@ function offerRow(o, a, v) {
     <span class="s c">${wage ? `<b>${money(wage)}</b>por ${esc(o.wagePer || 'mês')}` : ''}</span>${I.next}</button>`;
 }
 act.country = v => { S.make.country = v; vMake(); };
-act.pos = v => { S.make.pos = v; S.offers = null; vMake(); };
+// troca só o que muda: o campinho e o jogador 3D não são recriados no meio do toque
+act.pos = v => {
+  S.make.pos = v; S.offers = null;
+  $$('.vfield button', app()).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  const h = $('.posgrid .d1', app()), q = $('.posgrid .quote', app()); if (h && q) { h.textContent = POSN[v]; q.textContent = POSD[v]; } else vMake();
+};
+// toque no gramado, fora dos botões: vale a posição mais próxima do dedo
+function nearPos(x, y) {
+  let best = null, bd = 1e9;
+  $$('.vfield button', app()).forEach(b => { const r = b.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y); if (d < bd) { bd = d; best = b; } });
+  if (best) act.pos(best.dataset.v);
+}
 act.foot = v => { S.make.foot = v; vMake(); };
 act.height = v => { S.make.height = clamp(S.make.height + 2 * v, 162, 200); vMake(); };
 act.div = v => { S.make.division = v; S.offers = null; vMake(); };
@@ -411,7 +432,9 @@ function hub() {
   if ($('.sq-star', app())) starMount(); else if ($('.hero3d', app())) hero.mount(C.user, kitOf(me)); else hero.pause();
   fitGhost();
 }
-function fitGhost() { const g = $('.home-c .ghost', app()); if (!g) return; const w = g.parentNode.clientWidth; g.style.fontSize = '100px'; g.style.fontStretch = '60%'; const k = w * .98 / Math.max(1, g.scrollWidth); g.style.fontSize = Math.min(100 * k, g.parentNode.clientHeight * .62) + 'px'; }
+// só linhas inteiras na agenda: tira as que não couberem
+function fitMore() { const m = $('.home-more', app()); if (!m) return; const rows = $$('.hrow', m); while (rows.length && m.scrollHeight > m.clientHeight + 1) rows.pop().remove(); if (!rows.length) m.innerHTML = ''; }
+function fitGhost() { fitMore(); const g = $('.home-c .ghost', app()); if (!g) return; const w = g.parentNode.clientWidth; g.style.fontSize = '100px'; g.style.fontStretch = '60%'; const k = w * .98 / Math.max(1, g.scrollWidth); g.style.fontSize = Math.min(100 * k, g.parentNode.clientHeight * .62) + 'px'; }
 act.tab = v => { S.tab = v; hub(); };
 act.sub = v => { S.sub[S.tab] = v; hub(); };
 const rail = (items, cur) => `<nav class="rail" role="tablist">${items.map(([k, l, n]) => `<button role="tab" data-a="sub" data-v="${k}" aria-selected="${k === cur}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('')}</nav>`;
@@ -437,15 +460,30 @@ function tHome() {
       <div class="versus">${kitSVG(kitOf(foe))}<div><p class="tn ell">${esc(foe.name)}</p><p class="tp ell">${home ? 'Em casa' : 'Fora de casa'}, ${esc(st.stadium || st.city || '')}</p><p style="margin-top:.4rem">${formOf(myForm(foe.id))}</p></div>${pos ? `<span class="tp">${pos}º</span>` : ''}</div>
       <div class="call"><h2 class="d2">${STATUS[sel.status] || ''}</h2>${sel.status === 'banco' && sel.subInMinute ? `<p class="cap">Entrada prevista aos ${sel.subInMinute} minutos</p>` : ''}
       <p class="quote">“${esc(sel.reason)}”</p><p class="cap" style="margin-top:.3rem">${esc(sel.coach || coachName())}</p>
-      <div class="acts"><button class="btn main" data-a="pre">Ir para o jogo${I.next}</button></div></div>`;
+      ${homeMore()}<div class="acts"><button class="btn main" data-a="pre">Ir para o jogo${I.next}</button></div></div>`;
   }
-  const rows = talks.map((t, i) => `<li><button class="msgrow" data-a="talk" data-v="${esc(t.id)}">${I.mail}<span style="min-width:0"><span class="ell" style="display:block">${esc(t.who)}</span><span class="ell dim" style="display:block;font-weight:500">${esc(t.text)}</span></span>${I.next}</button></li>`)
+  const more = talks.length - 2;      // os recados não podem empurrar os objetivos para fora da tela: os demais entram conforme estes são respondidos
+  const rows = talks.slice(0, 2).map((t, i) => `<li><button class="msgrow" data-a="talk" data-v="${esc(t.id)}">${I.mail}<span style="min-width:0"><span class="ell" style="display:block">${esc(t.who)}</span><span class="ell dim" style="display:block;font-weight:500">${esc(t.text)}</span></span>${I.next}</button></li>`)
     .concat(offs.length ? [`<li><button class="msgrow" data-a="go" data-v="career:offers">${I.paper}<span>${offs.length > 1 ? offs.length + ' propostas de clubes' : 'Proposta de um clube'}</span>${I.next}</button></li>`] : [])
     .concat(u.points > 0 ? [`<li><button class="msgrow" data-a="go" data-v="player:attrs">${I.star}<span>${u.points} ${u.points > 1 ? 'pontos' : 'ponto'} para evoluir</span>${I.next}</button></li>`] : []);
   return `<div class="home"><div class="home-l">${left}</div>
     <div class="home-c"><span class="ghost">${esc(u.num)}</span><div class="hero3d"></div><div class="who"><p class="nm">${esc(u.name)}</p><p class="cap">${POSN[u.pos]}, <b class="num gold">${cnt(u.ovr, 'ovr')}</b> ${formOf(myForm(C.clubId))}</p></div></div>
     <aside class="home-r"><div class="meters">${REL.map(r => meter(r, C.rel[r[0]])).join('')}</div>
-      <div class="home-list scroll" data-k="hl"><ul>${rows.join('')}${objs.map(objRow).join('')}</ul></div></aside></div>`;
+      <div class="home-list scroll" data-k="hl">${rows.length ? `<ul>${rows.join('')}</ul>${more > 0 ? `<p class="cap" style="padding-top:.5rem">Mais ${more} ${more > 1 ? 'recados' : 'recado'} na fila</p>` : ''}` : ''}${objs.length ? `<h3 class="hh">Objetivos</h3><ul>${objs.map(objRow).join('')}</ul>` : ''}${nearTable()}${lastGames()}</div></aside></div>`;
+}
+// espaço livre dos painéis da tela inicial: agenda, vizinhos na tabela e últimas atuações
+function homeMore() {
+  const room = STAGE.h / STAGE.u; if (room < 455) return '';
+  const C = S.C, next = safe(() => mod.Career.fixtures(C, { clubId: C.clubId }), [], 'agenda').map(fx).filter(f => !f.played).slice(1, 7);
+  return next.length ? `<div class="home-more"><button class="hh lk" data-a="go" data-v="comp:cal">Próximos jogos${I.next}</button>${next.map(f => { const c = club(isMe(f.h) ? f.a : f.h); return `<p class="hrow">${kitSVG(kitOf(c))}<span class="ell">${esc(c.name)}</span><span class="dim">${isMe(f.h) ? 'casa' : 'fora'}</span><b>${fmtDate(f.date)}</b></p>`; }).join('')}</div>` : '';
+}
+function nearTable() {
+  const T = tableRows(divOf()), i = T.findIndex(r => isMe(r.clubId || r.id)), a = clamp(i - 1, 0, Math.max(0, T.length - 3));
+  return i < 0 ? '' : `<button class="hh lk" data-a="go" data-v="comp:table">Tabela${I.next}</button>${T.slice(a, a + 3).map((r, k) => `<p class="hrow t ${a + k === i ? 'mine' : ''}"><b>${a + k + 1}º</b><span class="ell">${esc(club(r.clubId || r.id).name)}</span><b>${r.pts || 0} pts</b></p>`).join('')}`;
+}
+function lastGames() {
+  const L = (S.C.last || []).slice(-6); if (!L.length) return '';
+  return `<h3 class="hh">Últimas atuações</h3><button class="lastg" data-a="tab" data-v="career" aria-label="Suas últimas notas: ${L.map(rat).join('; ')}">${L.map(r => `<span><b>${rat(r)}</b><i class="${r >= 7.5 ? 'hi' : r < 6 ? 'low' : ''}" style="height:${clamp((r - 3) / 7, .08, 1) * 4.2}rem"></i></span>`).join('')}</button>`;
 }
 const objRow = o => { if (o.scope === 'jogo') return `<li class="obj"><span>${esc(o.text)}</span><b class="dim">hoje</b></li>`; const done = pick(o, ['done', 'ok', 'completed'], false), p = pick(o, ['progress', 'cur', 'value']), t = pick(o, ['target', 'goal', 'max']);
   if (o.key === 'pos') return `<li class="obj"><span>${esc(o.text)}</span><b class="${done ? 'good' : ''}">${p}º</b></li>`;
@@ -463,8 +501,19 @@ function myForm(id) {
 }
 function tablePos(id) { const i = tableRows(S.C.division || (club(S.C.clubId).division)).findIndex(r => (r.clubId || r.id) === id); return i < 0 ? 0 : i + 1; }
 act.go = v => { const [t, s] = v.split(':'); S.tab = t; S.sub[t] = s; hub(); };
+/* entrevista em cena (js/interview.js): responde todas as perguntas de imprensa pendentes e depois segue o fluxo */
+const pressTalks = () => safe(() => mod.Career.pendingTalks(S.C), [], 'talks').filter(t => t.role === 'imprensa');
+let onAir = false;
+async function interview(next) {
+  const qs = pressTalks(); if (!window.Interview || !qs.length || onAir) return false;
+  onAir = true; closeSheet(); hero.pause();
+  try { await window.Interview.play({ root: stage(), ref: S.C.user, kit: kitOf(club(S.C.clubId)), questions: qs, low: settings().quality === 'baixa', say: id => { const r = safe(() => mod.Career.talk(S.C, id), {}, 'talk'); save(); return r; } }); }
+  catch (e) { errors.push('entrevista ' + e.message); }
+  onAir = false; next(); return true;
+}
 act.talk = id => {
   const t = safe(() => mod.Career.pendingTalks(S.C), [], 'talks').find(x => x.id === id); if (!t) return;
+  if (t.role === 'imprensa' && window.Interview) { interview(hub); return; }
   sheet(`<div><h2 class="d2">${esc(t.who)}</h2><p class="cap">${{ tecnico: 'Técnico', imprensa: 'Imprensa', torcida: 'Torcida', companheiros: 'Companheiro de time', agente: 'Seu agente' }[t.role] || ''}</p></div><p class="quote" style="font-size:1.6rem">“${esc(t.text)}”</p><div class="choices">${t.choices.map(c => `<button data-a="say" data-v="${esc(c.id)}">${esc(c.text)}${I.next}</button>`).join('')}</div>`);
 };
 act.say = v => {
@@ -476,19 +525,21 @@ act.say = v => {
 const relTxt = d => REL.map(([k, l]) => [l, d && d[k]]).filter(x => Math.abs(x[1] || 0) >= .1).map(([l, n]) => `${l} <b>${plus(n)}</b>`).join(', ');
 
 /* ---------- treino ---------- */
-function tTrain() {
-  const C = S.C, T = safe(() => mod.Career.trainingPlans(C), [], 'plans');
-  const plans = Array.isArray(T) ? T : T.plans || [], drills = (T && T.drills) || safe(() => mod.Career.drills(C), [], 'drills');
-  const cur = pick(C, ['trainingPlan', 'plan'], C.training && (C.training.plan || C.training));
-  const left = C.trainingLeft;
-  const gain = o => { const g = o.attrs || o.weights || (o.attr ? { [o.attr]: 1 } : null); return !g ? '' : (Array.isArray(g) ? g : Object.keys(g)).map(k => ATTRN[k]).filter(Boolean).slice(0, 2).join(', '); };
-  const en = C.user.energy == null ? 100 : C.user.energy;
-  return `<div class="train"><div><div class="pane-h"><h2 class="d2">Foco da semana</h2></div><div class="scroll" data-k="plans">${plans.map(p => `<button class="pick" data-a="plan" data-v="${esc(p.id)}" aria-pressed="${p.id === cur}"><span class="t">${esc(p.name || p.label)}</span><span class="s">${esc(p.text)}</span></button>`).join('')}</div></div>
-    <div><div class="pane-h"><h2 class="d2">Exercícios</h2><div class="energy">${left != null ? `<span class="cap">${left} ${left === 1 ? 'sessão' : 'sessões'}</span>` : ''}<span>Energia ${Math.round(en)}</span>${bar(en / 100, 'energy', en < 40 ? 'low' : en > 74 ? 'hi' : '')}</div></div>
-    <div class="scroll" data-k="drills">${drills.map(d => `<button class="pick" data-a="drill" data-v="${esc(d.id)}" ${left === 0 || d.disabled ? 'disabled' : ''}><span class="t">${esc(d.name || d.label)}</span><span class="s">${esc(d.text)}${d.key ? ' <b class="gold">Pesa na sua posição.</b>' : ''}</span><span class="r">${esc(gain(d))}${d.energy ? `<br><span class="s">${plus(-Math.abs(d.energy))} energia</span>` : ''}</span></button>`).join('') || '<p class="empty">Sem exercícios nesta semana.</p>'}</div></div></div>`;
-}
+const tTrain = () => Training.tab({ C: S.C, bar, attr: ATTRN });
 act.plan = v => { safe(() => mod.Career.setTraining(S.C, v), 0, 'setTraining'); save(); hub(); };
 act.drill = v => { const r = safe(() => mod.Career.train(S.C, v), { msg: 'Treino indisponível.' }, 'train'); save(); hub(); toast(esc(r.msg) + gainsTxt(r.gains)); };
+act.tplay = async id => {                 // exercício jogado no campo: o desempenho define a evolução
+  if (playing || !Training.playable(id) || S.C.trainingLeft <= 0 || S.C.user.injury || S.C.user.energy < 25) return; playing = true;
+  let out = null, args = null;
+  try { args = Object.assign(Training.spec(S.C, id), { settings: settings() }); } catch (e) { playing = false; errors.push('treino ' + e.message); return toast('Este exercício não abriu agora. Use o treino rápido.'); }
+  hero.drop(); app().classList.add('off'); inMatch = true; layout();
+  try { out = await mod.Match.start(args); } catch (e) { errors.push('treino ' + (e && e.message)); if (window.console) console.error(e); }
+  playing = false; inMatch = false; app().classList.remove('off'); layout();
+  if (!out || !out.started) { hub(); if (!out) toast('O treino não abriu neste aparelho. Use o treino rápido.'); return; }
+  const r = safe(() => mod.Career.train(S.C, id, out.score), { ok: false, msg: 'Treino indisponível.' }, 'train'); save(); hub();
+  if (!r.ok) return toast(esc(r.msg));
+  sheet(Training.resultHTML(r, out, ATTRN[r.attr]));
+};
 const gainsTxt = g => { const l = Object.entries(g || {}).filter(e => ATTRN[e[0]] && e[1]).map(([k, v]) => `${ATTRN[k]} <b>${plus(v)}</b>`); return l.length ? ' ' + l.join(', ') : ''; };
 
 /* ---------- jogador ---------- */
@@ -512,12 +563,16 @@ function tPlayer() {
   }
   if (cur === 'shop') {
     const L = safe(() => mod.Career.shop(C), [], 'shop');
-    p = `<div class="pane-h"><h2 class="d2">Investir</h2><p class="d3 gold">${money(u.money)}</p></div><div class="scroll" data-k="shop">${L.map(x => { const no = (C.bought || []).includes(x.id); return `<button class="pick" data-a="buy" data-v="${esc(x.id)}" ${no || u.money < x.price ? 'disabled' : ''}><span class="t">${esc(x.name)}</span><span class="s">${esc(x.text)}</span><span class="r">${no ? 'Feito' : money(x.price)}</span></button>`; }).join('')}</div><p class="cap" style="padding-top:.6rem">Cada item volta a ficar disponível depois do próximo jogo.</p>`;
+    const now = S.bought || {}; S.bought = null; const reais = v => v < 1e6 ? 'R$ ' + Math.round(v).toLocaleString('pt-BR') : money(v), Y = { fisio: 72, personal: 66, jantar: 96, projeto: 84 };
+    p = `<div class="inv-h"><div><h2 class="d2">Investir em você</h2><p class="cap">Cada um pode ser feito uma vez por jogo.</p></div><p class="inv-cash${now.id ? ' hit' : ''}">${reais(u.money)}</p></div><div class="scroll inv-grid" data-k="shop">${L.map((x, i) => {
+      const done = (C.bought || []).includes(x.id), lack = x.price - u.money, isNew = now.id === x.id;
+      return `<article class="inv${done ? ' ok' : ''}${isNew ? ' new' : ''}" style="--y:${Y[x.id] || 60}%;--i:${now.id ? 0 : i}${now.id ? ';animation:none' : ''}"><img src="img/investir/${esc(x.id)}.webp" alt="" draggable="false"><div class="inv-b"><div><h3 class="t">${esc(x.name)}</h3><p class="s">${esc(x.text)}</p></div>${done ? `<span class="done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l5 5L20 6"/></svg>Feito</span>` : `<button class="btn main" data-a="buy" data-v="${esc(x.id)}" aria-label="${esc(x.name)}, ${reais(x.price)}" ${lack > 0 ? 'disabled' : ''}>${lack > 0 ? 'Faltam ' + reais(lack) : reais(x.price)}</button>`}</div>${isNew ? `<span class="fx">${now.fx}</span>` : ''}</article>`; }).join('')}</div>`;
   }
-  return `<div class="player">${rail([['attrs', 'Atributos', u.points || ''], ['look', 'Aparência'], ['num', 'Número'], ['deal', 'Contrato'], ['shop', 'Investir']], cur)}<div class="hero3d"></div><div class="pane">${p}</div></div>`;
+  return `<div class="player${cur === 'shop' ? ' shop' : ''}">${rail([['attrs', 'Atributos', u.points || ''], ['look', 'Aparência'], ['num', 'Número'], ['deal', 'Contrato'], ['shop', 'Investir']], cur)}${cur === 'shop' ? '' : '<div class="hero3d"></div>'}<div class="pane">${p}</div></div>`;
 }
 const FORM = ['Péssima', 'Ruim', 'Normal', 'Boa', 'Excelente'];
-act.buy = v => { const r = safe(() => mod.Career.buy(S.C, v), { msg: 'Indisponível.' }, 'buy'); save(); hub(); toast([esc(r.msg || ''), relTxt(r.relDelta)].filter(Boolean).join(' ')); };
+const BUYFX = { personal: '+1 treino' };
+act.buy = v => { const e0 = S.C.user.energy, r = safe(() => mod.Career.buy(S.C, v), { msg: 'Indisponível.' }, 'buy'); save(); if (r.ok) S.bought = { id: v, fx: v === 'fisio' ? `+${Math.round(S.C.user.energy - e0)} de energia` : BUYFX[v] || relTxt(r.relDelta) }; hub(); if (!r.ok) toast([esc(r.msg || ''), relTxt(r.relDelta)].filter(Boolean).join(' ')); };
 act.up = v => { const r = safe(() => mod.Career.spendPoint(S.C, v), 0, 'spendPoint'); if (r && r.msg && r.ok === false) toast(esc(r.msg)); save(); hub(); };
 act.num = v => {
   if (+v === S.C.user.num) return;
@@ -682,11 +737,14 @@ function tOpts() {
     ${cams.length ? row('Câmera', 'Na partida, um botão solta a câmera para você mover com o dedo', cams.length > 4 ? stepper('cam', esc((cams.find(c => c.id === s.camera) || cams[0]).label)) : seg('set', cams.map(c => ['camera:' + c.id, esc(c.label)]), 'camera:' + (s.camera || cams[0].id))) : ''}
     ${row('Qualidade gráfica', 'Baixe se a partida travar no seu aparelho', seg('set', [['quality:baixa', 'Baixa'], ['quality:media', 'Média'], ['quality:alta', 'Alta']], 'quality:' + s.quality))}
     ${row('Botões de ação', 'Lado da tela onde ficam passe e chute', seg('set', [['side:esquerda', 'Esquerda'], ['side:direita', 'Direita']], 'side:' + s.side))}
+    ${row('Tamanho dos botões', 'Aumente se errar o toque durante a partida', seg('set', [['buttons:normal', 'Normal'], ['buttons:grande', 'Grande']], 'buttons:' + s.buttons))}
+    ${row('Radar', 'Mapa com a posição de todos os jogadores', seg('set', [['radar:true', 'Mostrar'], ['radar:false', 'Esconder']], 'radar:' + s.radar))}
+    ${row('Replay dos gols', 'Desligado, a partida segue logo depois da comemoração', seg('set', [['replay:true', 'Ligado'], ['replay:false', 'Desligado']], 'replay:' + s.replay))}
     ${row('Som', 'Torcida, apito e bola', seg('set', [['sound:true', 'Ligado'], ['sound:false', 'Desligado']], 'sound:' + s.sound))}
     ${row('Carreira', cloud === 'ok' ? 'Salva neste aparelho e na sua conta' : 'Salva neste aparelho', '<div style="display:flex;gap:.8rem"><button class="btn quiet" data-a="quit">Tela inicial</button><button class="btn danger" data-a="erase">Apagar carreira</button></div>')}</div>`;
 }
 const setOpt = (k, v) => { S.C.settings = Object.assign(settings(), { [k]: v }); save(); hub(); };
-act.set = v => { const i = v.indexOf(':'), k = v.slice(0, i), x = v.slice(i + 1); setOpt(k, k === 'difficulty' ? +x : k === 'sound' ? x === 'true' : x); };
+act.set = v => { const i = v.indexOf(':'), k = v.slice(0, i), x = v.slice(i + 1); setOpt(k, k === 'difficulty' ? +x : x === 'true' ? true : x === 'false' ? false : x); };
 act.minutes = v => setOpt('matchMinutes', clamp(settings().matchMinutes + 2 * v, 4, 20));
 act.cam = v => { const m = mod.CameraRig.MODES, i = Math.max(0, m.findIndex(c => c.id === settings().camera)); setOpt('camera', m[(i + +v + m.length) % m.length].id); };
 act.quit = () => { S.saved = S.C; S.view = 'open'; vOpen(); };
@@ -707,14 +765,15 @@ function vPre() {
   const why = sel.status === 'fora' ? 'Hoje você assiste da arquibancada.' : sel.status === 'banco' ? `Você entra por volta dos ${sel.subInMinute || 60} minutos. Até lá, o jogo corre sem você.` : 'Você joga desde o apito inicial.';
   draw(`<section class="screen"><header class="mk-top"><button class="back" data-a="home" aria-label="Voltar">${I.back}</button><h1 class="d3">${esc(fullRound(f))}</h1><p class="cap ell" style="margin-left:auto">${esc([v.stadium || hc.stadium, fmtDay(f.date)].filter(Boolean).join(', '))}</p></header>
     <div class="pre">${team(f.h, sp.home)}<div class="brief"><h2 class="d2">${STATUS[sel.status]}</h2><p class="quote">“${esc(sel.reason)}”</p><p class="cap">${why}</p>
-      <div style="margin-top:auto;display:grid;gap:.8rem">${sel.status !== 'fora' ? `<button class="btn main" data-a="play" ${canPlay ? '' : 'disabled'}>${I.play}${sel.status === 'banco' ? 'Jogar quando entrar' : 'Jogar partida'}</button>` : ''}<button class="btn ${sel.status === 'fora' ? 'main' : ''}" data-a="sim">${I.skip}Simular resultado</button></div></div>${team(f.a, sp.away, true)}</div></section>`, 'pre');
+      <div style="margin-top:auto;display:grid;gap:.8rem">${sel.status !== 'fora' ? `<button class="btn main" data-a="play" ${canPlay ? '' : 'disabled'}>${I.play}${sel.status === 'banco' ? 'Jogar quando entrar' : 'Jogar partida'}</button><button class="btn" data-a="moments" ${canPlay ? '' : 'disabled'}>${I.play}Melhores momentos</button>` : ''}<button class="btn ${sel.status === 'fora' ? 'main' : ''}" data-a="sim">${I.skip}Simular resultado</button></div></div>${team(f.a, sp.away, true)}</div></section>`, 'pre');
 }
 act.home = () => { S.tab = 'home'; hub(); };
 act.sim = () => { const f = S.fix, r = safe(() => mod.Career.simulateMatch(S.C, f.raw), null, 'simulateMatch'); if (!r) return toast('A simulação falhou. Tente de novo.'); finish(r); };
 let playing = false;
-act.play = async () => {
+act.moments = () => act.play({ highlights: true });          // só os lances do usuário (js/moments.js)
+act.play = async extra => {
   if (playing) return; playing = true;
-  const f = S.fix, args = Object.assign({}, S.spec, { settings: settings() });
+  const f = S.fix, args = Object.assign({}, S.spec, { settings: settings(), highlights: !!(extra && extra.highlights) });
   hero.drop(); app().classList.add('off'); inMatch = true; layout();
   let out = null, err = null;
   try { out = await mod.Match.start(args); } catch (e) { err = e; errors.push('match ' + (e && e.message)); if (window.console) console.error(e); }
@@ -742,7 +801,10 @@ function vPost() {
   const verdict = rating == null ? 'Você não entrou em campo' : rating >= 8.5 ? 'Atuação de gala' : rating >= 7.5 ? 'Grande partida' : rating >= 6.5 ? 'Partida segura' : rating >= 5.5 ? 'Apagado em campo' : 'Dia para esquecer';
   const rd = rep.relDelta || {}, gains = Object.entries(rep.attrGains || {}).filter(e => ATTRN[e[0]] && Math.abs(e[1]) >= .05), objs = rep.objectives || [], news = rep.news || [];
   const notes = [rep.injury && ['bad', 'Lesão: ' + rep.injury.name + (rep.injury.until ? ', volta em ' + fmtDate(rep.injury.until) : '')], rep.suspension && ['bad', rep.suspension], rep.calledUp && ['good', typeof rep.calledUp === 'string' ? rep.calledUp : rep.calledUp.text || rep.calledUp.title || 'Você foi convocado para a seleção'], (rep.offers || []).length && ['good', rep.offers.length > 1 ? rep.offers.length + ' clubes fizeram proposta' : 'Proposta: ' + rep.offers[0].name]].filter(Boolean);
-  const nums = played ? [['Minutos', u.minutes], ['Gols', u.goals], ['Assistências', u.assists], ['Chutes no gol', u.sot != null ? u.sot + ' de ' + u.shots : null], ['Passes certos', u.passOk != null ? u.passOk + ' de ' + u.passes : null], ['Desarmes', u.tackles]].filter(x => x[1] != null) : [];
+  const nums = played ? [['Minutos', u.minutes], ['Gols', u.goals], ['Assistências', u.assists], ['Chutes no gol', u.sot != null ? u.sot + ' de ' + u.shots : null], ['Passes certos', u.passOk != null ? u.passOk + ' de ' + u.passes : null], ['Desarmes', u.tackles], ['Interceptações e cortes', u.intercepts != null ? u.intercepts + (u.cuts || 0) : null], ['Passes decisivos', u.key]].filter(x => x[1] != null) : [];
+  // o que pesou na nota para a posição (Rating.whyList)
+  const why = played && Array.isArray(u.why) ? u.why : [], whyMax = Math.max(.6, ...why.map(w => Math.abs(w.delta)));
+  const whyBox = why.length ? `<h3 class="d3">O que contou para ${esc((mod.Career.POS_LABEL || {})[S.C.user.pos] || 'sua posição').toLowerCase()}</h3><ul class="why">${why.slice(0, 6).map(w => `<li class="${w.delta > 0 ? 'up' : 'dn'}"><span>${esc(w.text)}${w.n > 1 ? ` <em>${w.n}</em>` : ''}</span><i><u style="width:${Math.round(Math.min(1, Math.abs(w.delta) / whyMax) * 100)}%"></u></i><b>${plus(w.delta)}</b></li>`).join('')}</ul>` : '';
   const gd = (R.score[0] - R.score[1]) * (my ? -1 : 1), won = gd > 0 || (!gd && rep.shootout && (rep.shootout[0] > rep.shootout[1]) !== !!my), oc = won ? 'V' : gd < 0 || rep.shootout ? 'D' : 'E';
   const motm = rep.motm || (best && best.id === S.C.user.id);
   const wins = [rep.xp ? `<div class="win"><b>+${cnt(rep.xp, 'xp')}</b>XP</div>` : '', rep.points ? `<div class="win pts"><b>+${cnt(rep.points, 'pts')}</b>${rep.points > 1 ? 'pontos para gastar' : 'ponto para gastar'}</div>` : '', S.C.user.ovr !== S.post.ovr ? `<div class="win"><b>${cnt(S.C.user.ovr, 'post-ovr')}</b>geral, era ${S.post.ovr}</div>` : '', ...gains.map(([k, v]) => `<div class="win"><b>${plus(v)}</b>${ATTRN[k]}</div>`), rep.money ? `<div class="win"><b>${money(rep.money).replace(/^R\$ /, '')}</b>reais na conta</div>` : ''].filter(Boolean).map((x, i) => x.replace('class="win', `style="animation-delay:${.35 + i * .12}s" class="win`)).join('');
@@ -750,7 +812,7 @@ function vPost() {
     ${goals(0) || goals(1) ? `<div class="scorers"><span class="ell">${goals(0)}</span><span class="ell" style="text-align:right">${goals(1)}</span></div>` : ''}
     <div class="post"><div><div class="rate-row"><p class="rate ${rating == null ? '' : rating >= 7.5 ? 'hi' : rating < 5.5 ? 'lo' : ''}">${rating == null ? '–' : cnt(rating, 'rate', 1)}</p>${motm && played ? `<div class="medal">${I.cup}Craque<br>do jogo</div>` : ''}</div><h2 class="d2" style="margin:1rem 0 .3rem">${verdict}</h2><p class="cap">${motm ? 'Melhor em campo' : best ? 'Melhor em campo: ' + esc(best.name) + ', ' + rat(best.rating) : ''}</p>
         <div class="scroll" style="margin-top:.8rem">${REL.map(([k, l, ic]) => { const d = rd[k] != null ? rd[k] : S.C.rel[k] - S.post.before[k]; return `<div class="delta">${I[ic]}<span>${l}</span><span class="num">${cnt(S.C.rel[k], 'p-' + k)}</span><span class="ch ${d > .49 ? 'good' : d < -.49 ? 'bad' : 'dim'}">${Math.abs(d) < .5 ? '=' : plus(Math.round(d))}</span></div>`; }).join('')}</div></div>
-      <div><div class="scroll" style="flex:1">${wins ? `<h3 class="d3">Você ganhou</h3><div class="wins">${wins}</div>${xpBar()}` : ''}<h3 class="d3">Sua partida</h3>${nums.length ? `<dl class="facts" style="margin:.4rem 0 1rem">${nums.map(x => `<div style="min-height:3rem"><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>` : '<p class="dim" style="margin:.4rem 0 1rem">Sem minutos, sem nota. Treine forte para voltar à lista.</p>'}
+      <div><div class="scroll" style="flex:1">${wins ? `<h3 class="d3">Você ganhou</h3><div class="wins">${wins}</div>${xpBar()}` : ''}${whyBox}<h3 class="d3">Sua partida</h3>${nums.length ? `<dl class="facts" style="margin:.4rem 0 1rem">${nums.map(x => `<div style="min-height:3rem"><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>` : '<p class="dim" style="margin:.4rem 0 1rem">Sem minutos, sem nota. Treine forte para voltar à lista.</p>'}
         ${notes.length ? `<ul style="margin-bottom:1rem">${notes.map(n => `<li class="${n[0]}" style="font-weight:700;padding:.2rem 0">${esc(n[1])}</li>`).join('')}</ul>` : ''}${objs.length ? `<h3 class="d3">Objetivos</h3><ul>${objs.map(o => `<li class="obj"><span>${esc(o.text)}</span><b class="${o.done ? 'good' : 'bad'}">${o.done ? 'Feito' : 'Não deu'}</b></li>`).join('')}</ul>` : ''}${news.length ? `<h3 class="d3" style="margin-top:.8rem">Repercussão</h3>${news.slice(0, 3).map(n => `<p style="margin-top:.4rem">${esc(n.title || n.text || n)}</p>`).join('')}` : ''}</div></div>
       <div><h3 class="d3 ell">${esc(fullRound(f))}</h3><ul class="res scroll" style="flex:1;margin-top:.4rem">${round.map(x => `<li class="${isMe(x.h) || isMe(x.a) || x.raw === f.raw ? 'me' : ''}"><span class="ell">${esc(club(x.h).name)}</span><b>${x.score ? x.score[0] + TX + x.score[1] : '–'}</b><span class="ell">${esc(club(x.a).name)}</span></li>`).join('')}</ul>
         <button class="btn main" style="margin-top:1rem" data-a="post-next">Continuar${I.next}</button></div></div></section>`, 'post');
@@ -760,7 +822,7 @@ const xpNeed = u => 92 + Math.max(0, u.age - 22) * 6;
 const xpBar = () => { const u = S.C.user, n = xpNeed(u); return `<div class="xpb">${bar(u.xp / n, 'xp', 'hi')}<p class="cap">Faltam ${Math.max(1, Math.ceil(n - u.xp))} XP para o próximo ponto</p></div>`; };
 const confetti = cs => `<div class="confetti" aria-hidden="true">${Array.from({ length: 46 }, () => { const r = Math.random; return `<i style="--x:${(r() * 100).toFixed(1)}%;--dx:${((r() - .5) * 16).toFixed(1)}rem;--r:${Math.round(r() * 1400 - 700)}deg;--t:${(2.2 + r() * 2).toFixed(2)}s;--d:${(.2 + r() * 1.1).toFixed(2)}s;--c:${esc(cs[Math.floor(r() * cs.length)] || '#ffd21f')}"></i>`; }).join('')}</div>`;
 const isMeSide = f => (isMe(f.h) ? 0 : 1);
-act['post-next'] = () => { const e = S.post.rep.seasonEnd; if (e) return vEnd(e); S.tab = 'home'; hub(); };
+act['post-next'] = () => { const e = S.post.rep.seasonEnd; if (e) return vEnd(e); S.tab = 'home'; if (pressTalks().length && window.Interview) { interview(hub); return; } hub(); };
 
 /* ================= fim de temporada ================= */
 function vEnd(e) {
@@ -792,7 +854,7 @@ function moveFocus(dx, dy) {
   if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 }
 function bind() {
-  document.addEventListener('click', e => { if (inMatch) return; const b = e.target.closest('[data-a]'); if (b) { fire(b); return; } if (e.target.classList && e.target.classList.contains('veil') && onEsc) onEsc(); });
+  document.addEventListener('click', e => { if (inMatch) return; const b = e.target.closest('[data-a]'); if (b) { fire(b); return; } if (e.target.closest('.vfield')) { nearPos(e.clientX, e.clientY); return; } if (e.target.classList && e.target.classList.contains('veil') && onEsc) onEsc(); });
   document.addEventListener('pointerdown', () => { kb = false; app().classList.remove('kb'); }, true);
   document.addEventListener('keydown', e => {
     if (inMatch) return;

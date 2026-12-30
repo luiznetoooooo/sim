@@ -7,12 +7,12 @@ const T = window.THREE;
 const FX = 52.5, FZ = 34, GW = 3.66, GH = 2.44, PI = Math.PI;
 const BX = 57, BZ = 38;                       // linha das placas de publicidade
 const TIMES = {
-  dia:   { sun: [.42, .80, .43], sunC: '#fff3dd', sunI: 2.1, sky: '#bcd8ff', gnd: '#5c6b45', hemiI: .95, exp: .66,
-           top: '#2f6fc4', hor: '#cfe2f3', cloud: .75, fog: '#c3d3e0', fogD: .0011, led: .85, lamp: .12, amb: [.62, .70, .80], csun: 1.35 },
-  tarde: { sun: [.74, .40, .54], sunC: '#ffc27a', sunI: 2.5, sky: '#b4c6e8', gnd: '#6b5c40', hemiI: 1.2, exp: .68,
-           top: '#2f63ae', hor: '#ffc07a', cloud: .6, fog: '#dcc4a6', fogD: .0014, led: .95, lamp: .5, amb: [.60, .60, .68], csun: 1.5 },
-  noite: { sun: [.34, .86, .38], sunC: '#f3f7ff', sunI: 1.9, sky: '#dfe9ff', gnd: '#4a5a3c', hemiI: .8, exp: .68,
-           top: '#04070f', hor: '#141d30', cloud: .1, fog: '#1c2536', fogD: .0012, led: 1.15, lamp: 1, amb: [.40, .44, .53], csun: .30 },
+  dia:   { sun: [.42, .80, .43], sunC: '#fff6e8', sunI: 2.5, sky: '#cfe0ff', gnd: '#7a7f5e', hemiI: .92, exp: .66,
+           top: '#2f6fc4', hor: '#cfe2f3', cloud: .75, fog: '#c3d3e0', fogD: .0011, led: .85, lamp: .12, amb: [.50, .55, .62], csun: 1.25 },
+  tarde: { sun: [.74, .40, .54], sunC: '#ffd9ab', sunI: 2.7, sky: '#c3d0ea', gnd: '#80705a', hemiI: 1.1, exp: .68,
+           top: '#2f63ae', hor: '#ffc07a', cloud: .6, fog: '#dcc4a6', fogD: .0014, led: .95, lamp: .5, amb: [.47, .48, .54], csun: 1.35 },
+  noite: { sun: [.34, .86, .38], sunC: '#f6f9ff', sunI: 2.15, sky: '#e2ebff', gnd: '#66705a', hemiI: .78, exp: .68,
+           top: '#04070f', hor: '#141d30', cloud: .1, fog: '#1c2536', fogD: .0012, led: 1.15, lamp: 1, amb: [.34, .37, .44], csun: .28 },
 };
 const QUAL = {
   baixa: { crowd: 13000, seg: 2, flags: 14, tex: .5, shadow: 0, aniso: 2, net: 10 },
@@ -138,10 +138,11 @@ function buildPitch(cx) {
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     let v = 0; const x = ((i + .5) / W * 2 - 1) * X, z = ((j + .5) / H * 2 - 1) * Z;
     for (const [a, b] of [[-.3, -.3], [.3, -.1], [-.1, .3], [.25, .3]]) v += cx.sunLit(x + a, 0, z + b);
-    const k = (j * W + i) * 4; sd[k] = sd[k + 1] = sd[k + 2] = v / 4 * 255; sd[k + 3] = 255;
+    const k = (j * W + i) * 4; sd[k] = sd[k + 1] = sd[k + 2] = (.62 + .38 * v / 4) * 255; sd[k + 3] = 255;
   }
   const bake = cx.own(new T.DataTexture(sd, W, H)); bake.magFilter = bake.minFilter = T.LinearFilter; bake.needsUpdate = true;
   const mat = cx.own(new T.MeshLambertMaterial({ color: 0xffffff }));
+  mat.color.setScalar(cx.time === 'noite' ? 1.5 : cx.time === 'tarde' ? 1.35 : 1);   // campo legível fora do sol do meio-dia
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, { tGrass: { value: grass }, tNoise: { value: cx.noise }, tBake: { value: bake }, uPlain: { value: pl.lv === 1 ? 1 : 0 } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;');
@@ -174,7 +175,7 @@ function buildPitch(cx) {
       // corte em faixas de 5,25 m
       float ph=p.x/10.5, wd=max(fwidth(ph),.012); float tri=abs(fract(ph)-.5)*2.; float mow=clamp((tri-.5)/(wd*2.)+.5,0.,1.);
       float inF=step(q.x,56.5)*step(q.y,37.5);
-      vec3 cA=vec3(.047,.099,.019),cB=vec3(.032,.074,.015);
+      vec3 cA=vec3(.052,.101,.022),cB=vec3(.034,.073,.0165);
       vec3 gr=mix(cB,cA,mix(.5,mow,mix(.9,.35,uPlain)*mix(.4,1.,inF)));
       gr*=.80+.42*n1.r; gr*=.90+.2*n2.g; gr=mix(gr,gr*vec3(1.28,1.05,.8),smoothstep(.42,.75,n1.g)*.4+uPlain*.45*n2.r);
       // desgaste: pequena área, marca do pênalti, centro, bandeirinhas
@@ -349,7 +350,7 @@ function buildStands(cx) {
   mk(steps, seatTexture(cx, q.crowd < 30000 ? (q.crowd < 15000 ? .8 : .6) * pl.fill : 0));
   mk(conc, canvas(256, 256, (g, w) => { const r = rngOf(2); g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, w, w); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(0,0,0,${r() * .07})`; g.fillRect(r() * w, r() * w, 1 + r() * 9, 1 + r() * 30); } }));
   mk(fac, facadeTexture(cx), cx.time === 'noite' ? { emissive: 0x0c0a08 } : {});
-  const rm = mk(roof, roofTexture(), cx.time === 'noite' ? { emissive: 0x0b0d10 } : { emissive: 0x15181c }); if (rm) { rm.castShadow = !!q.shadow && cx.time !== 'noite'; }
+  const rm = mk(roof, roofTexture(), cx.time === 'noite' ? { emissive: 0x0b0d10 } : { emissive: 0x15181c }); if (rm) rm.castShadow = false;  // a sombra da cobertura deixava o gramado escuro demais para jogar
   // refletores
   if (pl.towers) for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const H = pl.lv === 1 ? 22 : 34, x = sx * (pl.lv === 1 ? 50 : 72), z = sz * (pl.lv === 1 ? 54 : 66), ry = Math.atan2(-x, -z); cx.towers.push([x, H, z]);
     const tg = new Geo(), ox = Math.cos(ry), oz = -Math.sin(ry), W = 5.5; tg.box(x, H / 2, z, .5, H, .5, mul(lin('#8b9094'), .7)); tg.box(x, H + 1.2, z, W + .4, 3.6, .3, mul(lin('#33373b'), .8), ry); mk(tg);
@@ -436,7 +437,7 @@ function buildCrowd(cx) {
         vec3 m=texture2D(mask,vUv).rgb;float sel=vPt<.5?0.:vPt<1.5?smoothstep(.35,.65,m.g):vPt<2.5?smoothstep(.35,.65,m.b):smoothstep(.45,.55,fract(vUv.x*16.));
         vec3 sh=mix(vC1,vC2,sel)*c.rgb*1.95+c.rgb*.012;
         vec3 o=mix(c.rgb,sh,smoothstep(.15,.7,m.r));
-        o*=(uAmb+uSun*vL.x)*vL.y*mix(.34,1.,smoothstep(.02,.40,vH));
+        o=mix(vec3(dot(o,vec3(.3,.6,.1))),o,.88);o*=(uAmb+uSun*vL.x)*vL.y*mix(.34,1.,smoothstep(.02,.40,vH));
         o=mix(uFog,o,exp(-vD*vD*uFd*uFd));
         gl_FragColor=vec4(o,clamp((a-.4)*3.+.4,0.,1.));
         #include <tonemapping_fragment>
@@ -587,7 +588,7 @@ function buildSky(cx) {
 }
 function buildLights(cx) {
   const { tm, q, scene, renderer } = cx;
-  renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = tm.exp; renderer.physicallyCorrectLights = false;
+  window.Grade.apply(renderer, cx.time); renderer.physicallyCorrectLights = false;
   renderer.shadowMap.enabled = !!q.shadow; renderer.shadowMap.type = T.PCFSoftShadowMap;
   scene.fog = new T.FogExp2(lin(tm.fog), tm.fogD); scene.background = null;
   cx.add(new T.HemisphereLight(lin(tm.sky), lin(tm.gnd), tm.hemiI));

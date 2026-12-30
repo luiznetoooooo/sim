@@ -18,6 +18,12 @@ Sirva a pasta por HTTP (`python3 -m http.server`) e abra `index.html`. Com o cel
 | `js/players3d.js`, `js/assets/player-*.js` | Jogadores humanos articulados, uniformes e animações. |
 | `js/stadium.js`, `js/assets/stadium-tex.js` | Estádio, gramado, torcida e luz. |
 | `js/data/serie-*.js` | Clubes e elencos de 2026. |
+| `js/moments.js`, `css/moments.css` | Modo Melhores momentos. |
+| `js/training.js`, `css/training.css` | Treino jogável em seis exercícios. |
+| `js/scenes.js`, `js/interview.js` e seus CSS | Cutscenes da partida e entrevista na zona mista. |
+| `js/rating.js` | Peso de cada lance na nota, por posição. |
+| `js/keeper3d.js`, `js/assets/keeper-anim.js`, `js/grade.js` | Animações do goleiro e correção de cor. |
+| `css/invest.css`, `img/investir/` | Vitrine de investimentos. |
 | `js/save.js` | Salva no aparelho e, dentro do Claude, na conta de quem joga. |
 | `docs/` | Contrato entre módulos, pesquisas e créditos dos recursos. |
 

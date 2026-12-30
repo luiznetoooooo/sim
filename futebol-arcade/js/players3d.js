@@ -16,15 +16,19 @@
     { tex: 'skinDark', tint: '#ffffff', lift: 0.05 }
   ];
   var VARIANTS = [[0, 3, 6], [0, 3, 6, 5], [2, 5, 3, 0], [2, 7, 5, 1], [1, 7, 4, 2], [4, 1, 7]];
-  var HAIRCOL = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#cfa763', '#8f8a84'];
+  var HAIRCOL = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#cfa763', '#8f8a84', '#e9e2cf', '#a3281c', '#2352c9', '#d8579f'];
+  var DYE = { 6: 1.25, 7: 1.3, 8: 1.3, 9: 1.25 };   // tintas: mais claras que os tons naturais
   // estilos: 0 raspado, 1 máquina, 2 curto, 3 topete, 4 penteado p/ trás, 5 franja lateral, 6 black, 7 tranças nagô, 8 coque/rabo, 9 longo
   var HAIR = [
     { scalp: 0.32 }, { scalp: 0.9 }, { mesh: 'h_short02', scalp: 0.9 }, { mesh: 'h_short01', scalp: 0.85 }, { mesh: 'h_short04', scalp: 0.8 },
-    { mesh: 'h_short03', scalp: 0.8 }, { mesh: 'h_afro01', scalp: 0.95 }, { corn: 1 }, { mesh: 'h_ponytail01', scalp: 0.9 }, { mesh: 'h_long01', scalp: 0.9 }
+    { mesh: 'h_short03', scalp: 0.8 }, { mesh: 'h_afro01', scalp: 0.95 }, { corn: 1 }, { mesh: 'h_ponytail01', scalp: 0.9 }, { mesh: 'h_long01', scalp: 0.9 },
+    // 10 moicano, 11 topo reto, 12 cachos com degradê, 13 twists, 14 dreads longos, 15 coque
+    { mesh: 'h_mohawk', scalp: 0.55, tex: 'h_afro01' }, { mesh: 'h_flat', scalp: 0.75, tex: 'h_afro01' }, { mesh: 'h_curls', scalp: 0.7, tex: 'h_afro01' }, { mesh: 'h_twists', scalp: 0.7, tex: 'h_afro01' }, { mesh: 'h_dreads', scalp: 0.95, tex: 'h_afro01' }, { mesh: 'h_bun', scalp: 0.95, tex: 'h_afro01' }
   ];
   var BOOTS = [
     ['#f4f5f7', '#15181d', '#e33b2e'], ['#14161a', '#f2f2f2', '#c9a24a'], ['#e8372c', '#ffffff', '#1a1a1a'], ['#d8f13a', '#111418', '#111418'],
-    ['#2f7df0', '#f4f6ff', '#0b1c3a'], ['#ff6a1f', '#141414', '#fff3e6'], ['#f25fa8', '#fff', '#2b1230'], ['#21d3b8', '#0d1f22', '#ffffff']
+    ['#2f7df0', '#f4f6ff', '#0b1c3a'], ['#ff6a1f', '#141414', '#fff3e6'], ['#f25fa8', '#fff', '#2b1230'], ['#21d3b8', '#0d1f22', '#ffffff'],
+    ['#d9b04a', '#1a1408', '#fff6dc'], ['#7a3ff2', '#ffffff', '#d8f13a'], ['#0b0c0e', '#0b0c0e', '#3a3d44'], ['#0d7a4a', '#ffe14a', '#ffffff']
   ];
   // parâmetros por qualidade: tamanho de textura e distâncias de troca de LOD (m)
   var Q = {
@@ -59,6 +63,7 @@
         var c = A.playerAnim.clips[k], q = new Int16Array(d.anim, c.o, c.n * NB * 4), h = new Int16Array(d.anim, c.o + c.n * NB * 8, c.n * 3);
         d.clips[k] = { n: c.n, loop: c.loop, dur: c.dur || 1, stride: c.stride || 0, speed: c.speed || 0, contact: c.contact || 0, q: q, h: h };
       });
+      if (A.keeperAnim) { var kb = b64(A.keeperAnim.b64); Object.keys(A.keeperAnim.clips).forEach(function (k) { var c = A.keeperAnim.clips[k]; d.clips[k] = { n: c.n, loop: c.loop, dur: 1, stride: 0, speed: 0, contact: 0, q: new Int16Array(kb, c.o, c.n * NB * 4), h: new Int16Array(kb, c.o + c.n * NB * 8, c.n * 3) }; }); }
       var keys = Object.keys(A.playerTex), left = keys.length;
       keys.forEach(function (k) {
         var im = new Image();
@@ -76,6 +81,7 @@
       { c: D.clips.idle, v: 0, s: 1.0 }, { c: D.clips.walk, v: 1.35, s: D.clips.walk.stride },
       { c: D.clips.jog, v: 3.4, s: D.clips.jog.stride }, { c: D.clips.jog2, v: 4.8, s: D.clips.jog2.stride }, { c: D.clips.sprint, v: 7.4, s: D.clips.sprint.stride }
     ];
+    CALM.c = D.clips.stroll;
   }
 
   // ---------- geometria ----------
@@ -111,21 +117,42 @@
     var c = canvas(w, h), x = c.getContext('2d'); x.drawImage(D.img[name], 0, 0, w, h); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, w, h); return c;
   }
   function skinTexture(L, size) {
-    var hd = HAIR[L.hair], key = [L.skin, L.hair, L.hairColor, L.beard, L.brow, size].join('|'), e = skinCache[key];
+    var hd = HAIR[L.hair], key = [L.skin, L.hair, L.hairColor, L.beard, L.brow, L.tattoo ? L.tattoo + '/' + L.seed : 0, L.under ? L.under + L.underCol : 0, size].join('|'), e = skinCache[key];
     if (e) { e.n++; return e; }
     var k = size / 1024, c = canvas(size), x = c.getContext('2d'), s = SKINS[L.skin], hc = HAIRCOL[L.hairColor], HW = Math.round(560 * k);
     x.drawImage(D.img[s.tex], 0, 0, size, size);
     if (s.tint !== '#ffffff') { x.globalCompositeOperation = 'multiply'; x.fillStyle = s.tint; x.fillRect(0, 0, size, size); }
     if (s.lift) { x.globalCompositeOperation = 'screen'; x.fillStyle = L.skin > 3 ? 'rgba(190,120,80,' + s.lift + ')' : 'rgba(255,225,210,' + s.lift + ')'; x.fillRect(0, 0, size, size); }
     x.globalCompositeOperation = 'source-over';
-    var dark = shade(hc, L.hairColor > 2 ? 0.62 : 0.85);
+    var dark = shade(hc, L.hairColor > 5 ? 0.8 : L.hairColor > 2 ? 0.62 : 0.85);
     if (hd.corn) { x.drawImage(tinted('corn', dark, HW, size), 0, 0); }
     else { x.globalAlpha = hd.scalp; x.drawImage(tinted('scalp', dark, HW, size), 0, 0); if (hd.scalp > 0.6) { x.globalAlpha = hd.mesh ? 0.9 : 0.45; x.drawImage(tinted('scalp', dark, HW, size), 0, 0); } x.globalAlpha = 1; }
-    if (L.beard) { x.globalAlpha = [0, 0.62, 0.8, 0.85][L.beard]; x.drawImage(tinted('beard' + L.beard, shade(dark, 0.9), HW, size), 0, 0); x.globalAlpha = 1; }
+    if (L.beard) { x.globalAlpha = [0, 0.62, 0.8, 0.85, 0.85, 0.85, 0.85][L.beard]; x.drawImage(tinted('beard' + L.beard, shade(dark, 0.9), HW, size), 0, 0); x.globalAlpha = 1; }
     var b = D.man.BROW, bn = ['brow001', 'brow008', 'brow010', 'brow012'][L.brow]; x.globalAlpha = 0.95;
     var bw = Math.max(1, Math.round(b[2] * k)), bh = Math.max(1, Math.round(b[3] * k)); x.drawImage(tinted(bn, shade(hc, 0.75), bw, bh), b[0] * k, b[1] * k, bw, bh); x.globalAlpha = 1;
     var ey = D.man.EY; x.drawImage(D.img[s.tex], ey[0], ey[1], ey[2], ey[3], ey[0] * k, ey[1] * k, ey[2] * k, ey[3] * k);
-    e = { key: key, tex: tex(c, true), n: 1 }; skinCache[key] = e; return e;
+    var lg = x.getImageData(Math.round(700 * k), Math.round(650 * k), Math.max(2, Math.round(180 * k)), Math.max(2, Math.round(30 * k))).data, lr = 0, lgG = 0, lb = 0, ln = lg.length / 4; for (var li = 0; li < lg.length; li += 4) { lr += lg[li]; lgG += lg[li + 1]; lb += lg[li + 2]; }
+    paintExtras(x, k, L);
+    e = { key: key, tex: tex(c, true), n: 1, leg: 'rgb(' + Math.min(255, Math.round(lr / ln * 1.05)) + ',' + Math.min(255, Math.round(lgG / ln * 1.05)) + ',' + Math.min(255, Math.round(lb / ln * 1.05)) + ')' }; skinCache[key] = e; return e;
+  }
+  // pintura no atlas da pele: segunda pele no braço e na coxa, tatuagem
+  var UNDER = [null, '#f2f3f4', '#15171b', null];
+  function paintExtras(x, k, L) {
+    x.save(); x.scale(k, k); var i, j;
+    if (L.tattoo) {
+      x.save(); x.beginPath(); x.rect(568, 0, 456, 300); x.clip(); x.globalCompositeOperation = 'multiply'; x.strokeStyle = x.fillStyle = 'rgba(28,38,48,.72)'; x.lineJoin = 'round'; var r = rng(L.seed + 91);
+      if (L.tattoo === 1) { x.lineWidth = 9; [70, 96].forEach(function (y) { x.beginPath(); x.moveTo(568, y); x.lineTo(1024, y); x.stroke(); }); x.lineWidth = 4; x.beginPath(); for (i = 0; i <= 30; i++) x.lineTo(568 + i * 15.2, i % 2 ? 108 : 122); x.stroke(); }
+      else {
+        for (j = 0; j < 7; j++) for (i = 0; i < 9; i++) { var cx = 580 + i * 54 + (j % 2) * 26, cy = 14 + j * 42, R = 15 + r() * 9, t = Math.floor(r() * 4), a; x.lineWidth = 3;
+          if (t === 0) for (a = 0; a < 3; a++) { x.beginPath(); x.arc(cx, cy, R * (1 - a * 0.3), a, a + 5); x.stroke(); }
+          else if (t === 1) for (a = 0; a < 6; a++) { x.beginPath(); x.ellipse(cx + Math.cos(a * 1.047) * R * 0.5, cy + Math.sin(a * 1.047) * R * 0.5, R * 0.5, R * 0.24, a * 1.047, 0, 7); x.stroke(); }
+          else if (t === 2) { x.beginPath(); for (a = 0; a < 10; a++) { var q = a % 2 ? R * 0.42 : R, w = a * 0.628 - 1.57; x.lineTo(cx + Math.cos(w) * q, cy + Math.sin(w) * q); } x.closePath(); x.fill(); }
+          else { x.beginPath(); x.moveTo(cx - R, cy + R * 0.6); x.quadraticCurveTo(cx - R * 0.2, cy - R * 1.4, cx + R, cy - R * 0.4); x.quadraticCurveTo(cx, cy - R * 0.1, cx - R, cy + R * 0.6); x.fill(); } }
+      }
+      x.restore();
+    }
+    if (L.under) { x.fillStyle = L.underCol; if (L.under & 1) x.fillRect(566, 0, 458, 334); if (L.under & 2) x.fillRect(566, 336, 458, 216); }
+    x.restore();
   }
   function releaseSkin(e) { if (--e.n <= 0) { e.tex.dispose(); delete skinCache[e.key]; } }
 
@@ -188,10 +215,12 @@
       txt(String(o.num), 143, 126, 54, 62);
       var ns = kit.shorts || '#fff'; x.save(); var n0 = num; if (Math.abs(lum(num) - lum(ns)) < 0.3) num = lum(ns) > 0.5 ? '#1a1a1a' : '#ffffff'; edge = null; txt(String(o.num), 104, 696, 50, 60); num = n0; x.restore();
     }
-    if (o.name) { edge = null; if (Math.abs(lum(num) - lum(a)) < 0.25) num = lum(a) > 0.5 ? '#111' : '#fff'; txt(o.name, 600, 92, 38, 205); }
+    if (o.name) { if (kit.pattern === 'solid' || !kit.pattern || kit.pattern === 'sleeves') edge = null; else edge = lum(num) > 0.5 ? 'rgba(0,0,0,.9)' : 'rgba(255,255,255,.95)'; if (Math.abs(lum(num) - lum(a)) < 0.25) num = lum(a) > 0.5 ? '#111' : '#fff'; txt(o.name, 600, 98, 36, 168); }
     // escudo genérico (sem marca de clube)
     x.fillStyle = num; x.globalAlpha = 0.9; x.beginPath(); x.moveTo(258, 96); x.lineTo(282, 96); x.lineTo(282, 112); x.quadraticCurveTo(280, 124, 270, 129); x.quadraticCurveTo(260, 124, 258, 112); x.closePath(); if (!o.ref) x.fill(); x.globalAlpha = 1;
     if (o.glove) { x.fillStyle = o.glove; x.fillRect(0, 900, 720, 124); x.fillStyle = 'rgba(0,0,0,.22)'; for (var g = 0; g < 18; g++) x.fillRect(g * 20, 900, 3, 124); }
+    if (o.sock === 1) { x.fillStyle = o.legCol; x.fillRect(720, 500, 304, 104); x.fillStyle = kit.socks || '#fff'; x.fillRect(720, 604, 304, 30); }   // meião baixo
+    if (o.sock === 2) { x.fillStyle = 'rgba(255,255,255,.92)'; x.fillRect(720, 552, 304, 12); x.fillRect(720, 690, 304, 26); }   // esparadrapo
     drawBoots(x, BOOTS[o.boots % BOOTS.length]);
     x.restore();
     x.globalCompositeOperation = 'multiply'; x.drawImage(D.img[o.longa ? 'kitAL' : 'kitAS'], 0, 0, size, size); x.globalCompositeOperation = 'source-over';
@@ -203,7 +232,9 @@
     var app = ref.app || {}, seed = hash((ref.id != null ? ref.id : ref.name) + '#p'), r = rng(seed), pick = function (a) { return a[Math.floor(r() * a.length) % a.length]; };
     var sk = app.skin != null ? app.skin : (ref.skin != null ? ref.skin : pick([0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 5])); sk = clamp(sk | 0, 0, 5);
     var h = pick(sk >= 4 ? [0, 1, 1, 1, 6, 7, 7, 1, 8, 2] : sk >= 2 ? [0, 1, 1, 2, 2, 3, 3, 4, 6, 7, 8] : [1, 2, 2, 3, 3, 4, 4, 5, 9, 0]), hc = pick(sk >= 3 ? [0, 0, 0, 0, 0, 1, 4] : sk === 2 ? [0, 0, 1, 1, 2] : [0, 1, 1, 2, 2, 3, 4]), bd = pick([0, 0, 1, 1, 1, 2, 3, 3]);
-    var L = { skin: sk, hair: app.hair != null ? app.hair % 10 : h, hairColor: app.hairColor != null ? app.hairColor % 6 : hc, beard: app.beard != null ? app.beard % 4 : bd, boots: app.boots != null ? app.boots % 8 : Math.floor(r() * 8), longa: isGK || app.sleeves === 'longa', brow: Math.floor(r() * 4), seed: seed };
+    var L = { skin: sk, hair: app.hair != null ? app.hair % HAIR.length : h, hairColor: app.hairColor != null ? app.hairColor % HAIRCOL.length : hc, beard: app.beard != null ? app.beard % 7 : bd, boots: app.boots != null ? app.boots % BOOTS.length : Math.floor(r() * 8), longa: isGK || app.sleeves === 'longa', brow: Math.floor(r() * 4), seed: seed };
+    if (app.brow != null) L.brow = app.brow % 4;
+    L.band = app.band | 0; L.wrist = app.wrist | 0; L.tattoo = app.tattoo | 0; L.under = app.under | 0; L.sock = app.sock | 0;   // itens opcionais: 0 = sem
     var vs = VARIANTS[sk]; L.variant = app.face != null ? app.face % 8 : vs[Math.floor(r() * vs.length) % vs.length];
     L.height = clamp((ref.height || (isGK ? 188 : 172 + Math.round(r() * 18))) / 180, 0.88, 1.13); L.width = 0.97 + r() * 0.07;
     return L;
@@ -257,6 +288,26 @@
     }
   }
   var T1 = new Pose(), T2 = new Pose();
+  function sm01(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+  // Inércia: numa troca de clipe guarda a diferença entre a pose anterior e a nova e a dissolve; a pose nunca salta.
+  function Inertia() { this.last = new Pose(); this.of = new Pose(); this.t = 1; this.T = 0; this.ok = false; }
+  Inertia.prototype.run = function (P, cut, dt) {
+    var a = this.last, o = this.of, q = P.q, j, k, x, y, z, w, bx, by, bz, bw;
+    if (cut > 0 && this.ok) {
+      for (j = 0; j < NB; j++) { k = j * 4; bx = -q[k]; by = -q[k + 1]; bz = -q[k + 2]; bw = q[k + 3]; x = a.q[k]; y = a.q[k + 1]; z = a.q[k + 2]; w = a.q[k + 3];
+        var rw = w * bw - x * bx - y * by - z * bz, sg = rw < 0 ? -1 : 1; o.q[k] = sg * (w * bx + x * bw + y * bz - z * by); o.q[k + 1] = sg * (w * by - x * bz + y * bw + z * bx); o.q[k + 2] = sg * (w * bz + x * by - y * bx + z * bw); o.q[k + 3] = sg * rw; }
+      for (j = 0; j < 3; j++) o.h[j] = a.h[j] - P.h[j]; this.t = 0; this.T = cut;
+    }
+    if (this.t < this.T) {
+      this.t += dt; var f = 1 - sm01(this.t / this.T);
+      if (f > 0) {
+        for (j = 0; j < NB; j++) { k = j * 4; x = o.q[k] * f; y = o.q[k + 1] * f; z = o.q[k + 2] * f; w = 1 - f + o.q[k + 3] * f; var l = 1 / Math.sqrt(x * x + y * y + z * z + w * w || 1); x *= l; y *= l; z *= l; w *= l; bx = q[k]; by = q[k + 1]; bz = q[k + 2]; bw = q[k + 3];
+          q[k] = w * bx + x * bw + y * bz - z * by; q[k + 1] = w * by - x * bz + y * bw + z * bx; q[k + 2] = w * bz + x * by - y * bx + z * bw; q[k + 3] = w * bw - x * bx - y * by - z * bz; }
+        for (j = 0; j < 3; j++) P.h[j] += o.h[j] * f;
+      }
+    }
+    a.q.set(q); a.h.set(P.h); this.ok = true;
+  };
 
   // ---------- sombra de contato ----------
   function blob(op) {
@@ -267,11 +318,16 @@
     var m = new THREE.Mesh(shared.blobGeo, new THREE.MeshBasicMaterial({ map: shared.blobTex, transparent: true, opacity: op, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.renderOrder = 1; return m;
   }
 
+  var CALM = { c: null, v: 1.2, s: 1.53 };
   var ACT = { // clipe, máscara: 'full' | 'upper' (pernas continuam na locomoção se estiver andando)
     // at: [instante do contato no motor, fase do clipe em que o pé cruza a bola]; dx: corpo sai para o lado e deixa o pé na linha da bola
     pass: { c: ['pass', 'pass2'], kick: 1, at: [0.4, 0.5], dx: 0.34 }, shoot: { c: ['shoot', 'shoot2'], kick: 1, at: [0.45, 0.555], dx: 0.27 }, lob: { c: ['lob'], kick: 1, at: [0.45, 0.565], dx: 0.4 }, header: { c: ['header'] }, control: { c: ['control'], kick: 1, half: 1 },
-    tackle: { c: ['tackle'], kick: 1 }, slide: { c: ['slide'], kick: 1 }, fall: { c: ['fall'] }, dive_l: { c: ['dive_l'] }, dive_r: { c: ['dive_l'], mir: 1 }, 'catch': { c: ['catch'], half: 1 }, throwin: { c: ['throwin'], half: 1 },
-    celebrate: { c: ['cele1', 'cele2', 'cele3'], upper: 1, rate: 1.1 }, sad: { c: ['sad1', 'sad2'], upper: 1, rate: 0.3 }
+    tackle: { c: ['tackle'], kick: 1 }, slide: { c: ['slide'], kick: 1 }, fall: { c: ['fall'] }, dive_l: { c: ['dive_l'] }, dive_r: { c: ['dive_l'], mir: 1 }, 'catch': { c: ['catch'], half: 1 }, save: { c: ['catch'], half: 1 }, punch: { c: ['header'], half: 1 }, throwin: { c: ['throwin'], half: 1 },
+    celebrate: { c: ['cele1', 'cele2', 'cele3'], upper: 1, rate: 1.1 }, sad: { c: ['sad1', 'sad2'], upper: 1, rate: 0.3 },
+    // cenas: loop = corpo inteiro em laço; upper = só tronco e braços
+    talk: { c: ['talk'], loop: 1, rate: 0.34 }, sit: { c: ['sit'], loop: 1, rate: 0.5 }, sit_talk: { c: ['sit_talk'], loop: 1, rate: 0.34 }, listen: { c: ['listen'], loop: 1, rate: 0.22 },
+    wave: { c: ['wave'], upper: 1, rate: 0.9 }, clap: { c: ['clap'], upper: 1, rate: 2.1 }, hold: { c: ['hold'], upper: 1, rate: 0 }, hold_side: { c: ['hold_side'], upper: 1, rate: 0 }, ask: { c: ['ask'], upper: 1, rate: 0.55 },
+    point: { c: ['point'], half: 1 }, shake: { c: ['shake'], half: 1 }, place: { c: ['place'] }, pickup: { c: ['pickup'] }
   };
 
   // ---------- jogador ----------
@@ -283,62 +339,85 @@
     var bones = []; for (var i = 0; i < NB; i++) bones.push(new THREE.Bone());
     var skel = new THREE.Skeleton(bones, bones.map(function () { return new THREE.Matrix4(); }));
     skel.update = function () { }; // as matrizes são escritas por computeBones
+    L.underCol = L.under ? (lum(kit.shirt || '#fff') > 0.55 ? '#f1f2f3' : lum(kit.shirt || '#000') < 0.06 ? '#17191d' : shade(kit.shirt, 0.82)) : '';
     var skinNames = ['core']; if (!isGK) skinNames.push('hands'); if (!L.longa) skinNames.push('arms');
     var kitNames = [L.longa ? 'long' : 'shirt', 'low']; if (isGK) kitNames.push('glove');
     var hairName = HAIR[L.hair].mesh, big = o.preview || (o.quality === 'alta' && ref.isUser);
     var st = skinTexture(L, o.preview ? 1024 : big ? 1024 : q.skin);
     var gl = ['#f4f4f4', '#ff7a1a', '#d7f23c', '#2f7df0'][L.seed % 4];
-    var kt = kitTexture(kit, { num: ref.num, name: o.noName ? '' : shirtName(ref), longa: L.longa, boots: L.boots, glove: isGK ? gl : null, ref: o.noName }, o.preview ? 1024 : q.kit);
+    var kt = kitTexture(kit, { num: ref.num, name: o.noName ? '' : shirtName(ref), longa: L.longa, boots: L.boots, sock: L.sock, legCol: st.leg, glove: isGK ? gl : null, ref: o.noName }, o.preview ? 1024 : q.kit);
     var M = q.lambert ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial, mats = [], meshes = [];
     function mk(par) { if (q.lambert) { delete par.roughness; delete par.normalMap; delete par.normalScale; delete par.metalness; delete par.envMapIntensity; } var m = new M(par); mats.push(m); return m; }
     var mSkin = mk({ map: st.tex, roughness: 0.58, metalness: 0 });
-    var kp = { map: kt, roughness: 0.82, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -6 }; // roupa à frente da pele: sem pontas de joelho furando o meião if (q.normal) { kp.normalMap = imgTex(L.longa ? 'kitNL' : 'kitNS', false); kp.normalScale = new THREE.Vector2(1.1, 1.1); }
-    var mKit = mk(kp), mHair = hairName ? mk({ map: imgTex(hairName, true), color: new THREE.Color(HAIRCOL[L.hairColor]).multiplyScalar(L.hairColor > 2 ? 0.9 : 0.95), roughness: L.hair === 6 ? 1 : 0.74, metalness: 0, alphaTest: 0.4, side: THREE.DoubleSide }) : null;
+    var kp = { map: kt, roughness: 0.82, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -6 }; // roupa à frente da pele
+    if (q.normal) { kp.normalMap = imgTex(L.longa ? 'kitNL' : 'kitNS', false); kp.normalScale = new THREE.Vector2(1.1, 1.1); }
+    var mKit = mk(kp), mHair = hairName ? mk({ map: imgTex(HAIR[L.hair].tex || hairName, true), color: new THREE.Color(HAIRCOL[L.hairColor]).multiplyScalar(DYE[L.hairColor] || (L.hairColor > 2 ? 0.9 : 0.95)), roughness: HAIR[L.hair].tex || L.hair === 6 ? 1 : 0.74, metalness: 0, alphaTest: 0.4, side: THREE.DoubleSide }) : null;
     function sm(names, mat) { var m = new THREE.SkinnedMesh(geometry(names, 1, V), mat); m.bindMode = 'detached'; m.bind(skel, new THREE.Matrix4()); m.castShadow = q.shadow; m.receiveShadow = q.shadow; m.userData.names = names; body.add(m); meshes.push(m); return m; }
     sm(skinNames, mSkin); sm(kitNames, mKit); if (mHair) sm([hairName], mHair);
+    var ACC = ['', '#f4f5f6', '#15171b', kit.shirt || '#c8102e'];
+    if (L.band && !isGK) sm(['x_band'], mk({ color: new THREE.Color(ACC[L.band % 4]).convertSRGBToLinear(), roughness: 0.9, metalness: 0, side: THREE.DoubleSide }));
+    if (L.wrist && !L.longa) sm(['x_wrist'], mk({ color: new THREE.Color(ACC[L.wrist % 4]).convertSRGBToLinear(), roughness: 0.9, metalness: 0 }));
     var sh = blob(q.shadow ? 0.45 : 0.75); root.add(sh);
 
     // estado de animação
-    var S = { ph: (L.seed % 100) / 100, idle: (L.seed % 77) / 77, v: 0, yaw: null, rel: 0, lean: 0, pitch: 0, hy: 0, hp: 0, actW: 0, actClip: null, actPh: 0, actMir: false, actUpper: false, actN: null, lod: -1, frame: L.seed % 6, acc: 0, turn: 0, rdy: 0 };
-    var P = new Pose(), cur = new Pose(), first = true, lx = null, lz = null, foot = ref.foot === 'L';
+    var S = { ph: (L.seed % 100) / 100, idle: (L.seed % 77) / 77, v: 0, yaw: null, rel: 0, lean: 0, pitch: 0, hy: 0, hp: 0, actW: 0, actClip: null, actPh: 0, actMir: false, actUpper: false, actN: null, lod: -1, frame: L.seed % 6, acc: 0, turn: 0, rdy: 0, ps: 0, pb: 0, ws: 0, wb: 0, sm: false, back: false, tr: null, trP: 0, vm: 0, a2: 0, cd: 0 };
+    var In = new Inertia(), P = new Pose(), cur = new Pose(), first = true, lx = null, lz = null, foot = ref.foot === 'L';
     function setLod(l) { if (S.lod === l) return; S.lod = l; for (var i = 0; i < meshes.length; i++) meshes[i].geometry = geometry(meshes[i].userData.names, l, V); mKit.normalMap && (mKit.normalScale.setScalar(l > 1 ? 0.6 : 1.1)); }
 
     function pose(p, m, dt) {
       var v = Math.hypot(p.vx || 0, p.vz || 0), fx = p.fx, fz = p.fz; if (fx == null || (fx === 0 && fz === 0)) { fx = 0; fz = 1; }
       var yaw = Math.atan2(fx, fz); if (S.yaw === null) S.yaw = yaw;
-      var dy = wrapPi(yaw - S.yaw), k = 1 - Math.exp(-dt * 14), om = 0; S.yaw = wrapPi(S.yaw + dy * k); if (dt > 0) om = clamp(dy * k / dt, -7, 7); S.turn += (om - S.turn) * (1 - Math.exp(-dt * 7));
+      var dy = wrapPi(yaw - S.yaw), k = 1 - Math.exp(-dt * (p.act && ACT[p.act.name] && ACT[p.act.name].at ? 28 : 14)), om = 0; S.yaw = wrapPi(S.yaw + dy * k); if (dt > 0) om = clamp(dy * k / dt, -7, 7); S.turn += (om - S.turn) * (1 - Math.exp(-dt * 7));
       root.rotation.y = S.yaw;
       var acc = dt > 0 ? (v - S.v) / dt : 0; S.v += (v - S.v) * (1 - Math.exp(-dt * 12)); v = S.v; S.acc += (clamp(acc, -8, 8) - S.acc) * (1 - Math.exp(-dt * 5));
       // direção do movimento relativa ao corpo
-      var rel = 0, back = false; if (v > 0.35) { rel = wrapPi(Math.atan2(p.vx, p.vz) - S.yaw); if (Math.abs(rel) > 1.75) { back = true; rel = wrapPi(rel + Math.PI); } rel = clamp(rel, -1.25, 1.25); }
+      var rel = 0, back = false, cut = 0, ar = 0; if (v > 0.35) { rel = wrapPi(Math.atan2(p.vx, p.vz) - S.yaw); ar = rel; if (Math.abs(rel) > (S.back ? 1.6 : 1.9)) { back = true; rel = wrapPi(rel + Math.PI); } rel = clamp(rel, -1.25, 1.25); }
+      if (back !== S.back) { S.back = back; if (v > 0.5) cut = 0.22; }
       S.rel += (rel - S.rel) * (1 - Math.exp(-dt * 9));
+      // passo lateral e corrida de costas têm clipe próprio até uns 5 m/s
+      var aa = Math.abs(ar), slow = sm01((v - 0.35) / 0.5) * (1 - sm01((v - 4.8) / 1.2)), ks = 1 - Math.exp(-dt * 9);
+      S.ws += (sm01((aa - 0.8) / 0.45) * sm01((2.5 - aa) / 0.4) * slow - S.ws) * ks; S.wb += (sm01((aa - 2.15) / 0.4) * slow - S.wb) * ks;
       // locomoção: mistura das duas marchas vizinhas, fase proporcional à distância percorrida
+      var vr = v; if (v < 0.8 && Math.abs(S.turn) > 0.8) v = Math.max(v, Math.min(1.05, (Math.abs(S.turn) - 0.5) * 0.3)); // gira no lugar dando passos
       var gi = 0; while (gi < GAITS.length - 2 && v > GAITS[gi + 1].v) gi++;
       var g0 = GAITS[gi], g1 = GAITS[gi + 1], t = clamp((v - g0.v) / (g1.v - g0.v), 0, 1), stride = (gi === 0 ? g1.s * lerp(0.62, 1, t) : lerp(g0.s, g1.s, t)) * L.height;
       if (back) stride *= 0.8; S.ph += (back ? -1 : 1) * v * dt / stride; S.ph -= Math.floor(S.ph);
       // com a bola, a passada segue a fase do motor: o pé chega à frente no instante do toque
       if (p.gph != null && v > 0.5) { var gd = p.gph - S.ph; gd -= Math.round(gd); S.ph += gd * (1 - Math.exp(-dt * (p.hasBall ? 14 : 4))); S.ph -= Math.floor(S.ph); }
-      S.idle += dt / 3.4;
+      S.idle += dt / 3.4; if (p.calm && gi < 2) { if (gi === 0) g1 = CALM; else g0 = CALM; }
       if (gi === 0) { sample(g0.c, S.idle, false, P); if (S.rdy > 0.01) { sample(D.clips.ready, 0, false, T1); blend(P, T1, S.rdy); } sample(g1.c, S.ph, false, T1); blend(P, T1, Math.min(1, t * 1.5)); }
       else { sample(g0.c, S.ph, false, P); sample(g1.c, S.ph, false, T1); blend(P, T1, t); }
       var live = m && m.phase === 'play', near = m && m.ball ? Math.hypot(m.ball.x - p.x, m.ball.z - p.z) : 99, wr = isGK ? (live && near < 38 ? 0.9 : 0.25) : (live && near < 22 ? 0.42 : 0.12); S.rdy += (wr - S.rdy) * (1 - Math.exp(-dt * 4));
       // quadril aponta para o movimento e o tronco compensa
       if (Math.abs(S.rel) > 0.01) { preRot(P.q, 0, 0, 1, 0, S.rel); preRot(P.q, SP1 * 4, 0, 1, 0, -S.rel * 0.33); preRot(P.q, SP2 * 4, 0, 1, 0, -S.rel * 0.33); preRot(P.q, CHEST * 4, 0, 1, 0, -S.rel * 0.30); }
+      if (S.ws > 0.02) { var left = ar > 0; if (left !== S.sm && S.ws > 0.1) cut = Math.max(cut, 0.2); S.sm = left; S.ps += vr * dt / (1.634 * L.height * lerp(0.6, 1.05, clamp(vr / 3.4, 0, 1))); sample(D.clips.side, S.ps, left, T1); var u0 = T1.q[0], u1 = T1.q[1], u2 = T1.q[2], u3 = T1.q[3]; T1.q[0] = u0 * 0.35; T1.q[2] = u2 * 0.35; u0 = 1 / Math.sqrt(T1.q[0] * T1.q[0] + u1 * u1 + T1.q[2] * T1.q[2] + u3 * u3); for (var qi = 0; qi < 4; qi++) T1.q[qi] *= u0; blend(P, T1, S.ws * 0.72, 0, 1); for (qi = 0; qi < 3; qi++) P.h[qi] = lerp(P.h[qi], T1.h[qi], S.ws * 0.12); blend(P, T1, S.ws * 0.3, 1, 14); blend(P, T1, S.ws * 0.72, 14, NB); }
+      if (S.wb > 0.02) { S.pb += vr * dt / (2.216 * L.height * lerp(0.6, 1.1, clamp(vr / 2.6, 0, 1))); sample(D.clips.back, S.pb, false, T1); blend(P, T1, S.wb); }
+      // arrancada e freada (captura): entram sozinhas quando a velocidade muda depressa, sem bola
+      S.cd -= dt; S.vm = Math.max(vr, S.vm - dt * 9); S.a2 += (clamp(acc, -14, 14) - S.a2) * (1 - Math.exp(-dt * 14)); var can = !p.act && !p.hasBall && S.ws + S.wb < 0.15 && !isGK;
+      if (!S.tr && can && dt < 0.06) { if (S.a2 < -6.5 && S.vm > 4.8 && vr > 1.2 && S.cd <= 0) { S.tr = 'brake'; S.cd = 2; S.trP = lerp(0.42, 0.18, clamp((vr - 3.5) / 3, 0, 1)); cut = 0.15; } else if (S.a2 > 3.6 && vr > 0.5 && vr < 2.2 && S.vm < 2.6) { S.tr = 'burst'; S.trP = 0.36; cut = 0.12; } }
+      if (S.tr) { S.trP += dt / D.clips[S.tr].dur; if (S.tr === 'burst') S.ph = (2.5 + (S.trP - 1) * 1.3) % 1; // a passada sai da arrancada já no pé certo
+        if (!can || S.trP >= 1 || (S.tr === 'brake' ? S.acc > 1 || vr < 0.2 && S.trP > 0.85 : S.a2 < -1)) { S.tr = null; cut = Math.max(cut, 0.2); } else sample(D.clips[S.tr], S.trP, false, P); }
+      v = vr;
       // inclinação: curva (força centrípeta) e aceleração
       var ln = clamp(-S.turn * v * 0.028, -0.34, 0.34), pt = clamp(S.acc * 0.022, -0.16, 0.2) * Math.min(1, v); S.lean += (ln - S.lean) * (1 - Math.exp(-dt * 8)); S.pitch += (pt - S.pitch) * (1 - Math.exp(-dt * 6));
       if (Math.abs(S.lean) > 0.004 || Math.abs(S.pitch) > 0.004) { preRot(P.q, 0, 0, 0, 1, S.lean); preRot(P.q, 0, 1, 0, 0, S.pitch); P.h[0] -= Math.sin(S.lean) * 0.9; P.h[2] += Math.sin(S.pitch) * 0.9; P.h[1] -= (1 - Math.cos(S.lean)) * 0.9; }
+      // goleiro atento: base baixa parado e mãos prontas também andando
+      if (isGK && !p.act && !p.kick && S.rdy > 0.3 && !(m && m.ball && m.ball.held)) { sample(D.clips.ready, 0, false, T1); var rq = S.rdy * 0.85 * (1 - sm01((vr - 0.6) / 2.4)); blend(P, T1, rq); blend(P, T1, S.rdy * 0.6 * (1 - sm01((vr - 4) / 2)), 6, 14); }
       // ação
       var a = p.act, A = a && a.name && ACT[a.name];
       if (A) {
-        if (S.actN !== a.name || a.t < S.actT - 0.05) { S.actN = a.name; S.actClip = D.clips[A.c[(L.seed + Math.floor(a.dur * 97)) % A.c.length]]; S.actMir = A.mir ? true : A.kick ? foot : false; S.actW = a.name.indexOf('dive') === 0 ? Math.max(S.actW, 0.35) : 0; }
+        if (S.actN !== a.name || a.t < S.actT - 0.05) { S.actN = a.name; S.actClip = D.clips[A.c[(L.seed + Math.floor(a.dur * 97)) % A.c.length]]; S.actMir = A.mir ? true : A.kick ? foot : false; S.actPh = 0; cut = A.kick ? 0.1 : a.name.indexOf('dive') === 0 ? 0.12 : A.loop || A.upper ? 0.3 : 0.16; }
         S.actT = a.t; S.actUpper = !!A.upper || (!!A.half && v > 1.6 && a.name !== 'control');
-        S.actPh = A.upper ? S.actPh + dt * A.rate : clamp(a.t / (a.dur || 1), 0, 1); if (A.at) S.actPh = S.actPh < A.at[0] ? S.actPh / A.at[0] * A.at[1] : A.at[1] + (S.actPh - A.at[0]) / (1 - A.at[0]) * (1 - A.at[1]); S.actW += (1 - S.actW) * (1 - Math.exp(-dt * 22)); if (S.actW > 0.985) S.actW = 1;
-      } else { S.actN = null; S.actW *= Math.exp(-dt * 9); if (S.actW < 0.01) S.actW = 0; }
-      if (S.actW > 0 && S.actClip) { S.actClip.wrap = S.actClip.loop; sample(S.actClip, S.actPh, S.actMir, T2); if (S.actUpper) { blend(P, T2, S.actW * 0.96, 1, 14); if (S.actN === 'celebrate' && v < 0.6) P.h[1] += Math.abs(Math.sin(S.actPh * Math.PI * 2)) * 0.16 * S.actW; } else { if (A && A.dx) { var kx = Math.sin(Math.PI * clamp(S.actPh / (A.at[1] * 2), 0, 1)); T2.h[0] += (foot ? -1 : 1) * A.dx * kx; } blend(P, T2, S.actW); } }
+        S.actPh = A.upper || A.loop ? S.actPh + dt * A.rate : clamp(a.t / (a.dur || 1), 0, 1); if (A.at) S.actPh = S.actPh < A.at[0] ? S.actPh / A.at[0] * A.at[1] : A.at[1] + (S.actPh - A.at[0]) / (1 - A.at[0]) * (1 - A.at[1]); S.actW = A.kick && !A.half && v > 1.5 ? 1 - sm01((S.actPh - 0.7) / 0.3) * 0.9 : a.name === 'control' ? lerp(0.95, 0.3, clamp((v - 1.2) / 3, 0, 1)) : 1; // correndo, o domínio não trava as pernas; o fim do chute já se dissolve na corrida
+      } else { if (S.actN) cut = Math.max(cut, 0.26); S.actN = null; S.actW = 0; }
+      if (S.actW > 0 && S.actClip) { S.actClip.wrap = S.actClip.loop; if (!(isGK && a && window.Keeper3D && Keeper3D.pose(a, D, T2, T1, sample, blend))) sample(S.actClip, S.actPh, S.actMir, T2); if (S.actUpper) { blend(P, T2, S.actW * 0.96, 1, 14); if (S.actN === 'celebrate' && v < 0.6) P.h[1] += Math.abs(Math.sin(S.actPh * Math.PI * 2)) * 0.16 * S.actW; } else { if (A && A.dx) { var kx = Math.sin(Math.PI * clamp(S.actPh / (A.at[1] * 2), 0, 1)); T2.h[0] += (foot ? -1 : 1) * A.dx * kx; } blend(P, T2, S.actW); } }
+      if (p.seat) P.h[1] += p.seat;
+      In.run(P, cut, dt);
       // olhar para a bola
       var ty = 0, tp = 0; if (m && m.ball && !(S.actN === 'fall' || S.actN === 'sad')) { var bx = m.ball.x - p.x, bz = m.ball.z - p.z, d = Math.hypot(bx, bz); if (d > 0.25) { ty = wrapPi(Math.atan2(bx, bz) - S.yaw); if (Math.abs(ty) > 2.3) ty = 0; ty = clamp(ty, -1.15, 1.15); tp = clamp(Math.atan2(1.62 * L.height - (m.ball.y || 0), Math.max(d, 0.5)), -0.55, 0.6) * (d < 12 ? 1 : 0.5); } }
       var hk = 1 - Math.exp(-dt * 7), w = 1 - (S.actW > 0.5 && !S.actUpper ? 0.55 : 0); S.hy += (ty * w - S.hy) * hk; S.hp += (tp * 0.75 * w - S.hp) * hk;
       preRot(P.q, CHEST * 4, 0, 1, 0, S.hy * 0.14); preRot(P.q, NECK * 4, 1, 0, 0, S.hp * 0.4); preRot(P.q, NECK * 4, 0, 1, 0, S.hy * 0.38); preRot(P.q, HEAD * 4, 1, 0, 0, S.hp * 0.5); preRot(P.q, HEAD * 4, 0, 1, 0, S.hy * 0.42);
+      if (isGK && window.Keeper3D) Keeper3D.reach(p, m, S, L, S.yaw, P, J, D.man.par, CLAV, dt);
       computeBones(P, J, skel.boneMatrices, 1); skel.boneTexture && (skel.boneTexture.needsUpdate = true);
       // sombra de contato acompanha o quadril
       var hx = GP[0], hz = GP[2], lift = clamp(GP[1] - 1.05, 0, 0.6), low = clamp((0.75 - GP[1]) / 0.55, 0, 1); sh.position.set(hx * 0.9, 0.018, hz * 0.6); sh.scale.set(lerp(0.95, 1.7, low) * (1 - lift * 0.5), 1, lerp(0.8, 1.05, low) * (1 - lift * 0.5)); sh.material.opacity = (q.shadow ? 0.45 : 0.75) * (1 - lift);
@@ -353,8 +432,15 @@
         S.frame++; var ev = p.act && d < 45 ? 1 : d < q.half ? 1 : d < q.third ? 2 : 3; if (!first && S.frame % ev) return;
         first = false; pose(p, m, pend); pend = 0;
       },
-      // posição mundial de um osso ('head','handL','handR','footL','footR') após o último update
-      setKit: function (k2) { var o2 = kitTexture(k2, { num: ref.num, name: o.noName ? '' : shirtName(ref), longa: L.longa, boots: L.boots, glove: isGK ? gl : null, ref: o.noName }, o.preview ? 1024 : q.kit); mKit.map.dispose(); mKit.map = o2; },
+      // posição mundial de um osso ('head','handL','handR','footL','footR','hips') após o último update; na mão, o centro da palma
+      bone: function (n, out) {
+        var j = { head: HEAD, handL: HAND_L, handR: HAND_R, footL: FOOT_L, footR: FOOT_R, hips: HIPS }[n], M = skel.boneMatrices, m = j * 16, x = J[j][0], y = J[j][1], z = J[j][2]; out = out || new THREE.Vector3();
+        if (j === HAND_L || j === HAND_R) { var f = J[j - 1]; x += (x - f[0]) * 0.36; y += (y - f[1]) * 0.36; z += (z - f[2]) * 0.36; }
+        out.set(M[m] * x + M[m + 4] * y + M[m + 8] * z + M[m + 12], M[m + 1] * x + M[m + 5] * y + M[m + 9] * z + M[m + 13], M[m + 2] * x + M[m + 6] * y + M[m + 10] * z + M[m + 14]);
+        root.updateMatrixWorld(true); return body.localToWorld(out);
+      },
+      joint: function (j, out) { var e = skel.boneMatrices, k = j * 16, a = J[j], b = body.scale; out = out || new THREE.Vector3(); out.set((e[k] * a[0] + e[k + 4] * a[1] + e[k + 8] * a[2] + e[k + 12]) * b.x, (e[k + 1] * a[0] + e[k + 5] * a[1] + e[k + 9] * a[2] + e[k + 13]) * b.y, (e[k + 2] * a[0] + e[k + 6] * a[1] + e[k + 10] * a[2] + e[k + 14]) * b.z); return out.applyAxisAngle(root.up, root.rotation.y).add(root.position); },
+      setKit: function (k2) { var o2 = kitTexture(k2, { num: ref.num, name: o.noName ? '' : shirtName(ref), longa: L.longa, boots: L.boots, sock: L.sock, legCol: st.leg, glove: isGK ? gl : null, ref: o.noName }, o.preview ? 1024 : q.kit); mKit.map.dispose(); mKit.map = o2; },
       dispose: function () { if (root.parent) root.parent.remove(root); releaseSkin(st); mKit.map.dispose(); mats.forEach(function (x) { x.dispose(); }); sh.material.dispose(); skel.dispose(); },
       _pose: pose, _S: S, _setLod: setLod, _raw: function (clip, ph, mir) { sample(D.clips[clip], ph, mir, P); computeBones(P, J, skel.boneMatrices, 1); skel.boneTexture && (skel.boneTexture.needsUpdate = true); return GP; }
     };
@@ -371,9 +457,7 @@
   // ---------- prévia para o menu ----------
   function createPreview(cv, o) {
     var renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 30), pl = null, raf = 0, dead = false, last = 0, ang = 0.35, drag = null, tok = 0, zoom = (o && o.focus) || 'body';
-    renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.setClearColor(0, 0);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8272, 0.6));
-    var kL = new THREE.DirectionalLight(0xfff1dd, 1.15); kL.position.set(2.2, 3.2, 3.4); scene.add(kL); var rL = new THREE.DirectionalLight(0xdfe9ff, 0.95); rL.position.set(-3, 2.6, -2.6); scene.add(rL); var fL = new THREE.DirectionalLight(0xffffff, 0.28); fL.position.set(-3, 1, 3); scene.add(fL);
+    window.Grade.apply(renderer, 'estudio'); renderer.setClearColor(0, 0); window.Grade.lights(scene); // luz e tom: js/grade.js
     var piv = new THREE.Group(); scene.add(piv);
     function size() { var w = cv.clientWidth || cv.width, h = cv.clientHeight || cv.height, r = Math.min(window.devicePixelRatio || 1, 2); if (cv._w !== w || cv._h !== h) { cv._w = w; cv._h = h; renderer.setPixelRatio(r); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); } }
     function set(n) {
@@ -382,17 +466,20 @@
         pl = build({ ref: o.ref || {}, kit: o.kit || {}, isGK: o.isGK || (o.ref && o.ref.pos === 'GK'), quality: 'alta', preview: true }); pl._setLod(0); piv.add(pl.root); pl.root.traverse(function (x) { x.castShadow = x.receiveShadow = false; });
       });
     }
-    function down(e) { drag = { x: e.clientX, a: ang }; } function move(e) { if (drag) ang = drag.a + (e.clientX - drag.x) * 0.012; } function up() { drag = null; }
-    cv.addEventListener('pointerdown', down); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+    // parado; só gira com o dedo (no palco girado em retrato, o horizontal do jogo é o vertical da tela)
+    function along(e) { return window.STAGE && window.STAGE.rot ? e.clientY : e.clientX; }
+    cv.style.touchAction = 'none'; cv.style.cursor = 'grab';
+    function down(e) { drag = { x: along(e), a: ang }; } function move(e) { if (drag) ang = drag.a + (along(e) - drag.x) * 0.012; } function up() { drag = null; }
+    cv.addEventListener('pointerdown', down); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     var time = 0;
     function frame(ts) {
-      if (dead) return; raf = requestAnimationFrame(frame); var dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; size(); time += dt; if (!drag && !o.still) ang += dt * 0.32; piv.rotation.y = ang;
+      if (dead) return; raf = requestAnimationFrame(frame); var dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; size(); time += dt; piv.rotation.y = ang;
       var face = zoom === 'face'; cam.position.set(0, face ? 1.66 : 1.12, face ? 1.55 : (cam.aspect < 0.62 ? 4.6 * 0.62 / cam.aspect : 4.6)); cam.lookAt(0, face ? 1.62 : 0.92, 0);
       if (pl) pl._raw('pose', time / 3.6, false); renderer.render(scene, cam);
     }
     set(o); raf = requestAnimationFrame(frame);
-    return { set: set, dispose: function () { dead = true; cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); if (pl) pl.dispose(); renderer.dispose(); }, get angle() { return ang; }, set angle(v) { ang = v; } };
+    return { set: set, dispose: function () { dead = true; cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); if (pl) pl.dispose(); renderer.dispose(); }, get angle() { return ang; }, set angle(v) { ang = v; } };
   }
 
-  window.Players3D = { load: load, create: create, createReferee: createReferee, createPreview: createPreview, HAIR_LABELS: ['Raspado', 'Máquina', 'Curto', 'Topete', 'Penteado para trás', 'Franja lateral', 'Black power', 'Tranças nagô', 'Rabo de cavalo', 'Longo'], _data: function () { return D; } };
+  window.Players3D = { load: load, create: create, createReferee: createReferee, createPreview: createPreview, HAIR_LABELS: ['Raspado', 'Máquina', 'Curto', 'Topete', 'Penteado para trás', 'Franja lateral', 'Black power', 'Tranças nagô', 'Rabo de cavalo', 'Longo', 'Moicano', 'Topo reto', 'Cachos com degradê', 'Twists', 'Dreads', 'Coque'], HAIR_COLORS: HAIRCOL, BOOT_COLORS: BOOTS.map(function (b) { return b[0]; }), BEARD_LABELS: ['Sem barba', 'Por fazer', 'Cavanhaque', 'Cheia', 'Bigode', 'Só no queixo', 'Contorno'], _data: function () { return D; } };
 })();
