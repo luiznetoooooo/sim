@@ -74,3 +74,7 @@ Pedido: jogo mais rápido, passes mais fortes, jogadores menos travados, goleiro
 - **Domínio:** peito, coxa, pé alto, sola e para o lado; o corpo dá uma passada até a bola rasteira que chega longe do pé.
 - **Corpo:** braços refeitos em 16 clipes, mãos relaxada, semi, punho e aberta; rosto com fala, grito, esforço, tristeza e piscar; camisa com pesos, barra e mangas novos.
 - **Falta melhorar:** pontinhas na barra da camisa com a coxa erguida, dedo mínimo no punho, lançamento longo com pouco acerto, desarmes menos frequentes.
+
+## Próxima rodada (aguardando o usuário aprovar o plano)
+Pedido: gol muito difícil na dificuldade máxima; passes no ponto futuro e com força medida (o passe que abre o lance dos Melhores momentos deixa o jogador parado); braço para dentro (vai mandar print); novas cutscenes (substituição, time perdendo e jogador correndo para buscar a bola, camisa para a torcida e outras). **Pediu relatório antes de mexer em qualquer coisa.**
+Medido na dificuldade máxima, chutes simulados com mira humana: 24% gol, 60% defesa, 15% fora; de 11 a 23 m só 7% de gol. Passe em curso para o usuário, ele correndo para o gol: a bola fica para trás em mais da metade e ele domina 10%.
