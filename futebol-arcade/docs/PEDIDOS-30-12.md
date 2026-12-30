@@ -98,3 +98,24 @@ Feito: imagem (HDR, sombras, pele, níveis Automática e Ultra), estádio, subst
 Corrigido na integração: nas cenas os jogadores usavam o modelo de longe (número torto e rosto simples); textura da camisa de quem joga maior.
 Fora: ônibus (segunda tentativa ainda com cara de plástico).
 Pendente: final decidida nos pênaltis mostra a cena de empate; lançamento longo e cruzamento erram; companheiros deslizam na comemoração; rostos do banco deformados de muito perto; desempenho em iPad real não medido.
+
+## Entrega 3 (lista de 30/12, 20h; SÓ COMEÇAR QUANDO O USUÁRIO MANDAR)
+Retorno: rodou bem liso no iPad, com uma travada que fechou o jogo. Comemoração do gol = melhor cena. Uso em 29%.
+**Bugs**
+1. Fechou sozinho uma vez: suspeita de memória (texturas da Entrega 2). Medir e reduzir.
+2. Listras escuras horizontais no gramado (prints 19:34 e 19:43): suspeita de sombra riscando o chão (bias/normalBias em stadium.js l.712).
+3. Uniformes iguais ou parecidos: sempre bem diferentes. Print FOR x FLU 19:43: os DOIS times inteiros de preto, só o 37 certo; nomes, números e punhos corretos. Suspeita: `kitBaseCache` (players3d.js) esvaziado pelo iPad por falta de memória. Além disso, matchSpec só compara a cor principal da camisa (não calção, segunda cor, goleiros, juiz) e stadium.js l.737 escolhe o uniforme visitante por outra regra.
+4. Pontinhos brancos piscando em volta de fotógrafos e banco (prints).
+**Cutscenes**
+5. Buscar a bola: movimento travado, bola atravessa o corpo. Fluidez e bola presa na mão/braço.
+6. Melhor em campo: gostou muito; troféu atravessa a mão/braço. Bolas do canto muito facetadas.
+7. Comemorações: pelo menos mais 2 e sensação de repetição (hoje 8, muitas dividem os mesmos gestos).
+8. Entrevista: mais ambiente; mais variedade de perguntas e respostas. (Visto: rosto da repórter, câmera inicial parada em fundo vazio.)
+**Menu**
+9. Continua bonito, mas tirar a "cara de IA".
+**Jogabilidade**
+10. Melhores momentos inspirados no EA FC de console (pesquisar): contagem 3, 2, 1 e informações da chance antes de começar.
+11. Neles, os companheiros devem priorizar o passe descrito no lance, e não chutar.
+12. Botões inspirados no FIFA Mobile (pesquisar): botão de drible com a bola; três chutes: normal, colocado e rasteiro (só esses).
+13. Reorganizar os botões: Corrida um pouco maior, Chute acima etc.
+**Já pendentes:** cena da final nos pênaltis; lançamento e cruzamento; rosto dos reservas; companheiros deslizando.
