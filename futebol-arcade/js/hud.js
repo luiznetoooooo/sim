@@ -38,15 +38,15 @@ const ICON = {
   ff: S('<path d="m5 8 9 8-9 8zm11 0 9 8-9 8z" class="fill"/>')
 };
 
-/* Botões por contexto; ação = campo do input. O chute fica sempre em b; 'solta' é a bola sem dono que o usuário pode alcançar */
+/* Botões por contexto; ação = campo do input. O chute fica sempre em b, o botão grande; 'solta' é a bola sem dono que o usuário pode alcançar */
 const SETS = {
   mine: { a: ['pass', 'Passe'], b: ['shoot', 'Chute'], c: ['lob', 'Lançar'], d: ['through', 'Enfiada'], e: ['sprint', 'Corrida'] },
   solta: { a: ['pass', 'Passe'], b: ['shoot', 'Chute'], c: ['lob', 'Lançar'], d: ['slide', 'Carrinho'], e: ['sprint', 'Corrida'] },
   ours: { a: ['call', 'Pedir'], b: ['shoot', 'De primeira'], e: ['sprint', 'Corrida'] },
-  theirs: { a: ['press', 'Pressão'], b: ['slide', 'Carrinho'], e: ['sprint', 'Corrida'] }
+  theirs: { a: ['slide', 'Carrinho'], b: ['press', 'Pressão'], e: ['sprint', 'Corrida'] }
 };
 /* Centros a partir do canto inferior da mão que joga: [x, y, tamanho] em unidades de 390 px de altura */
-const LAYOUT = { a: [76, 72, 78], b: [54, 176, 68], c: [128, 166, 58], d: [177, 110, 58], e: [182, 38, 58] };
+const LAYOUT = { a: [54, 180, 66], b: [78, 74, 86], c: [128, 166, 58], d: [177, 110, 58], e: [182, 38, 58] };
 const KEYS = { KeyJ: 'pass', KeyK: 'shoot', KeyL: 'lob', KeyI: 'through', KeyU: 'slide' };
 const SHOOT_T = 0.85;
 
@@ -172,9 +172,9 @@ function mount(root, ctx) {
     }
   }
 
-  // O botão acabou de trocar sob o dedo: vale o que a pessoa via. Chute nunca vira carrinho, nem pressão ou pedido vira passe.
+  // O botão acabou de trocar sob o dedo: vale o que a pessoa via. Chute nunca vira pressão, nem carrinho ou pedido vira passe.
   function actOf(b) {
-    if (clk - b.oldT < 0.2 && (b.old === 'shoot' && b.act === 'slide' || b.act === 'pass' && (b.old === 'press' || b.old === 'call'))) return b.old;
+    if (clk - b.oldT < 0.2 && (b.old === 'shoot' && b.act === 'press' || b.act === 'pass' && (b.old === 'slide' || b.old === 'call'))) return b.old;
     return b.act;
   }
 

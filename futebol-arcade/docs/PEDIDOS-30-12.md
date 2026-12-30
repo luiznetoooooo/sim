@@ -80,3 +80,6 @@ Pedido: gol muito difícil na dificuldade máxima; passes no ponto futuro e com 
 Medido na dificuldade máxima, chutes simulados com mira humana: 24% gol, 60% defesa, 15% fora; de 11 a 23 m só 7% de gol. Passe em curso para o usuário, ele correndo para o gol: a bola fica para trás em mais da metade e ele domina 10%.
 Acrescentado depois: **brigas** dentro do jogo (ex.: depois de uma falta); **tentar de novo a cena do ônibus**; **comemorações em movimento**, porque hoje o jogador para para comemorar e fica irreal. Continua valendo: só começar depois do sim do usuário.
 Acrescentado também: cena de **melhor em campo**; **mais de uma câmera** na mesma cena (a comemoração vista de um ângulo e depois de outro); **melhorar o ambiente do estádio**.
+**Aprovado para começar pela Entrega 1** (passe, goleiro e chute, braços, comemorações com várias câmeras), usando um agente por parte, que podem criar ajudantes. Depois a Entrega 2.
+- Entrega 1, a mais: **trocar o botão de passe pelo de chute**, para o Chute ser o maior (feito).
+- Entrega 2, a mais: **o mais realista possível**, referência nos melhores jogos atuais: sombras, luzes, rostos, gramado, estádio, tudo; parecer jogo de última geração e não de celular, rodando muito bem. Aceita rodar fora do Claude se precisar.

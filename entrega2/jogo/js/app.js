@@ -1,0 +1,898 @@
+/* Menus do Rumo ao Estrelato: abertura, criação, hub, pré e pós-jogo.
+ * Conversa só com Career, Players3D, CameraRig, Match, Social e Save; nenhum estado de carreira mora aqui. */
+const App = (() => {
+'use strict';
+
+/* ================= utilidades ================= */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const G = n => (typeof window[n] !== 'undefined' ? window[n] : undefined);
+const mod = {                       // globais podem ser `const` de script clássico (não viram window.X)
+  get Career() { try { return Career; } catch (e) { return G('Career'); } },
+  get Players3D() { try { return Players3D; } catch (e) { return G('Players3D'); } },
+  get CameraRig() { try { return CameraRig; } catch (e) { return G('CameraRig'); } },
+  get Match() { try { return Match; } catch (e) { return G('Match'); } },
+  get Engine() { try { return Engine; } catch (e) { return G('Engine'); } },
+  get Social() { try { return Social; } catch (e) { return G('Social'); } }
+};
+const errors = [];
+function safe(fn, fallback, tag) {
+  try { const v = fn(); return v == null ? fallback : v; }
+  catch (e) { errors.push((tag || '') + ' ' + (e && e.message)); if (window.console) console.warn('[menu]', tag || '', e); return fallback; }
+}
+const pick = (o, keys, d) => { for (const k of keys) if (o && o[k] != null) return o[k]; return d; };
+
+const POS = { GK: 'GOL', CB: 'ZAG', LB: 'LE', RB: 'LD', CDM: 'VOL', CM: 'MC', CAM: 'MEI', LM: 'ME', RM: 'MD', LW: 'PE', RW: 'PD', ST: 'CA' };
+const POSN = { GK: 'Goleiro', CB: 'Zagueiro', LB: 'Lateral-esquerdo', RB: 'Lateral-direito', CDM: 'Volante', CM: 'Meia central', CAM: 'Meia-atacante', LM: 'Meia-esquerda', RM: 'Meia-direita', LW: 'Ponta-esquerda', RW: 'Ponta-direita', ST: 'Centroavante' };
+const ATTR = [['pace', 'Velocidade'], ['shoot', 'Finalização'], ['pass', 'Passe'], ['dribble', 'Drible'], ['defend', 'Marcação'], ['physical', 'Físico']];
+const ATTRN = Object.fromEntries(ATTR);
+const DIVN = { A: 'Série A', B: 'Série B', C: 'Série C', D: 'Série D' };
+const SKIN = ['#f3d3b8', '#e2b48f', '#c98f63', '#a56b42', '#7a4a2c', '#4d2e1c'];
+const HAIR = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#cfa763', '#8f8a84', '#e9e2cf', '#a3281c', '#2352c9', '#d8579f'];   // mesma ordem de players3d.js
+const BOOTS = ['#f4f5f7', '#14161a', '#e8372c', '#d8f13a', '#2f7df0', '#ff6a1f', '#f25fa8', '#21d3b8', '#d9b04a', '#7a3ff2', '#0b0c0e', '#0d7a4a'];
+const LOOKN = { hair: 16, beard: 7, brow: 4 }, BROWS = ['Fina', 'Reta', 'Grossa', 'Marcada'], BEARDS = ['Sem barba', 'Por fazer', 'Cavanhaque', 'Cheia', 'Bigode', 'Só no queixo', 'Contorno'];
+const DIFF = ['Iniciante', 'Amador', 'Profissional', 'Craque', 'Lenda'];
+const DEFAULTS = { matchMinutes: 8, difficulty: 1, camera: '', camV: 2, quality: 'media', sound: true, side: 'direita', buttons: 'normal', radar: true, replay: true };
+
+const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const SEM = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+function parseDate(d) {
+  if (!d) return null;
+  const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d);
+  const x = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(d);
+  return isNaN(x) ? null : x;
+}
+const fmtDate = d => { const x = parseDate(d); return x ? x.getDate() + ' ' + MES[x.getMonth()] : esc(d || ''); };
+const fmtDay = d => { const x = parseDate(d); return x ? SEM[x.getDay()] + ', ' + x.getDate() + ' de ' + MES[x.getMonth()] : ''; };
+function money(v) {
+  v = +v || 0; const a = Math.abs(v), s = v < 0 ? '−' : '';
+  if (a >= 1e6) return s + 'R$ ' + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace('.', ',') + ' mi';
+  if (a >= 1e3) return s + 'R$ ' + Math.round(a / 1e3) + ' mil';
+  return s + 'R$ ' + Math.round(a);
+}
+const rat = r => (r == null || isNaN(r) ? '–' : (+r).toFixed(1).replace('.', ','));
+const TX = '<span class="tx">×</span>';
+const plus = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v * 10) / 10).toString().replace('.', ',');
+
+/* ================= ícones (traço 1.8, pontas retas) ================= */
+const I = (() => {
+  const w = p => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${p}</svg>`;
+  return {
+    whistle: w('<path d="M3 9h12l5-3v5l-3 1a6 6 0 1 1-11 2H3z"/><path d="M11 12.5v.01"/>'),
+    crowd: w('<path d="M4 20v-5l3-2 3 2v5M14 20v-5l3-2 3 2v5M9 12V8l3-2 3 2v4"/><path d="M7 9.5v.01M17 9.5v.01M12 3v.01"/>'),
+    mates: w('<path d="M3 12l4-5 5 3 5-3 4 5-6 6-3-2-3 2z"/><path d="M12 10l-3 3 2 2 3-3"/>'),
+    mail: w('<path d="M3 6h18v12H3z"/><path d="M3.5 7l8.5 6 8.5-6"/>'),
+    next: w('<path d="M9 5l7 7-7 7"/>'), back: w('<path d="M15 5l-7 7 7 7"/>'),
+    plus: w('<path d="M12 5v14M5 12h14"/>'), minus: w('<path d="M5 12h14"/>'),
+    play: w('<path d="M7 5l12 7-12 7z"/>'), skip: w('<path d="M5 6l7 6-7 6zM13 6l7 6-7 6z"/>'),
+    cup: w('<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3v1a4 4 0 0 0 4 4M17 6h4v1a4 4 0 0 1-4 4M12 15v4M8 20h8"/>'),
+    ball: w('<circle cx="12" cy="12" r="8.5"/><path d="M12 8l4 3-1.5 4.5h-5L8 11zM12 8V3.7M16 11l4-1.3M14.500 15.500l2.500 3.500M9.500 15.500L7 19M8 11l-4-1.300"/>'),
+    paper: w('<path d="M4 4h13v16H6a2 2 0 0 1-2-2zM17 9h3v9a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4"/>'),
+    pen: w('<path d="M4 20l1-5L16 4l4 4L9 19z"/>'), money: w('<path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.500"/>'),
+    star: w('<path d="M12 3.500l2.600 5.600 6 .700-4.500 4.100 1.300 6-5.400-3.100-5.400 3.100 1.300-6L3.400 9.800l6-.700z"/>')
+  };
+})();
+
+/* ================= camisa desenhada (identidade do clube, sem escudo) ================= */
+let uid = 0;
+function kitSVG(kit, num) {
+  kit = kit || {};
+  const a = kit.shirt || '#dfe6d8', b = kit.shirt2 || a, id = 'k' + (++uid);
+  const body = 'M16 7l6-3c2 3 14 3 16 0l6 3 12 9-7 11-6-4v31H17V23l-6 4L4 16z';
+  let p = '';
+  switch (kit.pattern) {
+    case 'stripes': p = [19, 29, 39].map(x => `<path d="M${x - 1} 0h5v60h-5z"/>`).join('') + '<path d="M9 0h5v60H9zM49 0h5v60h-5z"/>'; break;
+    case 'hoops': p = [13, 26, 39, 52].map(y => `<path d="M0 ${y}h60v6.500H0z"/>`).join(''); break;
+    case 'half': p = '<path d="M30 0h30v60H30z"/>'; break;
+    case 'sash': p = '<path d="M12 4l9-4 28 48v12h-6z"/>'; break;
+    case 'sleeves': p = '<path d="M0 0h17v60H0zM43 0h17v60H43z"/>'; break;
+    default: p = '<path d="M22 3c2 4 14 4 16 0l3 1c-3 7-19 7-22 0z"/>';
+  }
+  const n = num != null ? `<text x="30" y="43" text-anchor="middle" font-size="22" font-weight="850" style="font-family:var(--font);font-stretch:75%" fill="${esc(kit.num || '#fff')}" stroke="${esc(a)}" stroke-width="3" paint-order="stroke">${esc(num)}</text>` : '';
+  return `<svg class="kit" viewBox="0 0 60 58" aria-hidden="true"><clipPath id="${id}"><path d="${body}"/></clipPath><g clip-path="url(#${id})"><path d="M0 0h60v60H0z" fill="${esc(a)}"/><g fill="${esc(b)}">${p}</g></g><path d="${body}" fill="none" stroke="#021409" stroke-opacity=".6" stroke-width="1.400"/>${n}</svg>`;
+}
+const kitOf = club => (club && club.kits && club.kits[0]) || (club && club.kit) || {};
+
+const FLAGS = {
+  BRA: '<path fill="#1f8a4c" d="M0 0h30v20H0z"/><path fill="#f4cf3a" d="M15 2.500L27 10 15 17.500 3 10z"/><circle cx="15" cy="10" r="4" fill="#26407c"/>',
+  ARG: '<path fill="#86bce6" d="M0 0h30v20H0z"/><path fill="#fff" d="M0 6.700h30v6.600H0z"/><circle cx="15" cy="10" r="2" fill="#e4b033"/>',
+  POR: '<path fill="#c9283a" d="M0 0h30v20H0z"/><path fill="#1d6b43" d="M0 0h12v20H0z"/><circle cx="12" cy="10" r="3.500" fill="#f1cf3f"/>',
+  ESP: '<path fill="#c32b32" d="M0 0h30v20H0z"/><path fill="#f1c132" d="M0 5h30v10H0z"/>',
+  ENG: '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#c9283a" d="M13 0h4v20h-4zM0 8h30v4H0z"/>',
+  ITA: '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#1f8a4c" d="M0 0h10v20H0z"/><path fill="#c9283a" d="M20 0h10v20H20z"/>',
+  GER: '<path fill="#222" d="M0 0h30v7H0z"/><path fill="#c9283a" d="M0 6.700h30v6.600H0z"/><path fill="#eebc3a" d="M0 13.300h30V20H0z"/>'
+};
+const flag = c => `<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${FLAGS[c]}<path d="M.5.5h29v19H.5z" fill="none" stroke="#1d1710" stroke-opacity=".25"/></svg>`;
+const DRAFT_KIT = { shirt: '#ffd21f', shirt2: '#0e7039', pattern: 'solid', shorts: '#1f4fc4', socks: '#f4f7ee', num: '#0b6131' };
+const COUNTRIES = [['BRA', 'Brasil'], ['ARG', 'Argentina'], ['POR', 'Portugal'], ['ESP', 'Espanha'], ['ENG', 'Inglaterra'], ['ITA', 'Itália'], ['GER', 'Alemanha']];
+
+// linhas de campo em perspectiva, motivo de fundo da abertura e do fim de temporada
+const PITCHLINE = `<svg class="pitchline" viewBox="0 0 844 390" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><path d="M430 330H904M632 238V390"/><ellipse cx="632" cy="330" rx="228" ry="52"/><ellipse cx="632" cy="330" rx="5" ry="2"/></svg>`;
+const FIELD = `<svg class="lines" viewBox="0 0 105 68" preserveAspectRatio="none" aria-hidden="true"><path d="M2 2h101v64H2zM52.500 2v64M2 14h16v40H2M103 14H87v40h16M2 25h5.500v18H2M103 25h-5.500v18h5.500"/><ellipse cx="52.500" cy="34" rx="9" ry="9"/></svg>`;
+
+// campo em pé, em metros (68 x 105) com 3 m de sobra; o gol atacado fica em cima
+const VFIELD = `<svg class="lines" viewBox="-3 0 74 105" aria-hidden="true"><path d="M0 2h68v101H0zM0 52.500h68M13.800 2v16.500h40.400V2M24.800 2v5.500h18.400V2M13.800 103V86.500h40.400V103M24.800 103v-5.500h18.400v5.500M26.700 18.500a9.150 9.150 0 0 0 14.600 0M26.700 86.500a9.150 9.150 0 0 1 14.600 0M30.300 2V.500h7.400V2"/><circle cx="34" cy="52.500" r="9.150"/><circle cx="34" cy="52.500" r=".4"/></svg>`;
+
+/* ================= números que contam, barras que enchem, figurinha e forma ================= */
+const still = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const memo = { n: {}, b: {} };         // último valor mostrado de cada número e barra: o próximo desenho parte dele
+const nfmt = (v, d) => (d ? v.toFixed(d).replace('.', ',') : String(Math.round(v)));
+const cnt = (v, k, d) => `<span data-n="${+v || 0}" data-m="${k}" data-d="${d || 0}">${nfmt(+v || 0, d)}</span>`;
+const bar = (v, k, cls) => `<div class="bar"><i class="${cls || ''}" data-b="${k}" style="--v:${clamp(v, 0, 1)}"></i></div>`;
+function animate(root, fresh) {
+  $$('[data-b]', root).forEach(i => {
+    const k = i.dataset.b, to = i.style.getPropertyValue('--v'), from = fresh || memo.b[k] == null ? 0 : memo.b[k]; memo.b[k] = to;
+    if (String(from) === to || still()) return;
+    i.style.transition = 'none'; i.style.setProperty('--v', from); void i.offsetWidth; i.style.transition = ''; i.style.setProperty('--v', to);
+  });
+  $$('[data-n]', root).forEach(e => {
+    const k = e.dataset.m, to = +e.dataset.n, d = +e.dataset.d, from = fresh || memo.n[k] == null ? 0 : memo.n[k]; memo.n[k] = to;
+    if (from === to || still()) return;
+    const t0 = performance.now(), dur = fresh ? 750 : 420;
+    const f = t => { if (!e.isConnected) return; const x = Math.min(1, Math.max(0, (t - t0) / dur)); e.textContent = nfmt(from + (to - from) * (1 - Math.pow(1 - x, 3)), d); if (x < 1) requestAnimationFrame(f); };
+    e.textContent = nfmt(from, d); requestAnimationFrame(f);
+  });
+}
+const fig = (r, kit, sub, big) => `<div class="fig"><div class="fig-in"><span class="o">${big != null ? big : r.ovr}</span><span class="p">${POS[r.pos] || ''}</span>${kitSVG(kit, r.num)}</div><p class="nm ell">${esc(r.name)}</p><p class="sb ell">${esc(sub || '')}</p></div>`;
+const RES = { V: 'Vitória', E: 'Empate', D: 'Derrota' };
+const formOf = l => (l && l.length ? `<span class="fm" role="img" aria-label="Últimos jogos: ${l.map(x => RES[x]).join(', ')}">${l.map(x => `<i class="${x}">${x}</i>`).join('')}</span>` : '');
+
+/* ================= palco: tamanho, escala e giro ================= */
+const stage = () => document.getElementById('stage');
+const app = () => document.getElementById('app');
+const STAGE = window.STAGE = { rot: false, w: 0, h: 0, u: 1, toLocal: (x, y) => (STAGE.rot ? { x: y, y: STAGE.vw - x } : { x, y }) };
+let inMatch = false;
+function layout() {
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') return;    // teclado aberto não muda o palco
+  const W = window.innerWidth, H = window.innerHeight;
+  const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  STAGE.rot = H > W && (coarse || W <= 620);
+  STAGE.vw = W; STAGE.w = STAGE.rot ? H : W; STAGE.h = STAGE.rot ? W : H;
+  STAGE.u = clamp(Math.min(STAGE.w / 844, STAGE.h / 390), .84, 2.4);
+  const s = stage().style;
+  s.width = STAGE.w + 'px'; s.height = STAGE.h + 'px';
+  s.transform = STAGE.rot ? `translateX(${W}px) rotate(90deg)` : 'none';
+  document.documentElement.style.fontSize = inMatch ? '' : 10 * STAGE.u + 'px';
+  s.setProperty('--sh', STAGE.h / STAGE.u / 10 + 'rem');      // altura do palco em rem: medida fixa para o campinho (altura em % com aspect-ratio não é confiável no Safari)
+  window.dispatchEvent(new CustomEvent('stageresize', { detail: STAGE }));
+}
+
+/* ================= jogador 3D (um só canvas, reaproveitado entre telas) ================= */
+const hero = {
+  canvas: null, pv: null, state: 'off', key: '',
+  mount(ref, kit) {
+    const holder = $('.hero3d', app());
+    if (!holder) { this.pause(); return; }
+    const P = mod.Players3D;
+    const fb = () => { holder.innerHTML = `<div class="fallback">${kitSVG(kit, ref.num)}</div>`; };
+    if (!P || !P.createPreview || this.state === 'fail') return fb();
+    if (!this.canvas) { this.canvas = document.createElement('canvas'); this.canvas.setAttribute('aria-hidden', 'true'); }
+    holder.innerHTML = ''; holder.appendChild(this.canvas);
+    const key = JSON.stringify([ref.app, ref.height, ref.num, ref.name, kit]);
+    this.want = { ref: Object.assign({}, ref), kit };
+    if (this.pv) { if (key !== this.key) { this.key = key; safe(() => this.pv.set(this.want), 0, 'preview.set'); } return; }
+    this.key = key;
+    if (this.state === 'loading') return;
+    this.state = 'loading';
+    Promise.resolve(P.load ? P.load() : null).then(() => {
+      if (this.state !== 'loading' || !this.canvas || !this.canvas.isConnected) { this.state = 'off'; return; }
+      this.pv = P.createPreview(this.canvas, this.want); this.state = 'on';
+    }).catch(e => { errors.push('preview ' + e.message); this.state = 'fail'; this.canvas = null; const h = $('.hero3d', app()); if (h) fb(); });
+  },
+  pause() { if (this.pv) this.drop(); },
+  drop() {
+    if (this.pv) {
+      safe(() => this.pv.dispose(), 0, 'preview.dispose');
+      // o navegador limita contextos WebGL vivos: devolve este na hora, antes de a partida pedir o dela
+      const cv = this.canvas, gl = cv && (cv.getContext('webgl2') || cv.getContext('webgl')), x = gl && gl.getExtension('WEBGL_lose_context');
+      if (x && !gl.isContextLost()) x.loseContext();
+    }
+    this.pv = null; this.canvas = null; this.state = this.state === 'fail' ? 'fail' : 'off'; this.key = '';
+  }
+};
+
+/* ================= estado e desenho ================= */
+const S = { C: null, view: 'open', tab: 'home', sub: {}, make: null, step: 0, saved: null };
+const act = {};                       // ações chamadas por data-a
+let kb = false;
+
+function draw(html, cls) {
+  const el = app();
+  const f = document.activeElement, mark = f && el.contains(f) && f.dataset.a ? [f.dataset.a, f.dataset.v] : null;
+  const tops = $$('.scroll[data-k]', el).map(s => [s.dataset.k, s.scrollTop]);
+  const changed = el.dataset.view !== cls; el.classList.toggle('still', !changed);
+  el.dataset.view = cls;
+  el.innerHTML = html;
+  tops.forEach(([k, t]) => { const s = $(`.scroll[data-k="${k}"]`, el); if (s) s.scrollTop = t; });
+  if (changed) $$('.scroll .me', el).forEach(m => { const s = m.closest('.scroll'); s.scrollTop = Math.max(0, m.offsetTop - s.clientHeight / 2); });
+  animate(el, changed);
+  if (kb) {
+    const t = (mark && $$('[data-a]', el).find(n => n.dataset.a === mark[0] && n.dataset.v === mark[1] && !n.disabled)) || $('.btn.main:not(:disabled)', el) || $('[aria-selected=true]', el) || $('button:not(:disabled)', el);
+    if (t) t.focus({ preventScroll: true });
+  }
+}
+function toast(html) {
+  $$('.note').forEach(t => t.remove());
+  const t = document.createElement('div'); t.className = 'note'; t.setAttribute('role', 'status'); t.innerHTML = html;
+  stage().appendChild(t); setTimeout(() => t.remove(), 3200);
+}
+let onEsc = null;
+function sheet(html, esc2) {
+  closeSheet();
+  const v = document.createElement('div'); v.className = 'veil'; v.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;
+  app().appendChild(v); onEsc = esc2 || closeSheet;
+  if (kb) { const b = $('button', v); if (b) b.focus(); }
+}
+function closeSheet() { $$('.veil').forEach(v => v.remove()); onEsc = null; }
+function ask(title, text, yes, fn, danger) {
+  act._yes = () => { closeSheet(); fn(); };
+  sheet(`<h2 class="d2">${title}</h2><p class="quote">${text}</p><div class="acts"><button class="btn quiet" data-a="close">Cancelar</button><button class="btn ${danger ? 'danger' : 'main'}" data-a="_yes">${yes}</button></div>`);
+}
+act.close = closeSheet;
+
+const save = () => { const s = G('Save'); if (s && S.C) safe(() => s.save(S.C), 0, 'save'); };
+const settings = () => Object.assign({}, DEFAULTS, S.C && S.C.settings);
+// carreiras salvas antes da câmera presa na bola passam a usá-la uma vez; depois vale o que a pessoa escolher
+function upgrade(C) {
+  const s = C && C.settings; if (!s) return C;
+  if (s.camV !== 2) { if (!s.camera || s.camera === 'jogador') s.camera = 'bola'; s.camV = 2; }
+  return C;
+}
+
+/* ---------- leitura tolerante dos objetos da carreira ---------- */
+const club = id => (id && typeof id === 'object' ? id : safe(() => mod.Career.clubById(S.C, id), null, 'club')) || rawClub(id) || { id, name: 'Clube', short: 'Clube' };
+function rawClub(id) { const D = window.BR_DATA || {}; for (const k in D) { const c = (D[k].clubs || []).find(x => x.id === id); if (c) return c; } return null; }
+function fx(f) {
+  if (!f) return null;
+  const h = pick(f, ['homeId', 'home', 'h']), a = pick(f, ['awayId', 'away', 'a']);
+  const score = pick(f, ['score', 'result'], null), sc = Array.isArray(score) ? score : score && Array.isArray(score.score) ? score.score : null;
+  return { raw: f, h: h && h.id ? h.id : h, a: a && a.id ? a.id : a, date: f.date, round: pick(f, ['round', 'week', 'r']), comp: pick(f, ['stageName', 'phaseName', 'competition', 'comp', 'label']), score: sc, pens: f.pens, played: f.played != null ? !!f.played : !!sc };
+}
+const isMe = id => id === S.C.clubId;
+const roundName = f => f.raw.label || 'Rodada ' + f.round;
+const compName = f => (f.raw.competition || '').replace(/^Brasileirão /, '');
+const fullRound = f => [compName(f), roundName(f)].filter(Boolean).join(', ');
+
+/* ================= abertura ================= */
+// muro: manchas de tinta, estrela e bola pintadas à mão, escorridos do título
+const WALL = `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M470 40q180-60 330 40t40 250" stroke="#ffd21f" stroke-width="34" opacity=".16"/><path d="M520 370q160 20 330-60" stroke="#3fa0ff" stroke-width="26" opacity=".2"/><path d="M612 36l17 38 41 4-31 28 9 41-36-21-36 21 9-41-31-28 41-4z" stroke="#f4f7ee" stroke-width="6" opacity=".3"/><g stroke="#f4f7ee" stroke-width="6" opacity=".26"><circle cx="452" cy="316" r="40"/><path d="M452 294l21 15-8 24h-26l-8-24zM452 294v-18M473 309l17-6M465 333l11 15M439 333l-11 15M431 309l-17-6"/></g><path d="M20 366q90-16 190-4t190-6" stroke="#ffd21f" stroke-width="9" opacity=".3"/></g>`;
+const DRIPS = `<svg class="drips" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M46 0v34M128 0v18M246 0v46M338 0v26"/><path class="w" d="M182 0v12"/></svg>`;
+function vOpen() {
+  const s = S.saved, u = s && s.user, c = s && safe(() => mod.Career.clubById(s, s.clubId), null, 'saved');
+  draw(`<section class="screen open"><svg class="wall" viewBox="0 0 844 390" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${WALL}</svg><div class="hero3d"></div>
+    <h1 class="open-title">Rumo ao<b>Estrelato</b>${DRIPS}</h1>
+    <div class="open-menu">${s ? `<button class="btn main" data-a="cont">${I.play}Continuar</button><button class="btn" data-a="new">Nova carreira</button>` : `<button class="btn main" data-a="new">${I.play}Toque para começar</button>`}</div>
+    ${s ? `<p class="open-save">${esc(u.name)}, ${POSN[u.pos] ? POSN[u.pos].toLowerCase() : ''} do ${esc(c ? c.name : '')}. Temporada ${esc(s.season)}.</p>` : ''}
+  </section>`, 'open');
+  hero.mount(u || { name: '', num: 10, height: 180, app: { skin: 3, hair: 2, hairColor: 0, beard: 1, boots: 1, sleeves: 'curta' } }, c ? kitOf(c) : DRAFT_KIT);
+}
+act.cont = () => { S.C = upgrade(S.saved); S.tab = 'home'; hub(); };
+act.new = () => {
+  const go = () => { S.make = { name: '', country: 'BRA', pos: 'ST', foot: 'R', height: 178, division: 'D', app: { skin: 2, hair: 1, hairColor: 0, beard: 0, boots: 1, sleeves: 'curta' } }; S.step = 0; vMake(); };
+  if (S.saved) ask('Começar nova carreira?', `A carreira de ${esc(S.saved.user.name)} continua guardada até você assinar o novo contrato. Depois disso, ela é substituída.`, 'Criar novo jogador', go); else go();
+};
+
+/* ================= criação do jogador ================= */
+
+const draftRef = m => ({ id: 'user', name: m.name || 'Jogador', num: m.num || 10, pos: m.pos, foot: m.foot, height: m.height, app: m.app });
+const seg = (a, opts, cur) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button data-a="${a}" data-v="${esc(v)}" aria-pressed="${String(v) === String(cur)}">${l}</button>`).join('')}</div>`;
+const stepper = (a, txt, lo, hi) => `<div class="step"><button data-a="${a}" data-v="-1" aria-label="Diminuir" ${lo ? 'disabled' : ''}>${I.minus}</button><output>${txt}</output><button data-a="${a}" data-v="1" aria-label="Aumentar" ${hi ? 'disabled' : ''}>${I.plus}</button></div>`;
+
+function lookRows(A) {
+  const sw = (k, cols) => `<div class="swatches">${cols.map((c, i) => `<button class="sw" data-a="look" data-v="${k}:${i}" aria-pressed="${A[k] === i}" aria-label="${k} ${i + 1}"><i style="background:${c}"></i></button>`).join('')}</div>`;
+  const st = (k, n, names) => stepper('look-' + k, names ? names[A[k] | 0] : ((A[k] | 0) + 1) + ' de ' + n);
+  const op = (k, names) => `<div class="seg wrap">${names.map((n, i) => `<button data-a="look" data-v="${k}:${i}" aria-pressed="${(A[k] | 0) === i}">${n}</button>`).join('')}</div>`;
+  return `<div class="look">
+    <div><label>Pele</label>${sw('skin', SKIN)}</div>
+    <div><label>Cabelo</label>${st('hair', LOOKN.hair, (mod.Players3D && mod.Players3D.HAIR_LABELS) || null)}</div>
+    <div><label>Cor do cabelo</label>${sw('hairColor', HAIR)}</div>
+    <div><label>Barba</label>${st('beard', LOOKN.beard, BEARDS)}</div>
+    <div><label>Sobrancelha</label>${st('brow', LOOKN.brow, BROWS)}</div>
+    <div><label>Tatuagem</label>${op('tattoo', ['Sem', 'Bracelete', 'Braço fechado'])}</div>
+    <div><label>Faixa na cabeça</label>${op('band', ['Sem', 'Branca', 'Preta', 'Do time'])}</div>
+    <div><label>Munhequeira</label>${op('wrist', ['Sem', 'Branca', 'Preta', 'Do time'])}</div>
+    <div><label>Segunda pele</label>${op('under', ['Sem', 'Braços', 'Pernas', 'Completa'])}</div>
+    <div><label>Meião</label>${op('sock', ['Alto', 'Baixo', 'Esparadrapo'])}</div>
+    <div><label>Chuteira</label>${sw('boots', BOOTS)}</div>
+    <div><label>Manga</label>${seg('sleeve', [['curta', 'Curta'], ['longa', 'Longa']], A.sleeves)}</div></div>`;
+}
+const curApp = () => (S.view === 'make' ? S.make.app : S.C.user.app);
+function lookChanged() {
+  if (S.view === 'make') vMake(); else { save(); hub(); }
+}
+act.look = v => { const [k, i] = v.split(':'); curApp()[k] = +i; lookChanged(); };
+act['look-hair'] = v => { const A = curApp(); A.hair = (A.hair + +v + LOOKN.hair) % LOOKN.hair; lookChanged(); };
+act['look-beard'] = v => { const A = curApp(); A.beard = (A.beard + +v + LOOKN.beard) % LOOKN.beard; lookChanged(); };
+act['look-brow'] = v => { const A = curApp(); A.brow = ((A.brow | 0) + +v + LOOKN.brow) % LOOKN.brow; lookChanged(); };
+act.sleeve = v => { curApp().sleeves = v; lookChanged(); };
+
+const POSXY = { ST: [50, 12], LW: [18, 21], RW: [82, 21], CAM: [50, 30], LM: [16, 47], CM: [50, 48], RM: [84, 47], CDM: [50, 66], LB: [18, 79], CB: [50, 84], RB: [82, 79] };
+
+function vMake() {
+  S.view = 'make';
+  const m = S.make, n = S.step;
+  const head = t => `<header class="mk-top"><button class="back" data-a="mk-back" aria-label="Voltar">${I.back}</button><h1 class="d2">${t}</h1><div class="prog" aria-label="Etapa ${n + 1} de 5">${[0, 1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div></header>`;
+  const foot = (l, ok) => `<div class="mk-foot"><button class="btn main" data-a="mk-next" ${ok === false ? 'disabled' : ''}>${l}${I.next}</button></div>`;
+  let b = '';
+  if (n === 0) b = head('Quem é você?') + `<div class="mk" style="grid-template-columns:1fr 1.05fr">
+      <div class="box"><label class="cap" for="nm">Nome na camisa</label>
+        <input class="name-in" id="nm" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Seu nome" value="${esc(m.name)}" ${STAGE.rot ? 'readonly' : ''}>
+        <p class="cap" style="margin-top:1rem">É assim que a torcida, a imprensa e o placar vão chamar você.</p>${foot('Continuar', !!m.name.trim())}</div>
+      <div class="box"><p class="cap" style="margin-bottom:.8rem">País onde você vai jogar</p><div class="countries">${COUNTRIES.map(([c, l]) => `<button class="country" data-a="country" data-v="${c}" aria-pressed="${m.country === c}" ${c === 'BRA' ? '' : 'disabled'}>${flag(c)}${l}<small>${c === 'BRA' ? 'Séries A, B, C e D' : 'Em breve'}</small></button>`).join('')}</div></div></div>`;
+  if (n === 1) b = head('Posição e corpo') + `<div class="mk posgrid">
+      <div><div class="vfield">${VFIELD}${Object.keys(POSXY).map(p => `<button data-a="pos" data-v="${p}" aria-label="${POSN[p]}" aria-pressed="${m.pos === p}" style="left:${POSXY[p][0]}%;top:${POSXY[p][1]}%">${POS[p]}</button>`).join('')}</div></div>
+      <div class="box"><h2 class="d1 gold">${POSN[m.pos]}</h2><p class="quote" style="margin:.8rem 0 1.2rem;font-size:1.5rem">${POSD[m.pos]}</p>
+        <div class="look"><div><label>Pé bom</label>${seg('foot', [['L', 'Esquerdo'], ['R', 'Direito']], m.foot)}</div>
+        <div><label>Altura</label>${stepper('height', (m.height / 100).toFixed(2).replace('.', ',') + ' m', m.height <= 162, m.height >= 200)}</div></div>${foot('Continuar')}</div>
+      <div class="hero3d"></div></div>`;
+  if (n === 2) b = head('Aparência') + `<div class="mk" style="grid-template-columns:1fr 1.9fr"><div class="hero3d"></div><div class="lookstep box"><div class="scroll" data-k="look" style="flex:1">${lookRows(m.app)}</div>${foot('Continuar')}</div></div>`;
+  if (n === 3) {
+    const offs = S.offers || (S.offers = safe(() => mod.Career.startOffers({ division: m.division, pos: m.pos }), [], 'startOffers'));
+    b = head('Quem quer você') + `<div class="mk" style="grid-template-columns:1fr"><div>
+      <div class="divs">${['A', 'B', 'C', 'D'].map(d => `<button data-a="div" data-v="${d}" aria-pressed="${m.division === d}">${DIVN[d]}<small>${{ A: 'Quase sempre no banco', B: 'Disputa dura por vaga', C: 'Vaga ao alcance', D: 'Mais minutos em campo' }[d]}</small></button>`).join('')}</div>
+      <div class="offers scroll">${offs.length ? offs.map((o, i) => offerRow(o, 'mk-offer', i)).join('') : '<p class="empty">Nenhum clube desta divisão fez proposta.</p>'}</div></div></div>`;
+  }
+  if (n === 4) {
+    const c = rawClub(m.clubId) || {}, o = m.offer || {};
+    b = head('Contrato') + `<div class="mk" style="grid-template-columns:1fr 2fr"><div class="hero3d"></div><div><div class="contract">
+      <div style="display:flex;gap:1.6rem;align-items:center">${kitSVG(kitOf(c)).replace('class="kit"', 'class="kit" style="width:5.6rem;height:5.6rem"')}<div><h2 class="d1">${esc(c.name)}</h2><p class="cap">${DIVN[m.division]}, ${esc(place(c))}</p></div></div>
+      <dl class="facts" style="margin-top:1rem">${[['Posição', POSN[m.pos]], ['Salário', o.wage || o.salary ? money(o.wage || o.salary) + ' por ' + (o.wagePer || 'mês') : null], ['Duração', o.years ? o.years + (o.years > 1 ? ' temporadas' : ' temporada') : null], ['Técnico', c.coach], ['Papel', o.roleText], ['Camisa', o.num]].filter(x => x[1]).map(x => `<div style="min-height:3.2rem"><dt>${x[0]}</dt><dd class="ell">${esc(x[1])}</dd></div>`).join('')}</dl>
+      ${STAGE.h / STAGE.u > 460 ? `<p class="clause">${esc(m.name)} passa a defender as cores do ${esc(c.name)} e se compromete a treinar, jogar e honrar a camisa ${esc(o.num || '')} até o fim deste contrato.</p>` : ''}${signLine(m.name)}</div>
+      <div class="mk-foot"><button class="btn main" data-a="sign">${I.pen}Assinar contrato</button></div></div></div>`;
+  }
+  draw(`<section class="screen">${b}</section>`, 'make' + n);
+  if (n === 0) bindName();
+  if (n === 1 || n === 2) hero.mount(draftRef(m), DRAFT_KIT);
+  else if (n === 4) hero.mount(draftRef(m), kitOf(rawClub(m.clubId)));
+  else hero.pause();
+}
+const signLine = n => `<div class="sign" id="sign"><span class="x">Assinatura do jogador</span><span class="ink">${esc(n)}</span><span class="nib">${I.pen}</span></div>`;
+function writeName(done) {
+  const s = $('#sign'), k = $('.ink', s);
+  // nomes longos encolhem para caber na linha; a caneta acompanha a largura real
+  const fit = Math.min(1, (s.clientWidth - 20) / Math.max(1, k.offsetWidth)); if (fit < 1) k.style.fontSize = parseFloat(getComputedStyle(k).fontSize) * fit + 'px';
+  s.style.setProperty('--w', Math.min(k.offsetWidth, s.clientWidth) - 20 + 'px');
+  s.classList.add('done'); setTimeout(done, still() ? 500 : 2300);
+}
+const POSD = {
+  CB: 'Vence o duelo, protege a área e começa a jogada.', LB: 'Marca o ponta e apoia pelo lado esquerdo.', RB: 'Marca o ponta e apoia pelo lado direito.',
+  CDM: 'Rouba a bola e dá a saída limpa.', CM: 'Vai de área a área e dita o ritmo.', CAM: 'Joga entre as linhas e serve os atacantes.',
+  LM: 'Corre o corredor esquerdo, ataca e recompõe.', RM: 'Corre o corredor direito, ataca e recompõe.', LW: 'Parte para cima pela esquerda.', RW: 'Parte para cima pela direita.', ST: 'Vive de gol. Poucas chances, muito peso.'
+};
+const place = c => [c.city && c.city + (c.uf ? ' (' + c.uf + ')' : ''), c.stadium].filter(Boolean).join(', ');
+function offerRow(o, a, v) {
+  const c = club(o.clubId || o.club), wage = pick(o, ['wage', 'salary']);
+  const role = pick(o, ['roleText', 'role', 'status']), chance = pick(o, ['chance', 'playChance']);
+  return `<button class="offer" data-a="${a}" data-v="${v}">${kitSVG(kitOf(c))}<div><p class="t ell">${esc(c.name)}</p><p class="s ell">${esc(o.pitch || o.text || o.reason || place(c))}</p></div>
+    <span class="s c"><b>${role ? esc(role) : chance != null ? Math.round(chance <= 1 ? chance * 100 : chance) + '%' : 'Força ' + (c.rep || '–')}</b>${role ? 'força ' + (c.rep || o.rep || '–') : chance != null ? 'chance de jogar' : 'do elenco'}</span>
+    <span class="s c">${wage ? `<b>${money(wage)}</b>por ${esc(o.wagePer || 'mês')}` : ''}</span>${I.next}</button>`;
+}
+act.country = v => { S.make.country = v; vMake(); };
+// troca só o que muda: o campinho e o jogador 3D não são recriados no meio do toque
+act.pos = v => {
+  S.make.pos = v; S.offers = null;
+  $$('.vfield button', app()).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  const h = $('.posgrid .d1', app()), q = $('.posgrid .quote', app()); if (h && q) { h.textContent = POSN[v]; q.textContent = POSD[v]; } else vMake();
+};
+// toque no gramado, fora dos botões: vale a posição mais próxima do dedo
+function nearPos(x, y) {
+  let best = null, bd = 1e9;
+  $$('.vfield button', app()).forEach(b => { const r = b.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y); if (d < bd) { bd = d; best = b; } });
+  if (best) act.pos(best.dataset.v);
+}
+act.foot = v => { S.make.foot = v; vMake(); };
+act.height = v => { S.make.height = clamp(S.make.height + 2 * v, 162, 200); vMake(); };
+act.div = v => { S.make.division = v; S.offers = null; vMake(); };
+act['mk-next'] = () => { if (S.step === 0) { S.make.name = S.make.name.trim().replace(/\s+/g, ' '); if (!S.make.name) return; } S.step++; vMake(); };
+act['mk-back'] = () => { if (S.step === 0) { S.view = 'open'; vOpen(); } else { S.step--; vMake(); } };
+act['mk-offer'] = v => { const o = S.offers[+v]; S.make.offer = o; S.make.num = o.num; S.make.clubId = o.clubId || (o.club && o.club.id); S.step = 4; vMake(); };
+act.sign = () => {
+  if (S.signing) return; S.signing = true;
+  writeName(() => {
+    S.signing = false;
+    const m = S.make;
+    const C = safe(() => mod.Career.newCareer({ name: m.name, pos: m.pos, foot: m.foot, height: m.height, app: m.app, country: m.country, division: m.division, clubId: m.clubId, settings: Object.assign({}, DEFAULTS, { camera: camDefault(), side: 'direita' }) }), null, 'newCareer');
+    if (!C) return toast('Não foi possível criar a carreira. Tente outro clube.');
+    C.settings = Object.assign({}, DEFAULTS, { camera: camDefault() }, C.settings);
+    S.C = S.saved = C; S.tab = 'home'; S.offers = null; save(); hub();
+  });
+};
+function bindName() {
+  const i = $('#nm'); if (!i) return;
+  const sync = v => { S.make.name = v; const b = $('[data-a="mk-next"]'); if (b) b.disabled = !v.trim(); };
+  i.addEventListener('input', () => sync(i.value));
+  i.addEventListener('keydown', e => { if (e.key === 'Enter' && i.value.trim()) { i.blur(); act['mk-next'](); } });
+  if (STAGE.rot) i.addEventListener('click', () => typeUpright(i, sync));
+}
+// Com o aparelho em pé, o teclado do celular abre em pé: o campo é mostrado em pé também.
+function typeUpright(src, sync) {
+  const d = document.createElement('form');
+  d.id = 'up'; d.style.cssText = 'position:fixed;inset:0;z-index:99;padding:32px 24px;display:flex;flex-direction:column;gap:20px;font-size:18px';
+  d.innerHTML = `<label for="nm2">Nome na camisa</label><input id="nm2" class="name-in" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button>Pronto</button>`;
+  document.body.appendChild(d);
+  const n = $('input', d); n.value = src.value; n.focus();
+  d.addEventListener('submit', e => { e.preventDefault(); src.value = n.value; sync(n.value); n.blur(); d.remove(); window.scrollTo(0, 0); setTimeout(layout, 300); });
+}
+const camDefault = () => { const C = mod.CameraRig; return (C && C.MODES && C.MODES[0] && C.MODES[0].id) || 'jogador'; };
+
+/* ================= hub ================= */
+const TABS = [['home', 'Início'], ['train', 'Treino'], ['player', 'Jogador'], ['team', 'Equipe'], ['comp', 'Competição'], ['career', 'Carreira'], ['opts', 'Opções']];
+function hub() {
+  S.view = 'hub';
+  const C = S.C, me = club(C.clubId);
+  document.documentElement.style.setProperty('--club', kitOf(me).shirt || '#0e7039');
+  const offs = safe(() => mod.Career.offers(C), [], 'offers');
+  const dots = { player: C.user.points > 0, career: offs.length > 0 };
+  const body = { home: tHome, train: tTrain, player: tPlayer, team: tTeam, comp: tComp, career: tCareer, opts: tOpts }[S.tab];
+  const inner = safe(body, null, 'aba ' + S.tab) || '<p class="empty">Esta seção não pôde ser aberta agora.</p>';
+  draw(`<section class="screen" style="animation:none"><nav class="top">${kitSVG(kitOf(me))}<div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-a="tab" data-v="${k}" data-l="${l}" aria-selected="${S.tab === k}">${l}${dots[k] ? '<span class="dot"></span>' : ''}</button>`).join('')}</div>
+    <div class="top-info"><span>${fmtDate(C.date)} ${esc(C.season)}</span></div></nav><div class="body">${inner}</div></section>`, 'hub-' + S.tab + '-' + (S.sub[S.tab] || ''));
+  if ($('.sq-star', app())) starMount(); else if ($('.hero3d', app())) hero.mount(C.user, kitOf(me)); else hero.pause();
+  fitGhost();
+}
+// só linhas inteiras na agenda: tira as que não couberem
+function fitMore() { const m = $('.home-more', app()); if (!m) return; const rows = $$('.hrow', m); while (rows.length && m.scrollHeight > m.clientHeight + 1) rows.pop().remove(); if (!rows.length) m.innerHTML = ''; }
+function fitGhost() { fitMore(); const g = $('.home-c .ghost', app()); if (!g) return; const w = g.parentNode.clientWidth; g.style.fontSize = '100px'; g.style.fontStretch = '60%'; const k = w * .98 / Math.max(1, g.scrollWidth); g.style.fontSize = Math.min(100 * k, g.parentNode.clientHeight * .62) + 'px'; }
+act.tab = v => { S.tab = v; hub(); };
+act.sub = v => { S.sub[S.tab] = v; hub(); };
+const rail = (items, cur) => `<nav class="rail" role="tablist">${items.map(([k, l, n]) => `<button role="tab" data-a="sub" data-v="${k}" aria-selected="${k === cur}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('')}</nav>`;
+
+/* ---------- início ---------- */
+const mood = (v, k) => {
+  const i = v < 20 ? 0 : v < 40 ? 1 : v < 60 ? 2 : v < 80 ? 3 : 4;
+  return { coach: ['sem confiança', 'com dúvidas', 'observando', 'confia', 'conta com você'], fans: ['vaia', 'desconfia', 'neutra', 'apoia', 'grita seu nome'], mates: ['isolado', 'distantes', 'cordiais', 'unidos', 'jogam por você'] }[k][i];
+};
+const REL = [['coach', 'Técnico', 'whistle'], ['fans', 'Torcida', 'crowd'], ['mates', 'Companheiros', 'mates']];
+const relWord = (v, k) => { const L = safe(() => mod.Career.relLabels && mod.Career.relLabels(S.C)[k], '', 'rel'); return L ? L.toLowerCase() : mood(v, k); };
+const meter = ([k, l, ic], v) => `<div class="meter">${I[ic]}<span class="lb ell">${l} <span>${esc(relWord(v, k))}</span></span><span class="v num">${cnt(v, 'rel-' + k)}</span>${bar(v / 100, 'rel-' + k, v < 35 ? 'low' : v >= 75 ? 'hi' : '')}</div>`;
+const STATUS = { titular: 'Você é titular', banco: 'Você começa no banco', fora: 'Você está fora da lista' };
+
+function tHome() {
+  const C = S.C, u = C.user, nf = fx(safe(() => mod.Career.nextFixture(C), null, 'nextFixture'));
+  const objs = safe(() => mod.Career.objectives(C), [], 'objectives'), talks = safe(() => mod.Career.pendingTalks(C), [], 'talks'), offs = safe(() => mod.Career.offers(C), [], 'offers');
+  let left = '<p class="empty">Sem jogos marcados.</p>';
+  if (nf) {
+    const sel = selection(nf), home = isMe(nf.h), foe = club(home ? nf.a : nf.h), st = club(nf.h);
+    const pos = tablePos(foe.id);
+    left = `<p class="cap ell">${esc(fullRound(nf))}</p><p class="cap ell">${fmtDay(nf.date)}</p>
+      <div class="versus">${kitSVG(kitOf(foe))}<div><p class="tn ell">${esc(foe.name)}</p><p class="tp ell">${home ? 'Em casa' : 'Fora de casa'}, ${esc(st.stadium || st.city || '')}</p><p style="margin-top:.4rem">${formOf(myForm(foe.id))}</p></div>${pos ? `<span class="tp">${pos}º</span>` : ''}</div>
+      <div class="call"><h2 class="d2">${STATUS[sel.status] || ''}</h2>${sel.status === 'banco' && sel.subInMinute ? `<p class="cap">Entrada prevista aos ${sel.subInMinute} minutos</p>` : ''}
+      <p class="quote">“${esc(sel.reason)}”</p><p class="cap" style="margin-top:.3rem">${esc(sel.coach || coachName())}</p>
+      ${homeMore()}<div class="acts"><button class="btn main" data-a="pre">Ir para o jogo${I.next}</button></div></div>`;
+  }
+  const more = talks.length - 2;      // os recados não podem empurrar os objetivos para fora da tela: os demais entram conforme estes são respondidos
+  const rows = talks.slice(0, 2).map((t, i) => `<li><button class="msgrow" data-a="talk" data-v="${esc(t.id)}">${I.mail}<span style="min-width:0"><span class="ell" style="display:block">${esc(t.who)}</span><span class="ell dim" style="display:block;font-weight:500">${esc(t.text)}</span></span>${I.next}</button></li>`)
+    .concat(offs.length ? [`<li><button class="msgrow" data-a="go" data-v="career:offers">${I.paper}<span>${offs.length > 1 ? offs.length + ' propostas de clubes' : 'Proposta de um clube'}</span>${I.next}</button></li>`] : [])
+    .concat(u.points > 0 ? [`<li><button class="msgrow" data-a="go" data-v="player:attrs">${I.star}<span>${u.points} ${u.points > 1 ? 'pontos' : 'ponto'} para evoluir</span>${I.next}</button></li>`] : []);
+  return `<div class="home"><div class="home-l">${left}</div>
+    <div class="home-c"><span class="ghost">${esc(u.num)}</span><div class="hero3d"></div><div class="who"><p class="nm">${esc(u.name)}</p><p class="cap">${POSN[u.pos]}, <b class="num gold">${cnt(u.ovr, 'ovr')}</b> ${formOf(myForm(C.clubId))}</p></div></div>
+    <aside class="home-r"><div class="meters">${REL.map(r => meter(r, C.rel[r[0]])).join('')}</div>
+      <div class="home-list scroll" data-k="hl">${rows.length ? `<ul>${rows.join('')}</ul>${more > 0 ? `<p class="cap" style="padding-top:.5rem">Mais ${more} ${more > 1 ? 'recados' : 'recado'} na fila</p>` : ''}` : ''}${objs.length ? `<h3 class="hh">Objetivos</h3><ul>${objs.map(objRow).join('')}</ul>` : ''}${nearTable()}${lastGames()}</div></aside></div>`;
+}
+// espaço livre dos painéis da tela inicial: agenda, vizinhos na tabela e últimas atuações
+function homeMore() {
+  const room = STAGE.h / STAGE.u; if (room < 455) return '';
+  const C = S.C, next = safe(() => mod.Career.fixtures(C, { clubId: C.clubId }), [], 'agenda').map(fx).filter(f => !f.played).slice(1, 7);
+  return next.length ? `<div class="home-more"><button class="hh lk" data-a="go" data-v="comp:cal">Próximos jogos${I.next}</button>${next.map(f => { const c = club(isMe(f.h) ? f.a : f.h); return `<p class="hrow">${kitSVG(kitOf(c))}<span class="ell">${esc(c.name)}</span><span class="dim">${isMe(f.h) ? 'casa' : 'fora'}</span><b>${fmtDate(f.date)}</b></p>`; }).join('')}</div>` : '';
+}
+function nearTable() {
+  const T = tableRows(divOf()), i = T.findIndex(r => isMe(r.clubId || r.id)), a = clamp(i - 1, 0, Math.max(0, T.length - 3));
+  return i < 0 ? '' : `<button class="hh lk" data-a="go" data-v="comp:table">Tabela${I.next}</button>${T.slice(a, a + 3).map((r, k) => `<p class="hrow t ${a + k === i ? 'mine' : ''}"><b>${a + k + 1}º</b><span class="ell">${esc(club(r.clubId || r.id).name)}</span><b>${r.pts || 0} pts</b></p>`).join('')}`;
+}
+function lastGames() {
+  const L = (S.C.last || []).slice(-6); if (!L.length) return '';
+  return `<h3 class="hh">Últimas atuações</h3><button class="lastg" data-a="tab" data-v="career" aria-label="Suas últimas notas: ${L.map(rat).join('; ')}">${L.map(r => `<span><b>${rat(r)}</b><i class="${r >= 7.5 ? 'hi' : r < 6 ? 'low' : ''}" style="height:${clamp((r - 3) / 7, .08, 1) * 4.2}rem"></i></span>`).join('')}</button>`;
+}
+const objRow = o => { if (o.scope === 'jogo') return `<li class="obj"><span>${esc(o.text)}</span><b class="dim">hoje</b></li>`; const done = pick(o, ['done', 'ok', 'completed'], false), p = pick(o, ['progress', 'cur', 'value']), t = pick(o, ['target', 'goal', 'max']);
+  if (o.key === 'pos') return `<li class="obj"><span>${esc(o.text)}</span><b class="${done ? 'good' : ''}">${p}º</b></li>`;
+  return `<li class="obj"><span>${esc(o.text || o.name || o.label)}</span><b class="${done ? 'good' : o.failed ? 'bad' : ''}">${done ? 'Feito' : o.failed ? 'Falhou' : t != null && p != null ? `${p}/${t}` : ''}</b></li>`; };
+const coachName = () => club(S.C.clubId).coach || 'Técnico';
+function selection(f) { return safe(() => mod.Career.selection(S.C, f.raw), { status: 'banco', reason: '', competition: [], lineup: [], bench: [] }, 'selection'); }
+function tableRows(div) {
+  const t = safe(() => mod.Career.table(S.C, div), [], 'table');
+  return Array.isArray(t) ? t : t.rows || [];
+}
+// últimos resultados do clube em qualquer competição, do mais antigo ao mais novo
+function myForm(id) {
+  return safe(() => mod.Career.fixtures(S.C, { clubId: id }), [], 'forma').map(fx).filter(f => f.played && f.score).slice(-5)
+    .map(f => { const d = (f.score[0] - f.score[1]) * (f.h === id ? 1 : -1); return d > 0 ? 'V' : d < 0 ? 'D' : 'E'; });
+}
+function tablePos(id) { const i = tableRows(S.C.division || (club(S.C.clubId).division)).findIndex(r => (r.clubId || r.id) === id); return i < 0 ? 0 : i + 1; }
+act.go = v => { const [t, s] = v.split(':'); S.tab = t; S.sub[t] = s; hub(); };
+/* entrevista em cena (js/interview.js): responde todas as perguntas de imprensa pendentes e depois segue o fluxo */
+const pressTalks = () => safe(() => mod.Career.pendingTalks(S.C), [], 'talks').filter(t => t.role === 'imprensa');
+let onAir = false;
+async function interview(next) {
+  const qs = pressTalks(); if (!window.Interview || !qs.length || onAir) return false;
+  onAir = true; closeSheet(); hero.pause();
+  try { await window.Interview.play({ root: stage(), ref: S.C.user, kit: kitOf(club(S.C.clubId)), questions: qs, low: settings().quality === 'baixa', say: id => { const r = safe(() => mod.Career.talk(S.C, id), {}, 'talk'); save(); return r; } }); }
+  catch (e) { errors.push('entrevista ' + e.message); }
+  onAir = false; next(); return true;
+}
+act.talk = id => {
+  const t = safe(() => mod.Career.pendingTalks(S.C), [], 'talks').find(x => x.id === id); if (!t) return;
+  if (t.role === 'imprensa' && window.Interview) { interview(hub); return; }
+  sheet(`<div><h2 class="d2">${esc(t.who)}</h2><p class="cap">${{ tecnico: 'Técnico', imprensa: 'Imprensa', torcida: 'Torcida', companheiros: 'Companheiro de time', agente: 'Seu agente' }[t.role] || ''}</p></div><p class="quote" style="font-size:1.6rem">“${esc(t.text)}”</p><div class="choices">${t.choices.map(c => `<button data-a="say" data-v="${esc(c.id)}">${esc(c.text)}${I.next}</button>`).join('')}</div>`);
+};
+act.say = v => {
+  const r = safe(() => mod.Career.talk(S.C, v), {}, 'talk');
+  save(); closeSheet(); hub();
+  toast([r.msg && esc(r.msg), relTxt(r.relDelta)].filter(Boolean).join(' '));
+};
+
+const relTxt = d => REL.map(([k, l]) => [l, d && d[k]]).filter(x => Math.abs(x[1] || 0) >= .1).map(([l, n]) => `${l} <b>${plus(n)}</b>`).join(', ');
+
+/* ---------- treino ---------- */
+const tTrain = () => Training.tab({ C: S.C, bar, attr: ATTRN });
+act.plan = v => { safe(() => mod.Career.setTraining(S.C, v), 0, 'setTraining'); save(); hub(); };
+act.drill = v => { const r = safe(() => mod.Career.train(S.C, v), { msg: 'Treino indisponível.' }, 'train'); save(); hub(); toast(esc(r.msg) + gainsTxt(r.gains)); };
+act.tplay = async id => {                 // exercício jogado no campo: o desempenho define a evolução
+  if (playing || !Training.playable(id) || S.C.trainingLeft <= 0 || S.C.user.injury || S.C.user.energy < 25) return; playing = true;
+  let out = null, args = null;
+  try { args = Object.assign(Training.spec(S.C, id), { settings: settings() }); } catch (e) { playing = false; errors.push('treino ' + e.message); return toast('Este exercício não abriu agora. Use o treino rápido.'); }
+  hero.drop(); app().classList.add('off'); inMatch = true; layout();
+  try { out = await mod.Match.start(args); } catch (e) { errors.push('treino ' + (e && e.message)); if (window.console) console.error(e); }
+  playing = false; inMatch = false; app().classList.remove('off'); layout();
+  if (!out || !out.started) { hub(); if (!out) toast('O treino não abriu neste aparelho. Use o treino rápido.'); return; }
+  const r = safe(() => mod.Career.train(S.C, id, out.score), { ok: false, msg: 'Treino indisponível.' }, 'train'); save(); hub();
+  if (!r.ok) return toast(esc(r.msg));
+  sheet(Training.resultHTML(r, out, ATTRN[r.attr]));
+};
+const gainsTxt = g => { const l = Object.entries(g || {}).filter(e => ATTRN[e[0]] && e[1]).map(([k, v]) => `${ATTRN[k]} <b>${plus(v)}</b>`); return l.length ? ' ' + l.join(', ') : ''; };
+
+/* ---------- jogador ---------- */
+function tPlayer() {
+  const C = S.C, u = C.user, cur = S.sub.player || (S.sub.player = 'attrs');
+  let p = '';
+  if (cur === 'attrs') {
+    p = `<div class="pane-h" style="min-height:4rem"><div class="ovr"><span class="num">${cnt(u.ovr, 'ovr')}</span><div><p class="d3">${esc(u.name)}</p><p class="cap ell">${POSN[u.pos]}, ${u.age} anos. ${esc(safe(() => mod.Career.potentialLabel(C), ''))}</p></div></div><p class="d3 ${u.points > 0 ? 'gold' : 'dim'}">${u.points || 0} ${u.points === 1 ? 'ponto' : 'pontos'}</p></div>${xpBar()}
+      <div class="scroll" data-k="attrs">${ATTR.map(([k, l]) => { const cost = safe(() => mod.Career.attrCost(C, k), 1, 'cost');
+        return `<div class="attr"><span class="k">${l}</span><span class="x num">${cnt(Math.floor(u.attrs[k]), 'at-' + k)}</span>${bar(u.attrs[k] / 99, 'at-' + k, u.attrs[k] >= 75 ? 'hi' : '')}<button class="plus" data-a="up" data-v="${k}" aria-label="Melhorar ${l}, custa ${cost}" ${(u.points || 0) < cost ? 'disabled' : ''}>${I.plus}${cost > 1 ? `<small>${cost}</small>` : ''}</button></div>`; }).join('')}</div>`;
+  }
+  if (cur === 'look') p = `<div class="scroll" data-k="look">${lookRows(u.app)}</div>`;
+  if (cur === 'num') {
+    const L = safe(() => mod.Career.numberList(C), [], 'numbers');
+    p = `<div class="pane-h"><h2 class="d2">Camisa ${u.num}</h2><p class="cap">Número com nome: dá para pedir ao dono</p></div><div class="scroll" data-k="num"><div class="numgrid">${L.map(x => `<button data-a="num" data-v="${x.n}" aria-pressed="${x.n === u.num}" class="${x.free || x.n === u.num ? '' : 'own'}">${x.n}${x.owner && x.n !== u.num ? `<small class="ell">${esc(short(x.owner))}</small>` : ''}</button>`).join('')}</div></div>`;
+  }
+  if (cur === 'deal') {
+    const k = C.contract || {}, w = safe(() => mod.Career.windowInfo(C), null, 'window');
+    const facts = [['Clube', club(C.clubId).name], ['Salário', money(u.salary || k.salary) + ' por mês'], [C.loan ? 'Empréstimo até' : 'Contrato até', 'dez ' + ((C.loan && C.loan.until) || k.until || '')], ['Valor de mercado', money(u.value)], ['Saldo', money(u.money)], ['Forma', FORM[safe(() => mod.Career.formArrow(C), 2)]], ['Energia', Math.round(u.energy) + '%'], ['Ritmo de jogo', Math.round(u.condition) + '%'], ['Situação', u.injury ? u.injury.name : u.suspended ? 'Suspenso' : 'Disponível'], [w && w.open ? 'Janela aberta até' : 'Janela abre em', w ? fmtDate(w.open ? w.to : w.from) : null]].filter(f => f[1] != null);
+    p = `<div class="pane-h"><h2 class="d2">Contrato</h2></div><dl class="facts">${facts.map(f => `<div><dt>${f[0]}</dt><dd>${esc(f[1])}</dd></div>`).join('')}</dl><div class="mk-foot"><button class="btn" data-a="transfer" ${C.wantOut || C.loan ? 'disabled' : ''}>${C.wantOut ? 'Pedido em andamento' : 'Pedir transferência'}</button></div>`;
+  }
+  if (cur === 'shop') {
+    const L = safe(() => mod.Career.shop(C), [], 'shop');
+    const now = S.bought || {}; S.bought = null; const reais = v => v < 1e6 ? 'R$ ' + Math.round(v).toLocaleString('pt-BR') : money(v), Y = { fisio: 72, personal: 66, jantar: 96, projeto: 84 };
+    p = `<div class="inv-h"><div><h2 class="d2">Investir em você</h2><p class="cap">Cada um pode ser feito uma vez por jogo.</p></div><p class="inv-cash${now.id ? ' hit' : ''}">${reais(u.money)}</p></div><div class="scroll inv-grid" data-k="shop">${L.map((x, i) => {
+      const done = (C.bought || []).includes(x.id), lack = x.price - u.money, isNew = now.id === x.id;
+      return `<article class="inv${done ? ' ok' : ''}${isNew ? ' new' : ''}" style="--y:${Y[x.id] || 60}%;--i:${now.id ? 0 : i}${now.id ? ';animation:none' : ''}"><img src="img/investir/${esc(x.id)}.webp" alt="" draggable="false"><div class="inv-b"><div><h3 class="t">${esc(x.name)}</h3><p class="s">${esc(x.text)}</p></div>${done ? `<span class="done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l5 5L20 6"/></svg>Feito</span>` : `<button class="btn main" data-a="buy" data-v="${esc(x.id)}" aria-label="${esc(x.name)}, ${reais(x.price)}" ${lack > 0 ? 'disabled' : ''}>${lack > 0 ? 'Faltam ' + reais(lack) : reais(x.price)}</button>`}</div>${isNew ? `<span class="fx">${now.fx}</span>` : ''}</article>`; }).join('')}</div>`;
+  }
+  return `<div class="player${cur === 'shop' ? ' shop' : ''}">${rail([['attrs', 'Atributos', u.points || ''], ['look', 'Aparência'], ['num', 'Número'], ['deal', 'Contrato'], ['shop', 'Investir']], cur)}${cur === 'shop' ? '' : '<div class="hero3d"></div>'}<div class="pane">${p}</div></div>`;
+}
+const FORM = ['Péssima', 'Ruim', 'Normal', 'Boa', 'Excelente'];
+const BUYFX = { personal: '+1 treino' };
+act.buy = v => { const e0 = S.C.user.energy, r = safe(() => mod.Career.buy(S.C, v), { msg: 'Indisponível.' }, 'buy'); save(); if (r.ok) S.bought = { id: v, fx: v === 'fisio' ? `+${Math.round(S.C.user.energy - e0)} de energia` : BUYFX[v] || relTxt(r.relDelta) }; hub(); if (!r.ok) toast([esc(r.msg || ''), relTxt(r.relDelta)].filter(Boolean).join(' ')); };
+act.up = v => { const r = safe(() => mod.Career.spendPoint(S.C, v), 0, 'spendPoint'); if (r && r.msg && r.ok === false) toast(esc(r.msg)); save(); hub(); };
+act.num = v => {
+  if (+v === S.C.user.num) return;
+  const x = safe(() => mod.Career.numberList(S.C), []).find(n => n.n === +v) || {};
+  const go = () => { const r = safe(() => mod.Career.requestNumber(S.C, +v), { msg: 'Pedido indisponível.' }, 'requestNumber'); save(); hub(); toast(esc(r.msg)); };
+  if (x.free) go(); else ask(`Pedir a ${v} a ${esc(x.owner)}?`, 'Ele pode aceitar trocar com você. Se recusar, os companheiros sentem.', 'Pedir a camisa', go);
+};
+act.transfer = () => ask('Pedir para sair?', 'O técnico e a torcida ficam sabendo e a relação pode piorar. As propostas aparecem em Carreira.', 'Pedir transferência', () => { const r = safe(() => mod.Career.requestTransfer(S.C), { msg: 'Pedido indisponível.' }, 'requestTransfer'); save(); hub(); toast(esc((r && r.msg) || 'Pedido enviado ao clube.')); });
+
+/* ---------- equipe ---------- */
+function slotsOf(form) { const E = mod.Engine; const F = E && E.FORMS && (E.FORMS[form] || E.FORMS['4-3-3']); return F || []; }
+function tTeam() {
+  const C = S.C, cur = S.sub.team || (S.sub.team = 'xi'), c = club(C.clubId);
+  let p = '';
+  if (cur === 'xi') {
+    const nf = fx(safe(() => mod.Career.nextFixture(C), null)), sel = nf ? selection(nf) : null;
+    if (!sel) p = '<p class="empty">Sem jogo marcado, sem escalação.</p>';
+    else {
+      const sl = slotsOf(sel.formation), xi = (sel.lineup || []).map(toRef);
+      p = `<div class="lineup"><div class="field">${FIELD}${xi.map((r, i) => { const s = sl[i] || ['', .5, .5]; return `<div class="spot ${isUser(r) ? 'me' : ''}" style="left:${7 + s[1] * 108}%;top:${8 + s[2] * 82}%">${kitSVG(s[0] === 'GK' ? c.gkKit : kitOf(c), r.num)}<span class="ell" style="display:block">${esc(short(r.name))} <b class="num gold">${r.ovr || ''}</b></span></div>`; }).join('')}</div>
+        <div style="display:flex;flex-direction:column;min-height:0"><h2 class="d2">${esc(sel.formation)}</h2><p class="cap" style="margin-bottom:.8rem">Provável contra ${esc(club(isMe(nf.h) ? nf.a : nf.h).name)}</p>
+        <h3 class="d3" style="margin-bottom:.3rem">Disputa pela posição</h3><ul class="rows scroll" style="flex:1">${(sel.competition || []).map((x, i) => [x, i]).filter(([x, i]) => i < 5 || isUser(toRef(x.player))).map(([x, i]) => { const r = toRef(x.player); return `<li style="min-height:3.4rem;${isUser(r) ? 'font-weight:850' : ''}"><span class="num">${i + 1}</span><span class="ell" style="flex:1">${esc(r.name)}</span><span class="num">${x.score != null ? Math.round(x.score) : ''}</span></li>`; }).join('')}</ul></div></div>`;
+    }
+  }
+  if (cur === 'squad') {
+    const sq = safe(() => mod.Career.squad(C, C.clubId), [], 'squad'); S.sq = sq;
+    const r = sq.find(x => x.id === S.star) || sq.find(isUser) || sq[0];
+    if (!r) p = '<p class="empty">Elenco indisponível.</p>';
+    else {
+      S.star = r.id;
+      p = `<div class="squad"><div class="sq-list scroll" data-k="sq">${SECT.map(([l, ps]) => { const g = sq.filter(x => ps.includes(x.pos)).sort((a, b) => ps.indexOf(a.pos) - ps.indexOf(b.pos) || b.ovr - a.ovr);
+        return g.length ? `<h3>${l}</h3>${g.map(x => `<button class="sq-row ${isUser(x) ? 'you' : ''} ${x.out ? 'out' : ''} ${x.id === r.id ? 'me' : ''}" data-a="star" data-v="${esc(x.id)}" aria-pressed="${x.id === r.id}"><span class="n num">${x.num || ''}</span><span class="nm ell">${esc(x.name)}</span><span class="p">${POS[x.pos] || ''}</span><span class="o">${x.ovr}</span></button>`).join('')}` : ''; }).join('')}</div>
+        <div class="sq-star"><span class="ghost">${esc(r.num || '')}</span><div class="hero3d"></div><div class="sq-info">${starInfo(r)}</div></div></div>`;
+    }
+  }
+  if (cur === 'coach') {
+    const v = C.rel.coach;
+    const nf = fx(safe(() => mod.Career.nextFixture(C), null)), sel = nf && selection(nf), F = (sel && sel.factors) || {};
+    const fs = [['form', 'Fase'], ['notas', 'Últimas notas'], ['tecnico', 'Confiança em você'], ['treino', 'Treino da semana'], ['energia', 'Energia'], ['ritmo', 'Ritmo de jogo']].filter(x => typeof F[x[0]] === 'number');
+    p = `<h2 class="d1 gold">${esc(c.coach || 'Técnico')}</h2><p class="cap" style="margin:.5rem 0 1.2rem">Técnico do ${esc(c.name)}, ${esc(place(c))}</p>
+      <div class="coach"><div>${meter(REL[0], v)}<p class="quote" style="margin-top:1.4rem;font-size:1.5rem">${v < 40 ? 'Ele ainda não confia em você. Treine a semana toda e aproveite cada minuto que receber.' : v < 65 ? 'Ele está de olho. Boas notas em sequência costumam valer uma vaga.' : 'Ele conta com você. Uma sequência ruim ainda pode custar o lugar.'}</p></div>
+      ${fs.length ? `<div><h3 class="d3" style="margin-bottom:.6rem">O que pesa para o próximo jogo</h3>${fs.map(([k, l]) => { const x = F[k], w = clamp(Math.abs(x) / 4.5, .02, 1) * 50; return `<div class="fac"><span>${l}</span><div class="axis"><i class="${x >= 0 ? 'p' : 'n'}" style="${x >= 0 ? 'left' : 'right'}:50%;width:${w}%"></i></div><b class="${x > .15 ? 'good' : x < -.15 ? 'bad' : 'dim'}">${Math.abs(x) < .05 ? '0' : plus(x)}</b></div>`; }).join('')}</div>` : ''}</div>`;
+  }
+  return rail([['xi', 'Escalação'], ['squad', 'Elenco'], ['coach', 'Técnico']], cur) + `<div class="pane ${cur === 'squad' ? 'bare' : ''}">${p}</div>`;
+}
+const SECT = [['Goleiros', ['GK']], ['Defensores', ['CB', 'RB', 'LB']], ['Meio-campo', ['CDM', 'CM', 'CAM', 'RM', 'LM']], ['Atacantes', ['RW', 'LW', 'ST']]];
+function starInfo(r) {
+  const f = [['Idade', r.age ? r.age + ' anos' : null], ['Altura', r.height ? (r.height / 100).toFixed(2).replace('.', ',') + ' m' : null], ['Pé bom', r.foot === 'L' ? 'Esquerdo' : 'Direito'], ['Situação', r.out ? r.out : 'Disponível']].filter(x => x[1]);
+  return `<div class="sq-h"><div style="min-width:0"><h2 class="d2">${esc(r.name)}</h2><p class="cap">${POSN[r.pos] || ''}${isUser(r) ? ', é você' : ''}</p></div><span class="big">${cnt(r.ovr, 'star')}</span></div>
+    <dl class="sq-f">${f.map((x, i) => `<div><dt>${x[0]}</dt><dd class="${i === 3 ? (r.out ? 'bad' : 'good') : ''}">${esc(x[1])}</dd></div>`).join('')}</dl>
+    <div>${ATTR.map(([k, l]) => { const v = Math.floor((r.attrs || {})[k] || 0); return `<div class="sq-a"><span>${l}</span>${bar(v / 99, 'st-' + k, v >= 75 ? 'hi' : v < 40 ? 'low' : '')}<b>${v}</b></div>`; }).join('')}</div>`;
+}
+function starMount() {
+  const r = (S.sq || []).find(x => x.id === S.star), c = club(S.C.clubId); if (!r) return hero.pause();
+  hero.mount(r, r.pos === 'GK' ? c.gkKit || kitOf(c) : kitOf(c));
+  if (hero.pv) hero.pv.angle = .35;                      // cada jogador aparece de frente
+}
+// troca só o destaque: a lista e a rolagem ficam como estão
+act.star = id => {
+  const r = (S.sq || []).find(x => String(x.id) === String(id)), box = $('.sq-info', app()); if (!r || !box) return;
+  S.star = r.id; app().classList.remove('still');
+  $$('.sq-row', app()).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(id)));
+  $('.sq-star .ghost', app()).textContent = r.num || ''; box.innerHTML = starInfo(r); animate(box, false); starMount();
+};
+const toRef = r => (r && typeof r === 'object' ? r : safe(() => mod.Career.squad(S.C, S.C.clubId).find(x => x.id === r), null) || { name: String(r) });
+const isUser = r => !!r && (r.isUser || r.id === S.C.user.id);
+const short = n => { const p = String(n || '').split(' '); return p.length > 1 && n.length > 11 ? p[p.length - 1] : n; };
+
+/* ---------- competição ---------- */
+function tComp() {
+  const C = S.C, cur = S.sub.comp || (S.sub.comp = 'table'), myDiv = divOf(), d = S.div || myDiv;
+  const divs = `<div class="seg" role="group">${['A', 'B', 'C', 'D'].map(k => `<button data-a="cdiv" data-v="${k}" aria-pressed="${k === d}" aria-label="${DIVN[k]}">${k}</button>`).join('')}</div>`;
+  let p = '';
+  if (cur === 'table') {
+    const gs = safe(() => mod.Career.groups(C, d), [], 'groups');
+    const t = gs && gs.length > 1 ? { groups: gs.map(g => ({ name: g.label, rows: g.rows })) } : safe(() => mod.Career.table(C, d), [], 'table');
+    let rows = Array.isArray(t) ? t : t.rows || [], groups = t.groups || null, sel = '';
+    if (!groups && rows.length && rows.some(r => r.group != null)) { groups = {}; rows.forEach(r => (groups[r.group] = groups[r.group] || []).push(r)); }
+    if (groups) {
+      const ks = Array.isArray(groups) ? groups.map((g, i) => g.name || i) : Object.keys(groups), get = k => { const g = Array.isArray(groups) ? groups[ks.indexOf(k)] : groups[k]; return g.rows || g; };
+      const mine = ks.find(k => get(k).some(r => isMe(r.clubId || r.id))); const k = ks.map(String).includes(String(S.grp)) ? ks.find(x => String(x) === String(S.grp)) : mine != null ? mine : ks[0];
+      rows = get(k); const i = ks.indexOf(k);
+      sel = `<div class="step"><button data-a="grp" data-v="${esc(ks[(i + ks.length - 1) % ks.length])}" aria-label="Grupo anterior">${I.back}</button><output>${/^\s*grupo/i.test(k) ? esc(k) : 'Grupo ' + esc(k)}</output><button data-a="grp" data-v="${esc(ks[(i + 1) % ks.length])}" aria-label="Próximo grupo">${I.next}</button></div>`;
+    }
+    const n = rows.length, z = zones(rows);
+    p = `<div class="pane-h"><h2 class="d2">${DIVN[d]}</h2>${sel}${divs}</div><div class="scroll" data-k="tb${d}" style="flex:1"><table><thead><tr><th class="l" style="width:5rem"></th><th></th><th class="l">Clube</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th><th class="l">Últimos</th></tr></thead><tbody>${rows.map((r, i) => { const id = r.clubId || r.id, c = club(id), gf = pick(r, ['gf', 'gp'], 0), ga = pick(r, ['ga', 'gc'], 0);
+      return `<tr class="${isMe(id) ? 'me' : ''} ${i === 0 && pick(r, ['pts'], 0) > 0 ? 'lead' : ''}"><td class="l num zone" style="--z:${z.at(r)}">${i + 1}</td><td>${kitSVG(kitOf(c))}</td><td class="l nm">${esc(c.name)}</td><td class="pt">${pick(r, ['pts', 'points', 'p'], 0)}</td><td>${pick(r, ['pl', 'played', 'j', 'games'], pick(r, ['w', 'v'], 0) + pick(r, ['d', 'e'], 0) + pick(r, ['l'], 0))}</td><td>${pick(r, ['w', 'v'], 0)}</td><td>${pick(r, ['d', 'e'], 0)}</td><td>${pick(r, ['l'], 0)}</td><td>${plus(gf - ga) || 0}</td><td class="l">${formOf(r.form)}</td></tr>`; }).join('')}</tbody></table></div><div class="legend" style="padding-top:.8rem">${z.legend}</div>`;
+  }
+  if (cur === 'cal') {
+    const fs = safe(() => mod.Career.fixtures(C, { clubId: C.clubId }), [], 'fixtures').map(fx), ni = fs.findIndex(f => !f.played);
+    p = `<div class="pane-h"><h2 class="d2">Calendário do ${esc(club(C.clubId).name)}</h2></div><div class="scroll" data-k="cal" style="flex:1"><table><tbody>${fs.map((f, i) => { const home = isMe(f.h), o = club(home ? f.a : f.h); let r = '', cl = ''; if (f.played && f.score) { const g = home ? f.score : [f.score[1], f.score[0]]; r = g[0] + TX + g[1]; cl = g[0] > g[1] ? 'V' : g[0] < g[1] ? 'D' : 'E'; }
+      return `<tr class="${i === ni ? 'me' : ''}"><td class="l" style="width:7rem">${fmtDate(f.date)}</td><td class="l">${esc(f.raw.comp === divOf() ? roundName(f) : fullRound(f))}</td><td style="width:3.500rem">${kitSVG(kitOf(o))}</td><td class="l nm">${esc(o.name)}</td><td class="l">${home ? 'Casa' : 'Fora'}</td><td>${r ? `<span class="pill ${cl}">${r}</span>` : i === ni ? '<b>Próximo</b>' : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
+  }
+  if (cur === 'goals') {
+    const l = safe(() => mod.Career.topScorers(C, d), [], 'scorers');
+    p = `<div class="pane-h"><h2 class="d2">Artilharia da ${DIVN[d]}</h2>${divs}</div><div class="scroll" data-k="gl" style="flex:1">${l.length ? `${l.length > 2 ? `<div class="podium">${l.slice(0, 3).map(r => fig({ name: r.name, num: '' }, kitOf(club(r.clubId)), club(r.clubId).name, r.goals)).join('')}</div>` : ''}<table><tbody>${l.map((r, i) => l.length > 2 && i < 3 ? '' : `<tr class="${r.isUser || r.id === C.user.id ? 'me' : ''}"><td class="l num" style="width:4rem">${i + 1}</td><td style="width:3.500rem">${kitSVG(kitOf(club(r.clubId)))}</td><td class="l nm">${esc(r.name)}</td><td class="l">${esc(club(r.clubId).name)}</td><td class="pt">${r.goals}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">Ninguém marcou ainda. A lista começa na primeira rodada.</p>'}</div>`;
+  }
+  if (cur === 'ko') {
+    const kd = S.kdiv || 'CUP', ks = safe(() => mod.Career.knockouts(C, kd), [], 'ko'), has = k => k === 'CUP' || safe(() => mod.Career.knockouts(C, k), []).length;
+    const opts = [['CUP', 'Copa do Brasil'], ['B', 'Série B'], ['C', 'Série C'], ['D', 'Série D']].filter(x => has(x[0]));
+    p = `<div class="pane-h"><h2 class="d2">Mata-mata</h2>${opts.length > 1 ? seg('kdiv', opts, kd) : '<p class="cap">Copa do Brasil</p>'}</div><div class="scroll" data-k="ko${kd}" style="flex:1">${ks.length ? ks.slice().reverse().map(k => `<h3 class="d3" style="margin:.8rem 0 .3rem">${esc(k.label)}</h3><ul class="res">${k.ties.slice().sort((x, y) => (y.isUser ? 1 : 0) - (x.isUser ? 1 : 0)).map(t => `<li class="${t.isUser ? 'me' : ''}"><span class="ell">${esc(t.homeName)}</span><b>${t.agg ? t.agg[0] + TX + t.agg[1] + (t.pens ? ` (${t.pens[0]} a ${t.pens[1]} pên.)` : '') : 'x'}</b><span class="ell">${esc(t.awayName)}</span></li>`).join('')}</ul>`).join('') : '<p class="empty">O mata-mata ainda não foi sorteado.</p>'}</div>`;
+  }
+  return rail([['table', 'Tabela'], ['cal', 'Calendário'], ['ko', 'Mata-mata'], ['goals', 'Artilharia']], cur) + `<div class="pane">${p}</div>`;
+}
+const divOf = () => S.C.division || club(S.C.clubId).division || S.C.user.division || 'A';
+const ZONE = { titulo: ['var(--gold)', 'Título'], libertadores: ['var(--gold)', 'Libertadores'], sulamericana: ['var(--gold-hi)', 'Sul-Americana'], acesso: ['var(--gold)', 'Acesso'], playoff: ['var(--gold-hi)', 'Mata-mata do acesso'], classifica: ['var(--gold)', 'Classificação'], rebaixamento: ['var(--bad)', 'Rebaixamento'] };
+function zones(rows) {
+  const used = Object.keys(ZONE).filter(k => rows.some(r => r.zone === k));
+  return { at: r => (ZONE[r.zone] || ['transparent'])[0], legend: used.map(k => `<span><i style="--z:${ZONE[k][0]}"></i>${ZONE[k][1]}</span>`).join('') };
+}
+act.cdiv = v => { S.div = v; S.grp = null; hub(); };
+act.kdiv = v => { S.kdiv = v; hub(); };
+act.grp = v => { S.grp = v; hub(); };
+
+/* ---------- carreira ---------- */
+function tCareer() {
+  const C = S.C, cur = S.sub.career || (S.sub.career = 'stats'), offs = safe(() => mod.Career.offers(C), [], 'offers');
+  let p = '';
+  if (cur === 'stats') {
+    const st = Array.isArray(C.stats) ? C.stats : Object.entries(C.stats || {}).map(([k, v]) => Object.assign({ season: k }, v));
+    const T = safe(() => mod.Career.careerTotals(C), {}, 'totals');
+    p = `<div class="tiles">${[['Jogos', T.games, 0], ['Gols', T.goals, 0], ['Assistências', T.assists, 0], ['Nota média', T.avg, 1]].map(x => `<div class="tile"><b>${x[2] && !T.games ? '–' : cnt(x[1], 'tt-' + x[0], x[2])}</b><span>${x[0]}</span></div>`).join('')}</div><div class="scroll" data-k="st"><table><thead><tr><th class="l">Temporada</th><th></th><th class="l">Clube</th><th>Jogos</th><th>Gols</th><th>Assist.</th><th>Nota</th></tr></thead><tbody>${st.slice().reverse().map(s => { const n = pick(s, ['apps', 'games', 'matches'], 0), r = pick(s, ['avg', 'rating', 'avgRating'], s.ratingSum && n ? s.ratingSum / n : null); return `<tr><td class="l">${esc(s.season)}</td><td>${s.clubId ? kitSVG(kitOf(club(s.clubId)), '') : ''}</td><td class="l nm">${esc(s.clubId ? club(s.clubId).name : s.club || '')}</td><td>${n}</td><td>${s.goals || 0}</td><td>${s.assists || 0}</td><td class="pt">${n ? rat(r) : '–'}</td></tr>`; }).join('')}</tbody></table></div>`;
+  }
+  if (cur === 'awards') {
+    const l = safe(() => mod.Career.awards(C), [], 'awards');
+    p = l.length ? `<div class="trophies scroll">${l.map(a => `<div class="trophy">${/campe|título|artilh/i.test(a.title) ? I.cup : I.star}<b class="d3">${esc(a.title)}</b><span class="dim">${esc(a.detail || '')}</span><span class="gold num">${esc(a.season || '')}</span></div>`).join('')}</div>` : `<div class="empty">${I.cup}Nenhum prêmio ainda.<br>Seleção da rodada, artilharia e títulos aparecem aqui.</div>`;
+  }
+  if (cur === 'news' && mod.Social) p = safe(() => mod.Social.html(C), '', 'social');
+  if (cur === 'news' && !p) {
+    const l = safe(() => mod.Career.news(C), [], 'news');
+    p = l.length ? `<ul class="rows scroll" data-k="nw">${l.map(n => `<li style="padding:.7rem 0"><div style="flex:1"><p class="d3" style="font-size:1.500rem">${esc(n.title || n.text || n)}</p>${n.title && n.text ? `<p class="dim">${esc(n.text)}</p>` : ''}</div><span class="cap">${n.date ? fmtDate(n.date) : ''}</span></li>`).join('')}</ul>` : '<p class="empty">Nada nos jornais. Jogue para virar notícia.</p>';
+  }
+  if (cur === 'offers') p = (offs.length ? `<div class="scroll offl" data-k="of">${offs.map(o => offerRow(o, 'offer', o.id)).join('')}</div>` : `<div class="empty">${I.pen}Nenhuma proposta na mesa.<br>Boas notas atraem clubes maiores.</div>`) + '<div class="mk-foot"><button class="btn" data-a="transfer">Pedir transferência</button></div>';
+  return rail([['stats', 'Números'], ['offers', 'Propostas', offs.length || ''], ['news', 'Notícias'], ['awards', 'Prêmios']], cur) + (cur === 'news' && mod.Social ? `<div class="pane wide"><div class="scroll" data-k="sn" style="flex:1">${p}</div></div>` : `<div class="pane">${p}</div>`);
+}
+act.sn = v => { const r = safe(() => mod.Social.act(S.C, v), false, 'social.act'); if (r) hub(); save(); };
+act.offer = id => {
+  const o = safe(() => mod.Career.offers(S.C), [], 'offers').find(x => String(x.id) === String(id)); if (!o) return;
+  const c = club(o.clubId), w = pick(o, ['wage', 'salary']);
+  sheet(`<div style="display:flex;gap:1.600rem;align-items:center">${kitSVG(kitOf(c))}<div><h2 class="d2">${esc(c.name)}</h2><p class="cap">${esc([DIVN[c.division || o.division], place(c)].filter(Boolean).join(', '))}</p></div></div>
+    <p class="quote">${esc(o.text || o.pitch || '')}</p><dl class="facts">${[['Tipo', { emprestimo: 'Empréstimo', renovacao: 'Renovação' }[o.type] || 'Transferência'], ['Salário', w ? money(w) + ' por mês' : null], ['Duração', o.years ? o.years + (o.years > 1 ? ' temporadas' : ' temporada') : null], ['Papel previsto', o.roleText || o.role], ['Taxa ao clube', o.fee ? money(o.fee) : null], ['Camisa', o.num], ['Vale até', o.expires ? fmtDate(o.expires) : null]].filter(x => x[1]).map(x => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
+    <div class="acts"><button class="btn quiet" data-a="close">Decidir depois</button><button class="btn" data-a="refuse" data-v="${esc(o.id)}">Recusar</button><button class="btn main" data-a="accept" data-v="${esc(o.id)}">${I.pen}Assinar</button></div>`);
+};
+// a proposta aceita vira papel, com o nome escrito na hora
+act.accept = id => {
+  if (S.signing) return; const o = safe(() => mod.Career.offers(S.C), []).find(x => String(x.id) === String(id)); if (!o) return;
+  const c = club(o.clubId); S.signing = true;
+  sheet(`<div class="contract"><div style="display:flex;gap:1.6rem;align-items:center">${kitSVG(kitOf(c), o.num)}<div><h2 class="d1">${esc(c.name)}</h2><p class="cap">${esc([{ emprestimo: 'Empréstimo', renovacao: 'Renovação' }[o.type] || 'Transferência', o.years ? o.years + (o.years > 1 ? ' temporadas' : ' temporada') : '', money(pick(o, ['wage', 'salary'])) + ' por mês'].filter(Boolean).join(', '))}</p></div></div><div style="height:3rem"></div>${signLine(S.C.user.name)}</div>`, () => {});
+  $('.sheet').classList.add('paper'); setTimeout(() => writeName(() => { S.signing = false; signed(id); }), 350);
+};
+const signed = id => { const o = safe(() => mod.Career.offers(S.C), []).find(x => String(x.id) === String(id)) || { id }; const r = safe(() => mod.Career.acceptOffer(S.C, o.id), {}, 'accept'); save(); closeSheet(); S.tab = 'home'; if (r && r.seasonEnd) return vEnd(r.seasonEnd); hub(); toast(esc((r && r.msg) || 'Contrato assinado com ' + club(S.C.clubId).name + '.')); };
+act.refuse = id => { const o = safe(() => mod.Career.offers(S.C), []).find(x => String(x.id) === String(id)) || { id }; const r = safe(() => mod.Career.rejectOffer(S.C, o.id), {}, 'reject'); save(); closeSheet(); hub(); toast(esc((r && r.msg) || 'Proposta recusada.')); };
+
+/* ---------- opções ---------- */
+function tOpts() {
+  const s = settings(), cams = (mod.CameraRig && mod.CameraRig.MODES) || [];
+  const row = (t, d, c) => `<div class="opt"><div><p class="t">${t}</p><p class="s">${d}</p></div>${c}</div>`;
+  const cloud = G('Save') && Save.cloud;
+  return `<div class="optlist scroll" data-k="opts">
+    ${row('Tempo de partida', 'Minutos reais para os 90 do jogo', stepper('minutes', s.matchMinutes + ' min', s.matchMinutes <= 4, s.matchMinutes >= 20))}
+    ${row('Dificuldade', 'Afeta adversários e o rigor da sua nota', seg('set', DIFF.map((l, i) => ['difficulty:' + i, l]), 'difficulty:' + s.difficulty))}
+    ${cams.length ? row('Câmera', 'Na partida, um botão solta a câmera para você mover com o dedo', cams.length > 4 ? stepper('cam', esc((cams.find(c => c.id === s.camera) || cams[0]).label)) : seg('set', cams.map(c => ['camera:' + c.id, esc(c.label)]), 'camera:' + (s.camera || cams[0].id))) : ''}
+    ${row('Qualidade gráfica', 'Baixe se a partida travar no seu aparelho', seg('set', [['quality:baixa', 'Baixa'], ['quality:media', 'Média'], ['quality:alta', 'Alta']], 'quality:' + s.quality))}
+    ${row('Botões de ação', 'Lado da tela onde ficam passe e chute', seg('set', [['side:esquerda', 'Esquerda'], ['side:direita', 'Direita']], 'side:' + s.side))}
+    ${row('Tamanho dos botões', 'Aumente se errar o toque durante a partida', seg('set', [['buttons:normal', 'Normal'], ['buttons:grande', 'Grande']], 'buttons:' + s.buttons))}
+    ${row('Radar', 'Mapa com a posição de todos os jogadores', seg('set', [['radar:true', 'Mostrar'], ['radar:false', 'Esconder']], 'radar:' + s.radar))}
+    ${row('Replay dos gols', 'Desligado, a partida segue logo depois da comemoração', seg('set', [['replay:true', 'Ligado'], ['replay:false', 'Desligado']], 'replay:' + s.replay))}
+    ${row('Som', 'Torcida, apito e bola', seg('set', [['sound:true', 'Ligado'], ['sound:false', 'Desligado']], 'sound:' + s.sound))}
+    ${row('Carreira', cloud === 'ok' ? 'Salva neste aparelho e na sua conta' : 'Salva neste aparelho', '<div style="display:flex;gap:.8rem"><button class="btn quiet" data-a="quit">Tela inicial</button><button class="btn danger" data-a="erase">Apagar carreira</button></div>')}</div>`;
+}
+const setOpt = (k, v) => { S.C.settings = Object.assign(settings(), { [k]: v }); save(); hub(); };
+act.set = v => { const i = v.indexOf(':'), k = v.slice(0, i), x = v.slice(i + 1); setOpt(k, k === 'difficulty' ? +x : x === 'true' ? true : x === 'false' ? false : x); };
+act.minutes = v => setOpt('matchMinutes', clamp(settings().matchMinutes + 2 * v, 4, 20));
+act.cam = v => { const m = mod.CameraRig.MODES, i = Math.max(0, m.findIndex(c => c.id === settings().camera)); setOpt('camera', m[(i + +v + m.length) % m.length].id); };
+act.quit = () => { S.saved = S.C; S.view = 'open'; vOpen(); };
+act.erase = () => ask('Apagar carreira?', `Tudo de ${esc(S.C.user.name)} será perdido: números, prêmios e contratos. Não há como desfazer.`, 'Apagar', () => { const s = G('Save'); if (s) safe(() => s.clear(), 0, 'clear'); S.C = S.saved = null; S.view = 'open'; vOpen(); }, true);
+
+/* ================= pré-jogo ================= */
+act.pre = () => {
+  const f = fx(safe(() => mod.Career.nextFixture(S.C), null, 'nextFixture')); if (!f) return;
+  S.fix = f; S.spec = safe(() => mod.Career.matchSpec(S.C, f.raw), null, 'matchSpec'); vPre();
+};
+function vPre() {
+  S.view = 'pre'; hero.pause();
+  const f = S.fix, sel = selection(f), sp = S.spec || {}, canPlay = !!mod.Match && !!S.spec && sel.status !== 'fora' && !S.spec.userOut;
+  const team = (id, T, b) => { const c = club(id), sl = slotsOf(T && T.formation), pos = tablePos(id);
+    return `<div class="squadside ${b ? 'b' : ''}"><div class="side-h">${kitSVG((T && T.kit) || kitOf(c))}<div style="min-width:0"><h2 class="d2 ell">${esc(c.name)}</h2><p class="cap ell">${[pos ? pos + 'º lugar' : '', T && T.formation].filter(Boolean).join(', ')}</p><p style="margin-top:.3rem">${formOf(myForm(id))}</p></div></div>
+      <ul class="xi scroll">${((T && T.lineup) || []).map((r, i) => `<li class="${isUser(r) ? 'me' : ''}"><span class="p">${POS[(sl[i] || [r.pos])[0]] || ''}</span><span class="num" style="width:2rem;text-align:center">${r.num || ''}</span><span class="ell">${esc(r.name)}</span></li>`).join('')}</ul></div>`; };
+  const v = sp.venue || {}, hc = club(f.h);
+  const why = sel.status === 'fora' ? 'Hoje você assiste da arquibancada.' : sel.status === 'banco' ? `Você entra por volta dos ${sel.subInMinute || 60} minutos. Até lá, o jogo corre sem você.` : 'Você joga desde o apito inicial.';
+  draw(`<section class="screen"><header class="mk-top"><button class="back" data-a="home" aria-label="Voltar">${I.back}</button><h1 class="d3">${esc(fullRound(f))}</h1><p class="cap ell" style="margin-left:auto">${esc([v.stadium || hc.stadium, fmtDay(f.date)].filter(Boolean).join(', '))}</p></header>
+    <div class="pre">${team(f.h, sp.home)}<div class="brief"><h2 class="d2">${STATUS[sel.status]}</h2><p class="quote">“${esc(sel.reason)}”</p><p class="cap">${why}</p>
+      <div style="margin-top:auto;display:grid;gap:.8rem">${sel.status !== 'fora' ? `<button class="btn main" data-a="play" ${canPlay ? '' : 'disabled'}>${I.play}${sel.status === 'banco' ? 'Jogar quando entrar' : 'Jogar partida'}</button><button class="btn" data-a="moments" ${canPlay ? '' : 'disabled'}>${I.play}Melhores momentos</button>` : ''}<button class="btn ${sel.status === 'fora' ? 'main' : ''}" data-a="sim">${I.skip}Simular resultado</button></div></div>${team(f.a, sp.away, true)}</div></section>`, 'pre');
+}
+act.home = () => { S.tab = 'home'; hub(); };
+act.sim = () => { const f = S.fix, r = safe(() => mod.Career.simulateMatch(S.C, f.raw), null, 'simulateMatch'); if (!r) return toast('A simulação falhou. Tente de novo.'); finish(r); };
+let playing = false;
+act.moments = () => act.play({ highlights: true });          // só os lances do usuário (js/moments.js)
+act.play = async extra => {
+  if (playing) return; playing = true;
+  const f = S.fix, args = Object.assign({}, S.spec, { settings: settings(), highlights: !!(extra && extra.highlights) });
+  hero.drop(); app().classList.add('off'); inMatch = true; layout();
+  let out = null, err = null;
+  try { out = await mod.Match.start(args); } catch (e) { err = e; errors.push('match ' + (e && e.message)); if (window.console) console.error(e); }
+  playing = false; inMatch = false; app().classList.remove('off'); layout();
+  if (err) { vPre(); return toast('A partida não abriu neste aparelho. Você pode simular o resultado.'); }
+  if (!out || out.aborted || !out.result) return vPre();
+  finish(out.result);
+};
+const mineFx = x => isMe(x.h) || isMe(x.a);
+function finish(result) {
+  const f = S.fix, before = Object.assign({}, S.C.rel), ovr = S.C.user.ovr, div = divOf();
+  const rep = safe(() => mod.Career.applyResult(S.C, f.raw, result), {}, 'applyResult');
+  if (mod.Social && mod.Social.sync) safe(() => mod.Social.sync(S.C), 0, 'social.sync');
+  S.post = { f, result, rep, before, ovr, div, round: rep.seasonEnd ? [] : safe(() => mod.Career.roundGames(S.C, f.raw.comp, f.round), [], 'roundGames').map(fx).sort((x, y) => (mineFx(y) ? 1 : 0) - (mineFx(x) ? 1 : 0)) };
+  save(); vPost();
+}
+
+/* ================= pós-jogo ================= */
+function vPost() {
+  S.view = 'post'; hero.pause();
+  const { f, result: R, rep, round } = S.post, h = club(f.h), a = club(f.a), my = isMeSide(f), u = R.user || (R.players || []).find(p => p.id === S.C.user.id);
+  const played = u && (u.minutes == null || u.minutes > 0), rating = played ? pick(rep, ['rating'], u.rating) : null;
+  const goals = t => (R.events || []).filter(e => e.type === 'goal' && e.team === t).map(e => `${esc(short(e.name))} ${e.minute}'`).join(', ');
+  const best = (R.players || []).filter(p => p.rating).sort((x, y) => y.rating - x.rating)[0];
+  const verdict = rating == null ? 'Você não entrou em campo' : rating >= 8.5 ? 'Atuação de gala' : rating >= 7.5 ? 'Grande partida' : rating >= 6.5 ? 'Partida segura' : rating >= 5.5 ? 'Apagado em campo' : 'Dia para esquecer';
+  const rd = rep.relDelta || {}, gains = Object.entries(rep.attrGains || {}).filter(e => ATTRN[e[0]] && Math.abs(e[1]) >= .05), objs = rep.objectives || [], news = rep.news || [];
+  const notes = [rep.injury && ['bad', 'Lesão: ' + rep.injury.name + (rep.injury.until ? ', volta em ' + fmtDate(rep.injury.until) : '')], rep.suspension && ['bad', rep.suspension], rep.calledUp && ['good', typeof rep.calledUp === 'string' ? rep.calledUp : rep.calledUp.text || rep.calledUp.title || 'Você foi convocado para a seleção'], (rep.offers || []).length && ['good', rep.offers.length > 1 ? rep.offers.length + ' clubes fizeram proposta' : 'Proposta: ' + rep.offers[0].name]].filter(Boolean);
+  const nums = played ? [['Minutos', u.minutes], ['Gols', u.goals], ['Assistências', u.assists], ['Chutes no gol', u.sot != null ? u.sot + ' de ' + u.shots : null], ['Passes certos', u.passOk != null ? u.passOk + ' de ' + u.passes : null], ['Desarmes', u.tackles], ['Interceptações e cortes', u.intercepts != null ? u.intercepts + (u.cuts || 0) : null], ['Passes decisivos', u.key]].filter(x => x[1] != null) : [];
+  // o que pesou na nota para a posição (Rating.whyList)
+  const why = played && Array.isArray(u.why) ? u.why : [], whyMax = Math.max(.6, ...why.map(w => Math.abs(w.delta)));
+  const whyBox = why.length ? `<h3 class="d3">O que contou para ${esc((mod.Career.POS_LABEL || {})[S.C.user.pos] || 'sua posição').toLowerCase()}</h3><ul class="why">${why.slice(0, 6).map(w => `<li class="${w.delta > 0 ? 'up' : 'dn'}"><span>${esc(w.text)}${w.n > 1 ? ` <em>${w.n}</em>` : ''}</span><i><u style="width:${Math.round(Math.min(1, Math.abs(w.delta) / whyMax) * 100)}%"></u></i><b>${plus(w.delta)}</b></li>`).join('')}</ul>` : '';
+  const gd = (R.score[0] - R.score[1]) * (my ? -1 : 1), won = gd > 0 || (!gd && rep.shootout && (rep.shootout[0] > rep.shootout[1]) !== !!my), oc = won ? 'V' : gd < 0 || rep.shootout ? 'D' : 'E';
+  const motm = rep.motm || (best && best.id === S.C.user.id);
+  const wins = [rep.xp ? `<div class="win"><b>+${cnt(rep.xp, 'xp')}</b>XP</div>` : '', rep.points ? `<div class="win pts"><b>+${cnt(rep.points, 'pts')}</b>${rep.points > 1 ? 'pontos para gastar' : 'ponto para gastar'}</div>` : '', S.C.user.ovr !== S.post.ovr ? `<div class="win"><b>${cnt(S.C.user.ovr, 'post-ovr')}</b>geral, era ${S.post.ovr}</div>` : '', ...gains.map(([k, v]) => `<div class="win"><b>${plus(v)}</b>${ATTRN[k]}</div>`), rep.money ? `<div class="win"><b>${money(rep.money).replace(/^R\$ /, '')}</b>reais na conta</div>` : ''].filter(Boolean).map((x, i) => x.replace('class="win', `style="animation-delay:${.35 + i * .12}s" class="win`)).join('');
+  draw(`<section class="screen">${won ? confetti([kitOf(club(S.C.clubId)).shirt, kitOf(club(S.C.clubId)).shirt2, '#ffd21f', '#f4f7ee']) : ''}<header class="mscore ${oc}"><div><div class="tm">${kitSVG(kitOf(h))}<span class="ell">${esc(h.name)}</span></div></div><span class="s">${R.score[0]}${TX}${R.score[1]}${rep.shootout ? `<small>${rep.shootout[0]} a ${rep.shootout[1]} nos pênaltis</small>` : ''}</span><div><div class="tm b">${kitSVG(kitOf(a))}<span class="ell">${esc(a.name)}</span></div></div></header>
+    ${goals(0) || goals(1) ? `<div class="scorers"><span class="ell">${goals(0)}</span><span class="ell" style="text-align:right">${goals(1)}</span></div>` : ''}
+    <div class="post"><div><div class="rate-row"><p class="rate ${rating == null ? '' : rating >= 7.5 ? 'hi' : rating < 5.5 ? 'lo' : ''}">${rating == null ? '–' : cnt(rating, 'rate', 1)}</p>${motm && played ? `<div class="medal">${I.cup}Craque<br>do jogo</div>` : ''}</div><h2 class="d2" style="margin:1rem 0 .3rem">${verdict}</h2><p class="cap">${motm ? 'Melhor em campo' : best ? 'Melhor em campo: ' + esc(best.name) + ', ' + rat(best.rating) : ''}</p>
+        <div class="scroll" style="margin-top:.8rem">${REL.map(([k, l, ic]) => { const d = rd[k] != null ? rd[k] : S.C.rel[k] - S.post.before[k]; return `<div class="delta">${I[ic]}<span>${l}</span><span class="num">${cnt(S.C.rel[k], 'p-' + k)}</span><span class="ch ${d > .49 ? 'good' : d < -.49 ? 'bad' : 'dim'}">${Math.abs(d) < .5 ? '=' : plus(Math.round(d))}</span></div>`; }).join('')}</div></div>
+      <div><div class="scroll" style="flex:1">${wins ? `<h3 class="d3">Você ganhou</h3><div class="wins">${wins}</div>${xpBar()}` : ''}${whyBox}<h3 class="d3">Sua partida</h3>${nums.length ? `<dl class="facts" style="margin:.4rem 0 1rem">${nums.map(x => `<div style="min-height:3rem"><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>` : '<p class="dim" style="margin:.4rem 0 1rem">Sem minutos, sem nota. Treine forte para voltar à lista.</p>'}
+        ${notes.length ? `<ul style="margin-bottom:1rem">${notes.map(n => `<li class="${n[0]}" style="font-weight:700;padding:.2rem 0">${esc(n[1])}</li>`).join('')}</ul>` : ''}${objs.length ? `<h3 class="d3">Objetivos</h3><ul>${objs.map(o => `<li class="obj"><span>${esc(o.text)}</span><b class="${o.done ? 'good' : 'bad'}">${o.done ? 'Feito' : 'Não deu'}</b></li>`).join('')}</ul>` : ''}${news.length ? `<h3 class="d3" style="margin-top:.8rem">Repercussão</h3>${news.slice(0, 3).map(n => `<p style="margin-top:.4rem">${esc(n.title || n.text || n)}</p>`).join('')}` : ''}</div></div>
+      <div><h3 class="d3 ell">${esc(fullRound(f))}</h3><ul class="res scroll" style="flex:1;margin-top:.4rem">${round.map(x => `<li class="${isMe(x.h) || isMe(x.a) || x.raw === f.raw ? 'me' : ''}"><span class="ell">${esc(club(x.h).name)}</span><b>${x.score ? x.score[0] + TX + x.score[1] : '–'}</b><span class="ell">${esc(club(x.a).name)}</span></li>`).join('')}</ul>
+        <button class="btn main" style="margin-top:1rem" data-a="post-next">Continuar${I.next}</button></div></div></section>`, 'post');
+}
+// mesma conta de Career.applyResult: XP que vale um ponto de evolução
+const xpNeed = u => 92 + Math.max(0, u.age - 22) * 6;
+const xpBar = () => { const u = S.C.user, n = xpNeed(u); return `<div class="xpb">${bar(u.xp / n, 'xp', 'hi')}<p class="cap">Faltam ${Math.max(1, Math.ceil(n - u.xp))} XP para o próximo ponto</p></div>`; };
+const confetti = cs => `<div class="confetti" aria-hidden="true">${Array.from({ length: 46 }, () => { const r = Math.random; return `<i style="--x:${(r() * 100).toFixed(1)}%;--dx:${((r() - .5) * 16).toFixed(1)}rem;--r:${Math.round(r() * 1400 - 700)}deg;--t:${(2.2 + r() * 2).toFixed(2)}s;--d:${(.2 + r() * 1.1).toFixed(2)}s;--c:${esc(cs[Math.floor(r() * cs.length)] || '#ffd21f')}"></i>`; }).join('')}</div>`;
+const isMeSide = f => (isMe(f.h) ? 0 : 1);
+act['post-next'] = () => { const e = S.post.rep.seasonEnd; if (e) return vEnd(e); S.tab = 'home'; if (pressTalks().length && window.Interview) { interview(hub); return; } hub(); };
+
+/* ================= fim de temporada ================= */
+function vEnd(e) {
+  S.view = 'end'; hero.pause();
+  const c = club(e.clubId || S.C.clubId), st = e.stats || {}, aw = e.awards || [], nm = id => (id ? club(id).name : ''), names = l => (l || []).map(nm).join(', ');
+  const title = e.champion ? 'Campeão!' : e.promoted ? 'Acesso conquistado' : e.relegated ? 'Rebaixado' : (e.label || 'Fim de temporada').replace(/^Chegou:\s*/, 'Parou na ');
+  const text = [e.champion || e.promoted || e.relegated ? e.label && !/campe/i.test(e.label) ? e.label + ' na ' + (DIVN[e.division] || 'temporada') + '.' : '' : '', e.newDivision && e.newDivision !== e.division ? `O clube joga a ${DIVN[e.newDivision]} em ${e.season + 1}.` : `Mais um ano de ${DIVN[e.division] || 'futebol'} pela frente.`].filter(Boolean).join(' ');
+  const facts = [['Jogos', st.games], ['Gols', st.goals], ['Assistências', st.assists], ['Nota média', st.games ? rat(st.avg) : null], ['Geral', e.ovrFrom != null ? (e.ovrFrom === e.ovrTo ? e.ovrTo : e.ovrFrom + ' para ' + e.ovrTo) : null], ['Artilheiro', e.topScorer ? e.topScorer.name + ', ' + e.topScorer.goals : null]].filter(x => x[1] != null);
+  const D = Object.keys(DIVN).filter(d => (e.up && e.up[d] && e.up[d].length) || (e.down && e.down[d] && e.down[d].length));
+  draw(`<section class="screen end">${PITCHLINE}${e.champion || e.promoted ? confetti([kitOf(c).shirt, kitOf(c).shirt2, '#ffd21f', '#f4f7ee']) : ''}<div class="end-in"><div><p class="d3">${esc(c.name)}, temporada ${esc(e.season)}</p><h1 class="d1" style="margin:.8rem 0 1.2rem">${esc(title)}</h1><p class="quote" style="font-size:1.6rem">${esc(text)}</p>
+      <ul class="rows scroll" style="margin-top:1rem">${aw.map(a => `<li style="border:0;min-height:3.4rem">${I.cup}<b>${esc(a.title || a.name || a)}</b><span class="dim">${esc(a.detail || '')}</span></li>`).join('')}${(e.objectives || []).map(o => `<li style="border:0;min-height:2.8rem"><span class="${o.done ? 'gold' : 'dim'}" style="width:6rem;font-weight:750">${o.done ? 'Cumprido' : 'Faltou'}</span><span>${esc(o.text)}</span></li>`).join('')}</ul>
+      <div style="margin-top:auto;padding-top:1rem"><button class="btn main" data-a="end-ok">Começar ${e.season + 1}${I.next}</button></div></div>
+    <div class="scroll"><dl class="facts">${facts.map(x => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
+      ${e.champions ? `<h2 class="d3" style="margin-top:1.4rem">Campeões</h2><dl class="facts">${[['A', 'Série A'], ['B', 'Série B'], ['C', 'Série C'], ['D', 'Série D'], ['CUP', 'Copa do Brasil']].filter(x => e.champions[x[0]]).map(x => `<div style="min-height:2.8rem"><dt>${x[1]}</dt><dd>${esc(nm(e.champions[x[0]]))}</dd></div>`).join('')}</dl>` : ''}
+      ${D.map(d => `<h2 class="d3" style="margin-top:1.4rem">${DIVN[d]}</h2>${e.up[d] && e.up[d].length ? `<p><span class="dim">Sobem</span> ${esc(names(e.up[d]))}</p>` : ''}${e.down[d] && e.down[d].length ? `<p><span class="dim">Caem</span> ${esc(names(e.down[d]))}</p>` : ''}`).join('')}</div></div></section>`, 'end');
+}
+act['end-ok'] = () => { S.tab = 'home'; S.sub = {}; hub(); };
+
+/* ================= entrada: toque, clique, teclado ================= */
+function fire(el) { const fn = act[el.dataset.a]; if (fn && !el.disabled) fn(el.dataset.v, el); }
+function rectOf(el) { const r = el.getBoundingClientRect(); const c = STAGE.toLocal(r.left + r.width / 2, r.top + r.height / 2); return { x: c.x, y: c.y, w: STAGE.rot ? r.height : r.width, h: STAGE.rot ? r.width : r.height }; }
+function moveFocus(dx, dy) {
+  const root = $('.veil') || app(), els = $$('button:not(:disabled), input', root).filter(e => e.offsetParent), cur = document.activeElement;
+  if (!els.includes(cur)) { (($('.btn.main', root)) || els[0] || { focus() {} }).focus(); return; }
+  const a = rectOf(cur); let best = null, bs = 1e9;
+  for (const e of els) { if (e === cur) continue; const b = rectOf(e), ox = b.x - a.x, oy = b.y - a.y;
+    const main = dx ? ox * dx : oy * dy, off = dx ? Math.max(0, Math.abs(oy) - (a.h + b.h) / 2) : Math.max(0, Math.abs(ox) - (a.w + b.w) / 2), mis = dx ? Math.abs(oy) : Math.abs(ox);
+    if (main < 4) continue; const s = main + off * 4 + mis * .3; if (s < bs) { bs = s; best = e; } }
+  if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+}
+function bind() {
+  document.addEventListener('click', e => { if (inMatch) return; const b = e.target.closest('[data-a]'); if (b) { fire(b); return; } if (e.target.closest('.vfield')) { nearPos(e.clientX, e.clientY); return; } if (e.target.classList && e.target.classList.contains('veil') && onEsc) onEsc(); });
+  document.addEventListener('pointerdown', () => { kb = false; app().classList.remove('kb'); }, true);
+  document.addEventListener('keydown', e => {
+    if (inMatch) return;
+    const inInput = e.target.tagName === 'INPUT'; const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (D && !(inInput && D[0])) { kb = true; app().classList.add('kb'); e.preventDefault(); moveFocus(D[0], D[1]); return; }
+    if (e.key === 'Tab') { kb = true; app().classList.add('kb'); }
+    if (inInput) return;
+    if (e.key === 'Escape') { if (onEsc && $('.veil')) onEsc(); else { const b = $('.back', app()); if (b) fire(b); } }
+    if (S.view === 'hub' && !$('.veil') && (e.key === 'q' || e.key === 'e')) { const i = TABS.findIndex(t => t[0] === S.tab); act.tab(TABS[(i + (e.key === 'e' ? 1 : TABS.length - 1)) % TABS.length][0]); }
+  });
+  window.addEventListener('resize', () => { layout(); fitGhost(); });
+  document.addEventListener('focusout', () => setTimeout(layout, 250));
+  // erro dentro do laço da prévia 3D: troca pela camisa desenhada, sem deixar o espaço vazio
+  window.addEventListener('error', e => {
+    if (inMatch || !hero.pv || !/players3d/.test(e.filename || '')) return;
+    errors.push('preview ' + e.message); const w = hero.want; hero.drop(); hero.state = 'fail';
+    if ($('.hero3d', app())) hero.mount(w.ref, w.kit);
+  });
+  document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
+}
+
+async function boot() {
+  layout(); bind();
+  const msg = document.getElementById('boot-msg');
+  if (!mod.Career) { if (msg) msg.textContent = 'Um arquivo do jogo não carregou. Recarregue a página.'; return; }
+  const sv = G('Save');
+  if (sv) {
+    if (msg) msg.textContent = 'Procurando sua carreira';
+    try { S.saved = await sv.load(); } catch (e) { errors.push('load ' + e.message); }
+    sv.onRemoteNewer = C => { S.saved = C; if (S.view === 'open') vOpen(); else if (S.view === 'hub') ask('Carreira mais recente encontrada', `Sua conta tem ${esc(C.user.name)} em ${fmtDate(C.date)} de ${esc(C.season)}, mais novo do que este aparelho.`, 'Usar a mais recente', () => { S.C = upgrade(C); S.tab = 'home'; hub(); }); };
+  }
+  S.saved = S.saved && safe(() => (mod.Career.migrate ? mod.Career.migrate(S.saved) : S.saved), null, 'migrate');
+  if (S.saved && !(S.saved.user && S.saved.clubId)) S.saved = null;
+  if (document.fonts && document.fonts.load) await Promise.race([Promise.all([document.fonts.load('850 20px Anybody'), document.fonts.load('40px "Sedgwick Ave Display"'), document.fonts.load('40px "Mrs Saint Delafield"')]), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+  vOpen();
+}
+
+window.__dbg = { S, act, hub, errors, hero, STAGE, vPre, vPost, vEnd, get C() { return S.C; }, mod };
+return { boot, layout };
+})();
+App.boot();

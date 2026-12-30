@@ -1,0 +1,21 @@
+/* Cutscenes: tarja, legenda e escolhas. --u vem do HUD da partida ou de Scenes.mount. */
+.sc { position: absolute; inset: 0; z-index: 40; display: none; touch-action: none; user-select: none; -webkit-user-select: none; font-family: var(--font, 'Arial Narrow', system-ui, sans-serif); color: #f4f7ee; }
+.sc.on { display: block; }
+.sc::before, .sc::after { content: ''; position: absolute; left: 0; right: 0; height: 9%; background: #031009; animation: sc-bar .3s ease-out; }
+.sc::before { top: 0; } .sc::after { bottom: 0; }
+@keyframes sc-bar { from { height: 0; } }
+.sc-say { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); max-width: 76%; padding: calc(9 * var(--u, 1px)) calc(18 * var(--u, 1px)); background: rgba(7, 48, 28, .92); border-radius: calc(10 * var(--u, 1px)); font-size: calc(17 * var(--u, 1px)); font-weight: 600; line-height: 1.3; text-align: center; text-wrap: balance; }
+.sc-say b { display: block; color: #ffd21f; font-size: calc(13 * var(--u, 1px)); font-weight: 750; }
+.sc-say:empty, .sc-ask:empty { display: none; }
+.sc-ask { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); width: min(86%, calc(620 * var(--u, 1px))); text-align: center; }
+.sc-ask h3 { margin: 0 0 calc(8 * var(--u, 1px)); font-size: calc(18 * var(--u, 1px)); font-weight: 800; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
+.sc-ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(170 * var(--u, 1px)), 1fr)); gap: calc(8 * var(--u, 1px)); }
+.sc-ops button { min-height: max(44px, calc(50 * var(--u, 1px))); padding: calc(7 * var(--u, 1px)) calc(12 * var(--u, 1px)); border: 0; border-radius: calc(10 * var(--u, 1px)); background: #0f5030; color: #f4f7ee; font: inherit; font-size: calc(15.5 * var(--u, 1px)); font-weight: 750; line-height: 1.2; cursor: pointer; }
+.sc-ops button:first-child { background: #ffd21f; color: #06281a; }
+.sc-ops button small { display: block; font-size: calc(12.5 * var(--u, 1px)); font-weight: 600; opacity: .85; }
+.sc-ops button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; } .sc-ops button:active { transform: scale(.97); }
+.sc-time { height: calc(4 * var(--u, 1px)); margin-top: calc(8 * var(--u, 1px)); border-radius: 9px; background: rgba(255, 255, 255, .25); overflow: hidden; } .sc-time i { display: block; height: 100%; background: #ffd21f; transform-origin: left; }
+.sc-skip { position: absolute; right: calc(14 * var(--u, 1px)); top: 1.6%; z-index: 1; font-size: calc(12.5 * var(--u, 1px)); font-weight: 650; opacity: .8; }
+.sc-stage { position: absolute; inset: 0; overflow: hidden; } .sc-stage canvas { display: block; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: reduce) { .sc::before, .sc::after { animation: none; } }
+.hud[data-cine=cena] > :not(.m-wipe) { visibility: hidden; }

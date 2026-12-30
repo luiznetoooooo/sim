@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Rumo ao Estrelato</title>
+<meta name="claude:search" content="Jogo de futebol 3D em que você vive a carreira de um único jogador. Crie seu atleta, assine com um clube do Campeonato Brasileiro, da Série A à Série D, e jogue partidas de 11 contra 11 na horizontal. O técnico decide se você é titular; jogue inteiro ou só os melhores momentos, treine em exercícios jogáveis, dê entrevistas, evolua atributos, cuide da relação com técnico, torcida e companheiros e receba propostas de outros clubes.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#042011">
+<link rel="preload" href="fonts/anybody-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/sedgwick-ave-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/social.css">
+<link rel="stylesheet" href="css/interview.css">
+<link rel="stylesheet" href="css/invest.css">
+<link rel="stylesheet" href="css/match.css">
+<link rel="stylesheet" href="css/moments.css">
+<link rel="stylesheet" href="css/training.css">
+<link rel="stylesheet" href="css/scenes.css">
+</head>
+<body>
+<div id="stage">
+  <div id="app">
+    <section class="boot" id="boot">
+      <p class="boot-title">Rumo ao<b>Estrelato</b></p>
+      <div class="boot-bar" role="progressbar" aria-label="Carregando"><i id="boot-fill"></i></div>
+      <p class="boot-msg" id="boot-msg">Carregando</p>
+    </section>
+  </div>
+</div>
+<script>
+/* Progresso do carregamento. Arquivo opcional que falhar conta como concluído e fica anotado; a página segue. */
+window.__boot = { done: 0, missing: [], total: 0 };
+function bootStep(el, ok) {
+  var b = window.__boot, all = document.querySelectorAll('script[data-boot]').length || 1;
+  b.done++; b.total = Math.max(b.total, all);
+  if (!ok) b.missing.push(el.getAttribute('src'));
+  var f = document.getElementById('boot-fill');
+  if (f) f.style.transform = 'scaleX(' + Math.min(1, b.done / b.total) + ')';
+}
+</script>
+<!-- SCRIPTS -->
+<script defer data-boot src="js/lib/three.min.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/lib/GLTFLoader.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/lib/SkeletonUtils.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/data/serie-a.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/data/serie-b.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/data/serie-c.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/data/serie-d.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/assets/player-anim.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/assets/player-geo.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/assets/player-tex.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/assets/player-face.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/assets/stadium-tex.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/save.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/rating.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/engine.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/career.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/grade.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/assets/keeper-anim.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/keeper3d.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/players3d.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/stadium.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/camera.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/hud.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/scenes.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/moments.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/match.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/interview.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/social.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/training.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/app.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+</body>
+</html>

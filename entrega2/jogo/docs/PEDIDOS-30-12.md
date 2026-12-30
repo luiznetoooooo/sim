@@ -1,0 +1,85 @@
+# Pedidos para a rodada de 30/12/2026
+
+Início combinado: quarta-feira, 30/12/2026, 00:51 (Brasília). Antes disso, nada de programação.
+Base: versão atual do artifact. O menu foi aprovado ("muito bom"), então refinar sem refazer.
+
+## Menu
+
+1. **Jogador parado.** O modelo 3D não deve ficar girando o tempo todo.
+2. **Bug: seleção de posição.** No aparelho (iPad) não deu para escolher a posição no campinho. Reproduzir, corrigir e testar com toque. Continuar sem goleiro.
+3. **Mais opções dentro do menu.**
+4. **Investimentos com foto** de cada um, sem cara de planilha/Excel.
+
+## Partida
+
+5. **Nota por posição.** Os lances pesam conforme a posição: zagueiro sobe mais com desarme, por exemplo.
+6. **Novo modo "Melhores momentos"**, ao lado de jogar e simular: a partida avança sozinha e o usuário assume nas chances de ataque.
+7. **Bola mais perto do pé.** Ainda está longe e parece teleportar. Precisa ficar fluida. O resto da física foi aprovado.
+8. **Goleiro.** Animações ruins; pula muito antes ou às vezes nem pula. Acertar o tempo do salto e a animação.
+9. **Animações melhores** no geral.
+
+## Cutscenes e acabamento
+
+10. **Cutscenes de jogo.** Exemplo dado: no pênalti, um companheiro pega a bola e o usuário pede para bater.
+11. **Cutscenes de ambiente**, como o jogador descendo do ônibus. Só entram se ficarem boas de verdade; se não, ficam de fora.
+12. **Polida geral** no jogo.
+
+## Acrescentados depois (29/12, à noite)
+
+13. **Camisa do jogador.** Está muito bugada e grande demais no corpo. Ajustar caimento e tamanho.
+14. **Mais personalização do jogador**, com mais estilos de cabelo e outros itens. Procurar na internet bancos de modelos prontos e conferir a licença de cada um antes de usar.
+15. **Rede social com fundo próprio.** Hoje é só o post sobre o fundo padrão do jogo. Criar um visual só dela e dar uma melhorada geral nos posts.
+16. **Cutscenes de entrevista.** Cena de verdade, com o jogador sendo entrevistado, e não só uma tela no menu. As respostas têm consequência na carreira (técnico, torcida, companheiros).
+17. **Título "Objetivos" na tela inicial.** No painel da direita, a lista (nota 7,0 ou mais, 2 finalizações no alvo etc.) aparece solta embaixo dos medidores. Escrever "Objetivos" acima dela.
+18. **Repaginar o formato do treino.** Não é só o visual da aba: mudar como o treino funciona e é feito pelo jogador. Ideia proposta ao usuário: desafios curtos jogáveis no campo (finalização, passe no alvo, cones, falta, desarme), em que o desempenho define o ganho, mais um treino rápido que rende menos. O visual novo acompanha, sem cara de planilha.
+19. **Chute obedecendo ao analógico.** Com o analógico para a esquerda, a bola sai igual a um chute sem direção. A mira precisa mudar o chute de forma clara para esquerda, direita e meio. Conferir em relação à câmera, inclusive girada ou solta.
+20. **Animação de chute virada para o lado certo.** Visto no jogo: jogador de costas chutando o vento para um lado e a bola saindo para o outro. O corpo tem que virar para a direção da bola antes do contato, ou usar um chute que combine (de virada, calcanhar).
+21. **Correção de cor.** Pedido curto, sem detalhe. Entendido como tratamento de cor da imagem 3D: contraste, saturação, luz e tom de pele, gramado e uniformes mais naturais, na partida e no jogador do menu. Comparar antes e depois, de dia e à noite, e conferir o peso no iPad.
+
+### Pistas no código para os itens 19 e 20 (só leitura, nada testado)
+
+- `doShot` em `js/engine.js` lê o analógico no contato, não quando o botão é solto: quem larga o analógico antes perde a mira.
+- Desvio pequeno (`|side| < .22`) é descartado e o jogo escolhe o canto longe do goleiro, igual a chutar sem direção.
+- O chute vai sempre para o gol, mesmo com o corpo de costas (`bodyOff` só aumenta o erro). Provável origem da animação virada para o lado errado.
+
+### Visto no print do iPad (tela inicial, 22:05)
+
+- Camisa (item 13): ombros e mangas largos demais, barra sobrando para fora do calção, e o nome nas costas encosta na borda e corta a primeira letra.
+- Painéis da esquerda e da direita com muito espaço vazio embaixo: aproveitar no item 3 (mais opções no menu).
+
+## Combinado em 29/12, 23:55
+
+- Às 00:51 começam os 21 itens, no jogo atual (Three.js). O usuário só tem iPad, sem computador.
+- Animações são prioridade: procurar capturas de movimento gratuitas, conferir a licença e adaptar ao esqueleto dos jogadores.
+- **Depois dos 21 itens entregues:** teste pequeno na Godot 4, em artifact separado, só com campo, um jogador, bola e chute, para o usuário comparar no iPad. Não migrar o jogo sem ele decidir.
+  - Verificado: o editor 4.4.1 e os templates de exportação estão acessíveis no GitHub.
+  - A testar: arquivo wasm perto ou acima do limite de 32 MiB por arquivo, execução dentro da moldura do Claude, peso no iPad. Exportar sem threads.
+
+## Retorno depois da entrega das 01:25 (fazer DEPOIS do teste na Godot)
+
+- **Goleiro no um contra um:** deu para entrar no gol com bola e tudo. De longe ele defende bem. Precisa sair no atacante, fechar o ângulo e disputar a bola no pé.
+- **Comemorações:** melhorar.
+- **Braços dos personagens:** melhorar.
+
+### Feito depois do teste na Godot
+- Goleiro no um contra um (`faceOff` em `js/engine.js`): acompanha quem abre para o lado, se joga nos pés e, quando toca, agarra ou tira a bola do pé. Antes a bola voltava para o atacante, e ele entrava com ela no gol.
+- Braços refeitos em caminhada, trote e corrida; axila da camisa sem "asa" (`armpit` em `js/players3d.js`).
+- Cinco comemorações (`FEST` em `js/engine.js`, `FESTAS` em `js/scenes.js`) e abraço dos companheiros.
+
+## Rodada só de gameplay (30/12, tarde)
+Pedido: jogo mais rápido, passes mais fortes, jogadores menos travados, goleiro equilibrado, domínio de peito, reconhecer ataque e defesa no rebote, braços, camisa. Sem som.
+- **Ritmo:** passe rasteiro cerca de 33% mais rápido, arrancada e giro mais vivos, seu jogador anda a 80% da máxima sem Corrida, menos espera na bola parada.
+- **Goleiro:** canto bem batido entra, meio fraco nem tanto; corte na hora certa vence o duelo; segundo lance no rebote. Alvos medidos em chutes simulados com mira imperfeita.
+- **Rebote:** contexto "bola solta" (`m.side`, `m.loose`, `m.free`), com Chute sempre no mesmo lugar.
+- **Domínio:** peito, coxa, pé alto, sola e para o lado; o corpo dá uma passada até a bola rasteira que chega longe do pé.
+- **Corpo:** braços refeitos em 16 clipes, mãos relaxada, semi, punho e aberta; rosto com fala, grito, esforço, tristeza e piscar; camisa com pesos, barra e mangas novos.
+- **Falta melhorar:** pontinhas na barra da camisa com a coxa erguida, dedo mínimo no punho, lançamento longo com pouco acerto, desarmes menos frequentes.
+
+## Próxima rodada (aguardando o usuário aprovar o plano)
+Pedido: gol muito difícil na dificuldade máxima; passes no ponto futuro e com força medida (o passe que abre o lance dos Melhores momentos deixa o jogador parado); braço para dentro (vai mandar print); novas cutscenes (substituição, time perdendo e jogador correndo para buscar a bola, camisa para a torcida e outras). **Pediu relatório antes de mexer em qualquer coisa.**
+Medido na dificuldade máxima, chutes simulados com mira humana: 24% gol, 60% defesa, 15% fora; de 11 a 23 m só 7% de gol. Passe em curso para o usuário, ele correndo para o gol: a bola fica para trás em mais da metade e ele domina 10%.
+Acrescentado depois: **brigas** dentro do jogo (ex.: depois de uma falta); **tentar de novo a cena do ônibus**; **comemorações em movimento**, porque hoje o jogador para para comemorar e fica irreal. Continua valendo: só começar depois do sim do usuário.
+Acrescentado também: cena de **melhor em campo**; **mais de uma câmera** na mesma cena (a comemoração vista de um ângulo e depois de outro); **melhorar o ambiente do estádio**.
+**Aprovado para começar pela Entrega 1** (passe, goleiro e chute, braços, comemorações com várias câmeras), usando um agente por parte, que podem criar ajudantes. Depois a Entrega 2.
+- Entrega 1, a mais: **trocar o botão de passe pelo de chute**, para o Chute ser o maior (feito).
+- Entrega 2, a mais: **o mais realista possível**, referência nos melhores jogos atuais: sombras, luzes, rostos, gramado, estádio, tudo; parecer jogo de última geração e não de celular, rodando muito bem. Aceita rodar fora do Claude se precisar.

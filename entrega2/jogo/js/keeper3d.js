@@ -1,0 +1,82 @@
+/* Keeper3D — escolha do clipe de goleiro pela altura e pelo lado da bola, e mãos que vão até ela.
+ * O motor manda em p.act.k: at = segundos até o contato, y = altura da bola, e = alcance lateral (m).
+ * Nos clipes, a fase 0.40 é a mão na bola, 0.60 o corpo no chão e 1 de pé. */
+(function () {
+  'use strict';
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function sm(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+  var OWN = { dive_l: 1, dive_r: 1, save: 1, punch: 1, 'catch': 1 };
+  var D0 = { at: 0.35, y: 1, e: 1.25 };
+
+  function phase(a) {
+    var k = a.k || D0, t = a.t, at = k.at, dive = a.name.charCodeAt(0) === 100;
+    if (t < at) return 0.4 * Math.pow(t / at, 0.85);
+    if (!dive || k.e < 0.7) return clamp(0.4 + 0.6 * (t - at) / Math.max(0.1, a.dur - at), 0, 1);
+    if (t < at + 0.24) return 0.4 + 0.2 * (t - at) / 0.24;
+    return clamp(0.6 + 0.4 * (t - at - 0.24) / Math.max(0.1, a.dur - at - 0.24), 0, 1);
+  }
+  // Preenche `out` com a pose do goleiro. Devolve false se a ação não é dele.
+  function pose(a, D, out, tmp, sample, blend) {
+    if (!OWN[a.name] || !D.clips.gk_mid) return false;
+    var C = D.clips, k = a.k || D0, ph = phase(a), dive = a.name.charCodeAt(0) === 100, mir = a.name === 'dive_r', c0, c1, w;
+    if (a.name === 'punch') { sample(C.gk_punch, ph, false, out); return true; }
+    if (dive && k.e < 0.7) { c0 = C.gk_side; c1 = k.y < 0.7 ? C.gk_clow : C.gk_chigh; w = k.y < 0.7 ? sm((0.7 - k.y) / 0.5) * 0.5 : sm((k.y - 1.5) / 0.8) * 0.6; }
+    else if (dive) { if (k.y < 1) { c0 = C.gk_low; c1 = C.gk_mid; w = sm((k.y - 0.35) / 0.6); } else { c0 = C.gk_mid; c1 = C.gk_high; w = sm((k.y - 1.1) / 0.75); } }
+    else if (k.y < 1.1) { c0 = C.gk_clow; c1 = C.gk_cmid; w = sm((k.y - 0.4) / 0.6); }
+    else { c0 = C.gk_cmid; c1 = C.gk_chigh; w = sm((k.y - 1.5) / 0.7); }
+    sample(c0, ph, mir, out); if (w > 0.01) { sample(c1, ph, mir, tmp); blend(out, tmp, w); }
+    return true;
+  }
+
+  // ---------- mãos na bola: resolve ombro e cotovelo ----------
+  var G = new Float32Array(22 * 4), P = new Float32Array(22 * 3), CH = [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13], q1 = [0, 0, 0, 1], q2 = [0, 0, 0, 1], q3 = [0, 0, 0, 1], a1 = [0, 0, 0, 1], f1 = [0, 0, 0, 1];
+  function mul(o, a, b) { var ax = a[0], ay = a[1], az = a[2], aw = a[3], bx = b[0], by = b[1], bz = b[2], bw = b[3]; o[0] = aw * bx + ax * bw + ay * bz - az * by; o[1] = aw * by - ax * bz + ay * bw + az * bx; o[2] = aw * bz + ax * by - ay * bx + az * bw; o[3] = aw * bw - ax * bx - ay * by - az * bz; return o; }
+  function get(o, A, j) { var k = j * 4; o[0] = A[k]; o[1] = A[k + 1]; o[2] = A[k + 2]; o[3] = A[k + 3]; return o; }
+  function conj(o) { o[0] = -o[0]; o[1] = -o[1]; o[2] = -o[2]; return o; }
+  function rot(q, v, o) { var x = q[0], y = q[1], z = q[2], w = q[3], tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]), a = v[0], b = v[1], c = v[2]; o[0] = a + w * tx + y * tz - z * ty; o[1] = b + w * ty + z * tx - x * tz; o[2] = c + w * tz + x * ty - y * tx; return o; }
+  function len(v) { return Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
+  function setLocal(Pq, j, parentG, g, w) { // aproxima o osso local de inv(pai) * g
+    var a = q3, k = j * 4, i, l = 0; a[0] = -parentG[0]; a[1] = -parentG[1]; a[2] = -parentG[2]; a[3] = parentG[3]; var r = mul([0, 0, 0, 1], a, g), d = r[0] * Pq[k] + r[1] * Pq[k + 1] + r[2] * Pq[k + 2] + r[3] * Pq[k + 3], s = d < 0 ? -w : w;
+    for (i = 0; i < 4; i++) { r[i] = Pq[k + i] * (1 - w) + r[i] * s; l += r[i] * r[i]; } l = 1 / Math.sqrt(l || 1); for (i = 0; i < 4; i++) Pq[k + i] = r[i] * l;
+  }
+  var tv = [0, 0, 0], ov = [0, 0, 0];
+  function hands(pq, ph, J, par, clav, tx, ty, tz, w, side) {
+    var i, j, p, k;
+    for (i = 0; i < CH.length; i++) {
+      j = CH[i]; p = par[j]; k = j * 4; get(q1, pq, j);
+      if (j === 6 || j === 10) { var s = (j === 6 ? -clav : clav) / 2; q2[0] = q2[1] = 0; q2[2] = Math.sin(s); q2[3] = Math.cos(s); mul(q1, q2, q1); }
+      if (p < 0) { G.set(q1, 0); P[0] = ph[0]; P[1] = J[0][1] + ph[1]; P[2] = J[0][2] + ph[2]; continue; }
+      get(q2, G, p); mul(q3, q2, q1); G.set(q3, k); tv[0] = J[j][0] - J[p][0]; tv[1] = J[j][1] - J[p][1]; tv[2] = J[j][2] - J[p][2]; rot(q2, tv, ov); P[j * 3] = P[p * 3] + ov[0]; P[j * 3 + 1] = P[p * 3 + 1] + ov[1]; P[j * 3 + 2] = P[p * 3 + 2] + ov[2];
+    }
+    for (var h = 0; h < 2; h++) {
+      var A = h ? 11 : 7, c = A - 1, sg = h ? -1 : 1, S = [P[A * 3], P[A * 3 + 1], P[A * 3 + 2]], E = [P[A * 3 + 3], P[A * 3 + 4], P[A * 3 + 5]], W = [P[A * 3 + 6], P[A * 3 + 7], P[A * 3 + 8]];
+      var U = [S[0] - E[0], S[1] - E[1], S[2] - E[2]], F = [(W[0] - E[0]) * 1.32, (W[1] - E[1]) * 1.32, (W[2] - E[2]) * 1.32], L1 = len(U), L2 = len(F);
+      // cada mão fica do seu lado da bola; no mergulho, uma acima da outra
+      var T = [tx + sg * 0.1 * (1 - side), ty + sg * 0.09 * side, tz - 0.05], R = [T[0] - S[0], T[1] - S[1], T[2] - S[2]], d = clamp(len(R), 0.2, L1 + L2 - 0.004);
+      var c0 = clamp((U[0] * F[0] + U[1] * F[1] + U[2] * F[2]) / (L1 * L2 || 1), -1, 1), c1 = clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1), da = Math.acos(c0) - Math.acos(c1);
+      var n = [F[1] * U[2] - F[2] * U[1], F[2] * U[0] - F[0] * U[2], F[0] * U[1] - F[1] * U[0]], nl = len(n); if (nl < 1e-5) { n = [1, 0, 0]; nl = 1; }
+      var sn = Math.sin(da / 2) / nl; q1[0] = n[0] * sn; q1[1] = n[1] * sn; q1[2] = n[2] * sn; q1[3] = Math.cos(da / 2); rot(q1, F, F);
+      var H = [E[0] + F[0] - S[0], E[1] + F[1] - S[1], E[2] + F[2] - S[2]], hl = len(H) || 1, rl = len(R) || 1, dt = (H[0] * R[0] + H[1] * R[1] + H[2] * R[2]) / (hl * rl);
+      q2[0] = (H[1] * R[2] - H[2] * R[1]) / (hl * rl); q2[1] = (H[2] * R[0] - H[0] * R[2]) / (hl * rl); q2[2] = (H[0] * R[1] - H[1] * R[0]) / (hl * rl); q2[3] = 1 + Math.max(dt, -0.98); var ql = 1 / Math.sqrt(q2[0] * q2[0] + q2[1] * q2[1] + q2[2] * q2[2] + q2[3] * q2[3]); for (i = 0; i < 4; i++) q2[i] *= ql;
+      mul(a1, q2, get(f1, G, A)); mul(q1, q2, q1); mul(f1, q1, get([0, 0, 0, 1], G, A + 1));
+      setLocal(pq, A, get([0, 0, 0, 1], G, c), a1, w); setLocal(pq, A + 1, a1, f1, w);
+    }
+  }
+  // Peso e alvo: antes do contato as mãos procuram a bola; com ela segura, abraçam.
+  function reach(p, m, S, L, yaw, P0, J, par, clav, dt) {
+    var b = m && m.ball, w = 0, side = 0; if (!b) { S.gkw = 0; return; }
+    var a = p.act, dx = b.x - p.x, dz = b.z - p.z, own = a && OWN[a.name], near = Math.sqrt(dx * dx + dz * dz), held = b.held && (b.owner === p || b.owner === p.src) || b.held == null && own && a.t > (a.k || D0).at && near < 0.6;
+    if (held && !p.kick) w = 1;
+    else if (own) { var k = a.k || D0; w = sm(1 - (Math.abs(a.t - k.at) - 0.05) / 0.16) * sm((2.4 - near) / 0.7); }
+    if (own && a.name.charCodeAt(0) === 100 && a.t < (a.k || D0).at + 0.5) side = 1;
+    S.gkw = (S.gkw || 0) + (w - (S.gkw || 0)) * (1 - Math.exp(-dt * (w > (S.gkw || 0) ? 26 : 12))); if (S.gkw < 0.02) return;
+    var c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, lx = (dx * c - dz * s) / hw, ly = b.y / L.height, lz = (dx * s + dz * c) / hw;
+    if (!held) { // o alvo é o ponto que o motor escolheu; só cola na bola se ela passar mesmo ali
+      if (own) { var kk = a.k || D0, sg = a.name === 'dive_r' ? -1 : a.name === 'dive_l' ? 1 : 0; S.gx = sg * kk.e / hw; S.gy = kk.y / L.height; }
+      var ex = S.gx || 0, ey = S.gy || 1, q = sm((0.46 - Math.hypot(lx - ex, ly - ey)) / 0.16) * sm((0.9 - Math.abs(lz)) / 0.5) * sm((lz + 0.35) / 0.3);
+      lx = ex + (lx - ex) * q; ly = ey + (ly - ey) * q; lz = 0.22 + (lz - 0.22) * q;
+    }
+    hands(P0.q, P0.h, J, par, clav, lx, ly, lz, S.gkw, side);
+  }
+  window.Keeper3D = { pose: pose, reach: reach, phase: phase, OWN: OWN };
+})();
