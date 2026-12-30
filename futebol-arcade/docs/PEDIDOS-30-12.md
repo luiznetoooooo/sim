@@ -54,3 +54,9 @@ Base: versão atual do artifact. O menu foi aprovado ("muito bom"), então refin
 - **Depois dos 21 itens entregues:** teste pequeno na Godot 4, em artifact separado, só com campo, um jogador, bola e chute, para o usuário comparar no iPad. Não migrar o jogo sem ele decidir.
   - Verificado: o editor 4.4.1 e os templates de exportação estão acessíveis no GitHub.
   - A testar: arquivo wasm perto ou acima do limite de 32 MiB por arquivo, execução dentro da moldura do Claude, peso no iPad. Exportar sem threads.
+
+## Retorno depois da entrega das 01:25 (fazer DEPOIS do teste na Godot)
+
+- **Goleiro no um contra um:** deu para entrar no gol com bola e tudo. De longe ele defende bem. Precisa sair no atacante, fechar o ângulo e disputar a bola no pé.
+- **Comemorações:** melhorar.
+- **Braços dos personagens:** melhorar.
