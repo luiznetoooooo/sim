@@ -247,6 +247,7 @@
     }
     if (lod < 2) smooth(T, B, NX, 2, function (q) { return V[q * 3 + 1] < 1.12 ? 0.5 : 0; });
     for (i = 0; i < n; i++) { k = T.id[i]; for (j = 0; j < NX; j++) w[j] = B[k * NX + j]; pack(w, S, W, i); }
+    panoTex(nm, lod, V, T, n);
     // calção escondido por baixo da camisa sai da malha
     var cut = HEMY + J[14][1] - 0.992 + 0.002; for (i = ps[0].i.length; i < ps[0].i.length + ps[1].i.length; i += 3) if (U[I[i] * 2] < 46080 && P[I[i] * 3 + 1] > cut && P[I[i + 1] * 3 + 1] > cut && P[I[i + 2] * 3 + 1] > cut) I[i + 1] = I[i + 2] = I[i];
     for (i = o2; i < o2 + n2; i++) if (U[i * 2] < 46080 && P[i * 3 + 1] > cut + 0.006) { P[i * 3] *= 0.93; P[i * 3 + 2] = 0.02 + (P[i * 3 + 2] - 0.02) * 0.9; }   // o que resta acima da barra encolhe
@@ -254,13 +255,54 @@
     var Q = new Float32Array(T.n * 3), ti = T.i; for (i = 0; i < ti.length; i += 3) { a = T.id[ti[i]] * 3; b = T.id[ti[i + 1]] * 3; c = T.id[ti[i + 2]] * 3; var ax = V[b] - V[a], ay = V[b + 1] - V[a + 1], az = V[b + 2] - V[a + 2], bx = V[c] - V[a], by = V[c + 1] - V[a + 1], bz = V[c + 2] - V[a + 2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; [a, b, c].forEach(function (e) { Q[e] += nx; Q[e + 1] += ny; Q[e + 2] += nz; }); }
     smooth(T, Q, 3, lod ? 1 : 4); for (i = 0; i < n; i++) { k = T.id[i] * 3; var l = 127 / Math.max(1e-12, Math.hypot(Q[k], Q[k + 1], Q[k + 2])); N[i * 3] = Q[k] * l; N[i * 3 + 1] = Q[k + 1] * l; N[i * 3 + 2] = Q[k + 2] * l; }
   }
+  // ---------- caimento por pose: js/assets/player-cloth.js guarda a camisa simulada como pano em 10 poses de braço e 6 de coxa ----------
+  // Cada forma é um deslocamento por vértice; o shader soma as formas com os pesos que vão nos ossos 60 e 61 da textura de ossos (62: balanço).
+  var CB = NX + 30, SL = 22, panoC = {};
+  function panoTex(nm, lod, V, T, n) {
+    var K = window.ASSETS.playerCloth; if (!K || panoC[nm + lod]) return; if (!D.pano) D.pano = b64(K.b64);
+    var m = K.man.m[nm][lod], X = new Float32Array(SL * T.n * 3), q = K.man.q / 32767, s, i, k, d, a = K.man.arm.length;
+    [[m.a, 0, a], [m.l, a, SL - a]].forEach(function (g) { var c = g[0][0], ix = new Uint16Array(D.pano, g[0][1], c), v = new Int16Array(D.pano, g[0][2], g[2] * c * 3); for (s = 0; s < g[2]; s++) for (i = 0; i < c; i++) for (d = 0; d < 3; d++) X[((g[1] + s) * T.n + T.id[ix[i]]) * 3 + d] = v[(s * c + i) * 3 + d] * q; });
+    function nor(P) { var Q = new Float32Array(T.n * 3), ti = T.i; for (var i = 0; i < ti.length; i += 3) { var a = T.id[ti[i]] * 3, b = T.id[ti[i + 1]] * 3, c = T.id[ti[i + 2]] * 3, ax = P[b] - P[a], ay = P[b + 1] - P[a + 1], az = P[b + 2] - P[a + 2], bx = P[c] - P[a], by = P[c + 1] - P[a + 1], bz = P[c + 2] - P[a + 2], x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; Q[a] += x; Q[a + 1] += y; Q[a + 2] += z; Q[b] += x; Q[b + 1] += y; Q[b + 2] += z; Q[c] += x; Q[c + 1] += y; Q[c + 2] += z; }
+      smooth(T, Q, 3, lod ? 1 : 2); for (i = 0; i < Q.length; i += 3) { var l = 1 / Math.max(1e-12, Math.hypot(Q[i], Q[i + 1], Q[i + 2])); Q[i] *= l; Q[i + 1] *= l; Q[i + 2] *= l; } return Q; }
+    var h = Math.ceil(n * SL * 2 / 1024), F = new Float32Array(1024 * h * 4), N0 = nor(V), A = new Float32Array(T.n * 3);
+    for (s = 0; s < SL; s++) { for (i = 0; i < A.length; i++) A[i] = V[i] + X[s * A.length + i]; var N1 = nor(A); for (i = 0; i < n; i++) for (k = T.id[i] * 3, d = 0; d < 3; d++) { F[(i * SL + s) * 8 + d] = X[s * A.length + k + d]; F[(i * SL + s) * 8 + 4 + d] = N1[k + d] - N0[k + d]; } }
+    var x = new THREE.DataTexture(F, 1024, h, THREE.RGBAFormat, THREE.FloatType); x.needsUpdate = true; panoC[nm + lod] = { tex: x, n: n };
+  }
+  var PANO_GL = 'uniform highp sampler2D pTex; uniform int pN; vec3 pDn;\nvec3 pano() { vec3 d = vec3(0.); pDn = vec3(0.); if (gl_VertexID >= pN) return d; mat4 a = getBoneMatrix(60.), b = getBoneMatrix(61.); float qL = dot(b[1], vec4(1.)) + b[2].x + b[2].y, qR = b[2].z + b[2].w + dot(b[3], vec4(1.)), qs = smoothstep(-.05, .05, position.x); qL = 1. - qR * (1. - qs); qR = 1. - dot(b[1], vec4(1.)) * qs - (b[2].x + b[2].y) * qs;\n for (int s = 0; s < 22; s++) { int j = s < 10 ? (position.x > 0. ? s : s + 10) : s + 10; float w = j < 16 ? a[j / 4][j % 4] : b[(j - 16) / 4][j % 4]; if (s > 9) w *= s < 16 ? qL : qR; if (w < .004) continue; int t = (gl_VertexID * 22 + s) * 2; ivec2 c = ivec2(t % 1024, t / 1024); d += w * texelFetch(pTex, c, 0).xyz; pDn += w * texelFetch(pTex, c + ivec2(1, 0), 0).xyz; }\n mat4 e = getBoneMatrix(62.); if (uv.x > .782 && uv.y < .488) { vec3 r = vec3(abs(position.x), position.yz) - vec3(.175, 1.455, .02); d += e[position.x > 0. ? 0 : 1].xyz * smoothstep(.07, .2, dot(r, vec3(.66, -.75, 0.))) * step(abs(r.x), .22); } else d += e[2].xyz * smoothstep(1.2, .87, position.y); return d; }\n';
+  function panoGL(s, u, depth) { // só em WebGL2 (gl_VertexID)
+    s.uniforms.pTex = u.pTex; s.uniforms.pN = u.pN; s.vertexShader = s.vertexShader.replace('#include <skinning_pars_vertex>', '#include <skinning_pars_vertex>\n' + PANO_GL).replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += ' + (depth ? 'pano()' : 'pDv') + ';');
+    if (!depth) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vec3 pDv = pano(); objectNormal += pDn;');
+  }
+  // pesos das formas: direção do braço no tronco e da coxa no quadril, contra as poses-chave (somam 1 com a de repouso)
+  var pg = new Float32Array(12);
+  function panoPesos(M, J) {
+    var K = window.ASSETS.playerCloth; if (!K || M.length < (CB + 3) * 16) return; K = K.man;
+    for (var g = 0; g < 4; g++) {
+      var arm = g < 2, sg = g % 2 ? -1 : 1, p = arm ? 48 : 0, b = (arm ? 7 + 4 * (g % 2) : 14 + 4 * (g % 2)) * 16, keys = arm ? K.arm : K.leg, k = arm ? 18 : 30, o = CB * 16 + (arm ? g * 10 : 20 + (g - 2) * 6), x = 0, y = -1, z = 0, r = [0, -1, 0];
+      if (arm) { x = Math.abs(J[8][0]) - Math.abs(J[7][0]); y = J[8][1] - J[7][1]; z = J[8][2] - J[7][2]; var l = Math.hypot(x, y, z); x /= l; y /= l; z /= l; r = [x, y, z]; x *= sg; }
+      var wx = M[b] * x + M[b + 4] * y + M[b + 8] * z, wy = M[b + 1] * x + M[b + 5] * y + M[b + 9] * z, wz = M[b + 2] * x + M[b + 6] * y + M[b + 10] * z;
+      x = (M[p] * wx + M[p + 1] * wy + M[p + 2] * wz) * sg; y = M[p + 4] * wx + M[p + 5] * wy + M[p + 6] * wz; z = M[p + 8] * wx + M[p + 9] * wy + M[p + 10] * wz;
+      var t = Math.exp(k * (x * r[0] + y * r[1] + z * r[2] - 1)), i; for (i = 0; i < keys.length; i++) t += pg[i] = Math.exp(k * (x * keys[i][0] + y * keys[i][1] + z * keys[i][2] - 1));
+      for (i = 0; i < keys.length; i++) M[o + i] = pg[i] / t;
+    }
+  }
+  // o pano chega um pouco depois do corpo: pesos com atraso, manga e barra com mola
+  function panoMola(M, st, dt) {
+    if (M.length < (CB + 3) * 16) return; var o = CB * 16, i, j, k = 1 - Math.exp(-dt * 22), b = o + 32; if (!st.w) { st.w = M.slice(o, o + 32); st.p = new Float32Array(9); st.v = new Float32Array(9); st.a = new Float32Array(9); st.ok = false; }
+    for (i = 0; i < 32; i++) M[o + i] = st.w[i] += (M[o + i] - st.w[i]) * k;
+    for (j = 0; j < 3; j++) { var h = [8, 12, 0][j], q = [112, 176, 0][j], c = [0, 0, 0]; for (i = 0; i < 3; i++) c[i] = GP[h * 3 + i] - (j < 2 ? GP[9 + i] : 0);
+      var d = [0, 0, 0]; if (st.ok && dt > 0 && dt < 0.06) for (i = 0; i < 3; i++) d[i] = clamp(-(c[i] - st.a[j * 3 + i]) / dt * (j < 2 ? 0.006 : 0.012), -0.014, 0.014);
+      for (i = 0; i < 3; i++) { st.a[j * 3 + i] = c[i]; var n = j * 3 + i, s = Math.min(dt, 0.033); st.v[n] += ((d[i] - st.p[n]) * 260 - st.v[n] * 17) * s; st.p[n] = clamp(st.p[n] + st.v[n] * s, -0.018, 0.018); }
+      for (i = 0; i < 3; i++) M[b + j * 4 + i] = M[q + i * 4] * st.p[j * 3] + M[q + i * 4 + 1] * st.p[j * 3 + 1] + M[q + i * 4 + 2] * st.p[j * 3 + 2]; }
+    st.ok = true;
+  }
   function hideArm(P, I, J, ps, w) { // o braço por baixo da manga curta não é desenhado
     var A = armAxis(J, 1), o = 0, i, t; for (i = 0; i < w; i++) o += ps[i].i.length;
     function al(v) { return (Math.abs(P[v * 3]) - A.x) * A.dx + (P[v * 3 + 1] - A.y) * A.dy; }
-    for (t = o; t < o + ps[w].i.length; t += 3) if (Math.max(al(I[t]), al(I[t + 1]), al(I[t + 2])) < CUFF - 0.01) I[t + 1] = I[t + 2] = I[t];
-    for (o = 0, i = 0; i < w; i++) o += ps[i].n; for (i = o; i < o + ps[w].n; i++) { var a = al(i), s = P[i * 3] < 0 ? -1 : 1; if (a > CUFF - 0.006) continue; var cx = A.x + A.dx * a, cy = A.y + A.dy * a; P[i * 3] = s * (cx + (P[i * 3] * s - cx) * 0.72); P[i * 3 + 1] = cy + (P[i * 3 + 1] - cy) * 0.72; P[i * 3 + 2] = A.z + (P[i * 3 + 2] - A.z) * 0.72; }   // e o que entra na manga encolhe
+    for (t = o; t < o + ps[w].i.length; t += 3) if (Math.max(al(I[t]), al(I[t + 1]), al(I[t + 2])) < (window.ASSETS.playerCloth ? 0.1 : CUFF - 0.01)) I[t + 1] = I[t + 2] = I[t];
+    for (o = 0, i = 0; i < w; i++) o += ps[i].n; for (i = o; i < o + ps[w].n; i++) { var a = al(i), s = P[i * 3] < 0 ? -1 : 1; if (a > CUFF - 0.006) continue; var cx = A.x + A.dx * a, cy = A.y + A.dy * a, f = window.ASSETS.playerCloth ? 0.96 - 0.3 * sm01((CUFF - a) / 0.07) : 0.72; P[i * 3] = s * (cx + (P[i * 3] * s - cx) * f); P[i * 3 + 1] = cy + (P[i * 3 + 1] - cy) * f; P[i * 3 + 2] = A.z + (P[i * 3 + 2] - A.z) * f; }   // e o que entra na manga encolhe
   }
-  function hideThigh(P, n) { for (var i = 0; i < n; i++) { var y = P[i * 3 + 1], x = P[i * 3]; if (y > 0.54 && y < 1.2) { var c = x < 0 ? -0.135 : 0.135; var e = 1 - 0.12 * sm01((y - 0.54) / 0.08) - 0.48 * sm01((y - 0.655) / 0.06); P[i * 3] = c + (x - c) * e; P[i * 3 + 2] = 0.03 + (P[i * 3 + 2] - 0.03) * e; if (y > 0.64) P[i * 3 + 1] = 0.675 + (y - 0.64) * 0.02; } } }   // a coxa acaba logo acima da boca do calção
+  function hideThigh(P, n) { for (var i = 0; i < n; i++) { var y = P[i * 3 + 1], x = P[i * 3]; if (y > 1.2 && y < 1.47) { var b = 1 - 0.24 * sm01((1.47 - y) / 0.045); P[i * 3] *= b; P[i * 3 + 2] *= b; } /* peito: para dentro da gola */ if (y > 0.54 && y < 1.2) { var c = x < 0 ? -0.135 : 0.135; var e = 1 - 0.22 * sm01((y - 0.555) / 0.06) - 0.4 * sm01((y - 0.63) / 0.05); P[i * 3] = c + (x - c) * e; P[i * 3 + 2] = 0.03 + (P[i * 3 + 2] - 0.03) * e; if (y > 0.63) P[i * 3 + 1] = 0.645 + (y - 0.63) * 0.02; } } }   // a coxa acaba logo acima da boca do calção
   // mapas do pano: apaga o ruído da costura debaixo do braço
   function cleanMap(name, col) { if (shared[name]) return shared[name]; var c = canvas(1024), x = c.getContext('2d'); x.drawImage(D.img[name], 0, 0, 1024, 1024); [[12, 205], [385, 205], [418, 215], [780, 215]].forEach(function (p) { var g = x.createRadialGradient(p[0], p[1], 8, p[0], p[1], 48); g.addColorStop(0, 'rgba(' + col + ',1)'); g.addColorStop(0.55, 'rgba(' + col + ',.85)'); g.addColorStop(1, 'rgba(' + col + ',0)'); x.fillStyle = g; x.fillRect(p[0] - 48, p[1] - 48, 96, 96); }); return c; }
   function stub(P, I, J, ps, w) { // manga longa: só o fim do antebraço, por dentro do punho, para a mão não ficar solta
@@ -634,6 +676,7 @@
     }
     if (mats.length >= (NX + FB) * 16) for (j = 0; j < 4; j++) halfBone(HALF[j], J, mats);
     if (mats.length >= (NX + FB) * 16) hemBones(mats);
+    panoPesos(mats, J);
   }
   var T1 = new Pose(), T2 = new Pose();
   function sm01(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
@@ -693,12 +736,12 @@
   // Shader do uniforme: o alto do calção é desenhado uns centímetros mais fundo (nunca atravessa a barra) e o punho é pintado pela distância até a borda, sempre reto.
   function kitShader(mat, J, long, kit) {
     var a = J[long ? 8 : 7], b = J[long ? 9 : 8], d = new THREE.Vector3(Math.abs(b[0]) - Math.abs(a[0]), b[1] - a[1], long ? b[2] - a[2] : 0), l = d.length(); d.divideScalar(l);
-    var u = mat.userData.cuff = { cA: { value: new THREE.Vector3(Math.abs(a[0]), a[1], a[2]) }, cD: { value: d }, cE: { value: long ? [l - 0.004, 0.03] : [CUFF, 0.02] }, cT: { value: new THREE.Color(trimOf(kit)).convertSRGBToLinear() } };
+    var u = mat.userData.cuff = { cA: { value: new THREE.Vector3(Math.abs(a[0]), a[1], a[2]) }, cD: { value: d }, cE: { value: long ? [l - 0.004, 0.03] : [CUFF, 0.02] }, cT: { value: new THREE.Color(trimOf(kit)).convertSRGBToLinear() } }, pn = mat.userData.pano = window.ASSETS.playerCloth ? { pTex: { value: null }, pN: { value: 0 } } : null;
     mat.customProgramCacheKey = function () { return 'kit'; };
     mat.onBeforeCompile = function (s) {
-      Object.keys(u).forEach(function (k) { s.uniforms[k] = u[k]; });
+      Object.keys(u).forEach(function (k) { s.uniforms[k] = u[k]; }); if (pn) panoGL(s, pn);
       s.vertexShader = 'uniform vec3 cA, cD; uniform float cE[2]; varying float vCuff, vTop;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vTop = -1.;\n vCuff = uv.x > .782 && uv.y < .488 ? dot(vec3(abs(position.x), position.yz) - cA, cD) - cE[0] + cE[1] : -1.;\n if (uv.x < .703 && uv.y > .488 && uv.y < .879) { mat4 rz = getBoneMatrix(0.), tz = getBoneMatrix(position.x > 0. ? 14. : 18.); vec3 ty = normalize(tz[1].xyz); if (dot(normalize(rz[2].xyz), ty) < -.35) vTop = position.y - .88 + .08 * smoothstep(0., 1.4, acos(clamp(dot(normalize(rz[1].xyz), ty), -1., 1.))); if (position.y > .71) { float fx = 1. - dot(normalize(skinMatrix[1].xyz), getBoneMatrix(0.)[1].xyz); vec4 uz = projectionMatrix * (mvPosition - vec4(0., 0., (.03 + .2 * smoothstep(.06, .35, fx)) * smoothstep(.71, .775, position.y), 0.)); gl_Position.z = uz.z / uz.w * gl_Position.w; } }');
-      s.fragmentShader = 'uniform vec3 cT; varying float vCuff, vTop;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n if (vTop > 0.) discard;\n { float w = max(fwidth(vCuff), .0004) * .7, k = smoothstep(-w, w, vCuff); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .3 * smoothstep(-.0045, -.001, vCuff) * step(-.5, vCuff)), cT * .94, k); }');
+      s.fragmentShader = 'uniform vec3 cT; varying float vCuff, vTop;\n' + s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/float faceDirection = [^;]*;/, 'float faceDirection = gl_FrontFacing || dot(normalize(vNormal), normalize(vViewPosition)) > -.3 ? 1. : -1.;')).replace('#include <map_fragment>', '#include <map_fragment>\n if (vTop > 0.) discard;\n { float w = max(fwidth(vCuff), .0004) * .7, k = smoothstep(-w, w, vCuff); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .3 * smoothstep(-.0045, -.001, vCuff) * step(-.5, vCuff)), cT * .94, k); }');
     };
   }
   function build(o) {
@@ -706,7 +749,7 @@
     var q = Q[o.quality] || Q.media, ref = o.ref || {}, isGK = !!o.isGK, L = o.look || look(ref, isGK), kit = o.kit || {}, V = L.variant, J = D.man.joints[V];
     var root = new THREE.Group(); root.name = 'player';
     var body = new THREE.Group(); root.add(body); body.scale.set(L.height * L.width, L.height, L.height * L.width);
-    var bones = []; for (var i = 0; i < NX + FB; i++) bones.push(new THREE.Bone());
+    var bones = []; for (var i = 0; i < NX + FB + 4; i++) bones.push(new THREE.Bone());
     var skel = new THREE.Skeleton(bones, bones.map(function () { return new THREE.Matrix4(); }));
     skel.update = function () { }; // as matrizes são escritas por computeBones
     L.underCol = L.under ? (lum(kit.shirt || '#fff') > 0.55 ? '#f1f2f3' : lum(kit.shirt || '#000') < 0.06 ? '#17191d' : shade(kit.shirt, 0.82)) : '';
@@ -718,13 +761,13 @@
     var kt = kitTexture(kit, { num: ref.num, name: o.noName ? '' : shirtName(ref), longa: L.longa, boots: L.boots, sock: L.sock, legCol: st.leg, glove: isGK ? gl : null, ref: o.noName }, o.preview ? 1024 : q.kit);
     var M = q.lambert ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial, mats = [], meshes = [];
     function mk(par) { if (q.lambert) { delete par.roughness; delete par.normalMap; delete par.normalScale; delete par.metalness; delete par.envMapIntensity; } var m = new M(par); mats.push(m); return m; }
-    var mSkin = mk({ map: st.tex, roughness: 0.58, metalness: 0 });
-    var kp = { map: kt, roughness: 0.82, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -6 }; // roupa à frente da pele
+    var mSkin = mk({ map: st.tex, roughness: 0.58, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 6 });
+    var kp = { map: kt, roughness: 0.82, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -6 }; // roupa à frente da pele (o fator vai na pele: no pano, de dois lados, o avesso furava a frente na silhueta)
     if (q.normal) { var nk = L.longa ? 'kitNL' : 'kitNS'; kp.normalMap = shared[nk] || (shared[nk] = tex(cleanMap(nk, '128,128,255'), false)); kp.normalScale = new THREE.Vector2(1.1, 1.1); }
     var mKit = mk(kp); kitShader(mKit, J, L.longa, kit);
     var mHair = hairName ? mk({ map: imgTex(HAIR[L.hair].tex || hairName, true), color: new THREE.Color(HAIRCOL[L.hairColor]).multiplyScalar(DYE[L.hairColor] || (L.hairColor > 2 ? 0.9 : 0.95)), roughness: HAIR[L.hair].tex || L.hair === 6 ? 1 : 0.74, metalness: 0, alphaTest: 0.4, side: THREE.DoubleSide }) : null;
     function sm(names, mat) { var m = new THREE.SkinnedMesh(geometry(names, 1, V), mat); m.bindMode = 'detached'; m.bind(skel, new THREE.Matrix4()); m.castShadow = q.shadow; m.receiveShadow = q.shadow; m.userData.names = names; body.add(m); meshes.push(m); return m; }
-    sm(skinNames, mSkin); sm(kitNames, mKit); if (mHair) sm([hairName], mHair);
+    sm(skinNames, mSkin); var mola = {}, pn = mKit.userData.pano, mk0 = sm(kitNames, mKit); if (pn && q.shadow) { var mDep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); mDep.customProgramCacheKey = function () { return 'pano'; }; mDep.onBeforeCompile = function (s) { panoGL(s, pn, true); }; mk0.customDepthMaterial = mDep; mats.push(mDep); } if (mHair) sm([hairName], mHair);
     var ACC = ['', '#f4f5f6', '#15171b', kit.shirt || '#c8102e'];
     if (L.band && !isGK) sm(['x_band'], mk({ color: new THREE.Color(ACC[L.band % 4]).convertSRGBToLinear(), roughness: 0.9, metalness: 0, side: THREE.DoubleSide }));
     if (L.wrist && !L.longa) sm(['x_wrist'], mk({ color: new THREE.Color(ACC[L.wrist % 4]).convertSRGBToLinear(), roughness: 0.9, metalness: 0 }));
@@ -740,7 +783,7 @@
     var S = { ph: (L.seed % 100) / 100, idle: (L.seed % 77) / 77, v: 0, yaw: null, rel: 0, lean: 0, pitch: 0, hy: 0, hp: 0, actW: 0, actClip: null, actPh: 0, actMir: false, actUpper: false, actN: null, lod: -1, frame: L.seed % 6, acc: 0, turn: 0, rdy: 0, ps: 0, pb: 0, ws: 0, wb: 0, sm: false, back: false, tr: null, trP: 0, vm: 0, a2: 0, cd: 0 };
     var e1 = rng(L.seed ^ 0x5bd1), est = { solto: e1() * 0.24, abre: (e1() - 0.35) * 0.075, cot: (e1() - 0.5) * 0.2, f: e1() * 6.28 }; S.bola = 0; // jeito de cada um: amplitude, abertura e cotovelo
     var hand = { t: 0, want: null, from: null, cur: null }, In = new Inertia(), P = new Pose(), cur = new Pose(), first = true, lx = null, lz = null, foot = ref.foot === 'L';
-    function setLod(l) { if (S.lod === l) return; S.lod = l; if (D.face) { if (l === 0 && !mFace) mkFace(); if (mFace) { mFace.visible = l === 0; if (l) mBoca.visible = false; } } for (var i = 0; i < meshes.length; i++) meshes[i].geometry = geometry(meshes[i].userData.names, l, V); mKit.normalMap && (mKit.normalScale.setScalar(l > 1 ? 0.6 : 1.1)); }
+    function setLod(l) { if (S.lod === l) return; S.lod = l; if (D.face) { if (l === 0 && !mFace) mkFace(); if (mFace) { mFace.visible = l === 0; if (l) mBoca.visible = false; } } for (var i = 0; i < meshes.length; i++) meshes[i].geometry = geometry(meshes[i].userData.names, l, V); if (pn) { var pc = panoC[kitNames[0] + l]; pn.pTex.value = pc.tex; pn.pN.value = pc.n; } mKit.normalMap && (mKit.normalScale.setScalar(l > 1 ? 0.6 : 1.1)); }
 
     function pose(p, m, dt) {
       var v = Math.hypot(p.vx || 0, p.vz || 0), fx = p.fx, fz = p.fz; if (fx == null || (fx === 0 && fz === 0)) { fx = 0; fz = 1; }
@@ -800,7 +843,7 @@
       if (isGK && window.Keeper3D) Keeper3D.reach(p, m, S, L, S.yaw, P, J, D.man.par, CLAV, dt);
       // na curva os braços abrem para equilibrar, o de fora um pouco mais
       var tl = (S.actW > 0.5 ? 0.25 : 1) * sm01((v - 2) / 2), tb = Math.min(0.3, Math.abs(S.lean) * 0.75) * tl; if (!isGK) { S.bola += ((p.hasBall ? 0.055 : 0) - S.bola) * hk; var ej = (1 - S.actW), eb = est.abre * ej + S.bola * tl; preRot(P.q, 28, 0, 0, 1, eb); preRot(P.q, 44, 0, 0, 1, -eb); preRot(P.q, 32, 0.755, 0.656, 0, -est.cot * ej); preRot(P.q, 48, 0.755, -0.656, 0, -est.cot * ej); } if (tb > 0.01) { preRot(P.q, 28, 0, 0, 1, tb * (S.lean > 0 ? 0.7 : 1.15)); preRot(P.q, 44, 0, 0, 1, -tb * (S.lean > 0 ? 1.15 : 0.7)); }
-      computeBones(P, J, skel.boneMatrices, 1); if (!isGK && S.lod < 2) poseHands(skel.boneMatrices, hand, V, o.hand || handShape(S.actN, S.tr, v, S.wb + S.ws > 0.4), dt);
+      computeBones(P, J, skel.boneMatrices, 1); panoMola(skel.boneMatrices, mola, dt); if (!isGK && S.lod < 2) poseHands(skel.boneMatrices, hand, V, o.hand || handShape(S.actN, S.tr, v, S.wb + S.ws > 0.4), dt);
       skel.boneTexture && (skel.boneTexture.needsUpdate = true);
       // sombra de contato acompanha o quadril
       var hx = GP[0], hz = GP[2], lift = clamp(GP[1] - 1.05, 0, 0.6), low = clamp((0.75 - GP[1]) / 0.55, 0, 1); sh.position.set(hx * 0.9, 0.018, hz * 0.6); sh.scale.set(lerp(0.95, 1.7, low) * (1 - lift * 0.5), 1, lerp(0.8, 1.05, low) * (1 - lift * 0.5)); sh.material.opacity = (q.shadow ? 0.45 : 0.75) * (1 - lift);
