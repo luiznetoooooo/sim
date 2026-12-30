@@ -384,6 +384,7 @@ function buildStands(cx) {
         if (pl.lv < 3) for (const t of [.02]) { const a = m.at(t, dI + 1.5), yy = yI - .1 + 1.5 * -pl.roof.slope; conc.box(a[0], yy / 2 + 1, a[1], .22, yy - 2, .22, mul(lin('#c9ccce'), .8)); }
       }
       if (hasRoof && pl.lv > 2 && window.StadiumProps) for (const t of S > 1 ? [t1] : [0, .5]) { // treliças da cobertura
+        if (m.at(t, tp.d)[1] > 45) continue;          // lado das câmeras: a cobertura some perto da lente e a treliça ficaria solta no ar
         const dO = tp.d + 1.6, dI = pl.roof.inn, yO = tp.y + pl.roof.h - .1, yI = yO + (dO - dI) * pl.roof.slope, nv = 6, h0 = .7, h1 = 1.7, br = StadiumProps.barra, cT = mul(lin('#c4cacf'), cx.time === 'noite' ? .42 : .40);
         const up = k => pt(t, dI + (dO - dI) * k, yI + (yO - yI) * k), lo = k => pt(t, dI + (dO - dI) * k, yI + (yO - yI) * k - h0 - (h1 - h0) * k);
         br(conc, up(0), up(1), .11, 0, cT); br(conc, lo(0), lo(1), .13, 0, cT);
