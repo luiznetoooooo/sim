@@ -1,0 +1,5 @@
+global.window=global;global.atob=s=>Buffer.from(s,'base64').toString('binary');window.ASSETS={};require('/home/user/sim/futebol-arcade/js/assets/player-geo.js');
+const m=ASSETS.playerGeo.man,b=Buffer.from(ASSETS.playerGeo.bin,'base64'),q=m.q/32767;
+for(const V of [0,4])for(const nm of ['arms','long'])for(const lod of [0,1]){const e=m.meshes[nm][lod],n=e.n,off=b.byteOffset+e.p+V*n*6,P=new Int16Array(b.buffer.slice(off,off+n*6)),J=m.joints[V],a=J[8],w=J[9],u=[0,1,2].map(i=>w[i]-a[i]),l=Math.hypot(...u),B={};
+for(let k=0;k<n;k++){const p=[P[k*3]*q,P[k*3+1]*q+.9,P[k*3+2]*q];if(p[0]<.3)continue;const d=p.map((v,i)=>v-a[i]),s=(d[0]*u[0]+d[1]*u[1]+d[2]*u[2])/l,r=d.map((v,i)=>v-u[i]/l*s),x=s/l;if(x<.1)continue;const i=Math.round(x*5)/5;const o=B[i]=B[i]||{lo:[9,9,9],hi:[-9,-9,-9],n:0,x:0};o.n++;o.x=Math.max(o.x,x);r.forEach((v,j)=>{o.lo[j]=Math.min(o.lo[j],v);o.hi[j]=Math.max(o.hi[j],v)})}
+console.log(V,nm,lod,Object.keys(B).sort().map(k=>k+':'+B[k].n+' ('+B[k].lo.map((v,j)=>((v+B[k].hi[j])*50).toFixed(1)).join()+') r'+((B[k].hi[1]-B[k].lo[1])*50).toFixed(1)+' max'+B[k].x.toFixed(2)).join(' | '))}

@@ -29,8 +29,9 @@ for(let n=0;n<N;n++){const m=E.createMatch(s.home,s.away,{halfDur:240,userTeam:s
   else if(st===2&&!sh){inp={mx:none?0:lx,mz:none?0:lz,sprint:false}}
   else if(sh){const rx=b.x-u.x,rz=b.z-u.z,l=Math.hypot(rx,rz)||1;inp={mx:rx/l,mz:rz/l,sprint:true}}
   E.setInput(m,inp);const ob=b.shot,bz=b.held,own=b.owner;E.step(m,1/60);
-  if(!sh&&b.shot&&b.shot.p===u){sh=b.shot;kd=Math.hypot(52.5-d*b.x,b.z);kn=Math.hypot(gk.x-b.x,gk.z-b.z)}
+  if(!sh&&b.shot&&b.shot.p===u){sh=b.shot;global.G0={bx:d*b.x,bz:b.z,gx:d*gk.x,gz:gk.z,gvz:gk.vz,gvx:d*gk.vx,sp:Math.hypot(b.vx,b.vz),act:gk.act&&gk.act.name};global.CR=null;kd=Math.hypot(52.5-d*b.x,b.z);kn=Math.hypot(gk.x-b.x,gk.z-b.z)}
   if(!sh&&st<3){if(m.score[me]>sc){res='entrou';break}if(b.held||b.owner===gk||gk.kickCd>.3){res='goleiro';break}if(b.owner&&b.owner.team!==me){res='marcador';break}if(m.phase!=='play'){res='saiu';break}if(!b.owner&&b.lastTouchTeam!==me){res=(m.last=b.last)===gk?'goleiro':'marcador';break}if(st===2){wt++;if(wt>70){res='naochutou';break}}continue}
+  if(sh&&!global.CR&&b.shot===sh&&d*b.x>d*gk.x-.1){global.CR={t:m.t-sh.t,dz:b.z-gk.z,y:b.y,a:gk.act&&gk.act.name,e:gk.dive&&gk.dive.ext,at:gk.dive&&gk.act&&gk.act.t-gk.dive.at,blind:gk.blind}}
   if(m.score[me]>sc){res='gol';break}
   if(!saved&&(b.held||b.lastTouchTeam!==me)){saved=b.last===gk||b.owner===gk?'def':'bloq';wt=0;if(b.held){res=saved;break}}
   if(m.log.slice(-3).some(e=>e.type==='post'&&e.t>=sh.t)&&!saved){saved='trave';wt=0}
@@ -38,7 +39,7 @@ for(let n=0;n<N;n++){const m=E.createMatch(s.home,s.away,{halfDur:240,userTeam:s
   else if(m.phase!=='play'&&m.phase!=='goal')res='fora';else if(++wt>200)res='fora'}
  const f=kd<11?0:kd<17?1:kd<23?2:3,pf=dist<11?0:dist<17?1:dist<23?2:3;
  if(!sh){lost[pf]=lost[pf]||{n:0};lost[pf].n++;lost[pf][res||'x']=(lost[pf][res||'x']||0)+1;continue}
- if(res===null)res='fora';if(q<0)continue;const pr=pw<.45?'fraco':pw<.8?'medio':'forte';add(FA[f],res,sob);add(FA[f]+' '+MI[q],res,sob);add('x'+FA[f]+' '+MI[q]+' '+pr,res,sob);add(marc?'~marcado':'~livre',res,sob);if(f<2)add('~goleiro a '+(kn<2?'0-2':kn<4?'2-4':kn<7?'4-7':'7+'),res,sob);add('total',res,sob)}
+ if(res===null)res='fora';if(q<0)continue;if(process.env.DG&&res==='gol'&&q===+process.env.DG&&f===+process.env.DF){const r=o=>o&&JSON.stringify(o,(k,v)=>typeof v==='number'?+v.toFixed(2):v);console.log(r(G0),'|',r(CR))}const pr=pw<.45?'fraco':pw<.8?'medio':'forte';add(FA[f],res,sob);add(FA[f]+' '+MI[q],res,sob);add('x'+FA[f]+' '+MI[q]+' '+pr,res,sob);add(marc?'~marcado':'~livre',res,sob);if(f<2)add('~goleiro a '+(kn<2?'0-2':kn<4?'2-4':kn<7?'4-7':'7+'),res,sob);add('total',res,sob)}
 const pc=(a,b)=>String(Math.round(a/b*100)).padStart(3)+'%';
 for(const k of Object.keys(tab).sort()){const t=tab[k];if(process.env.V||FA.includes(k)||k==='total')console.log('d'+D,k.padEnd(24),'n',String(t.n).padStart(4),'gol',pc(t.gol,t.n),'def',pc(t.def,t.n),'fora',pc(t.fora+t.trave,t.n),'bloq',pc(t.bloq,t.n),'sobra',pc(t.sobra,t.n))}
 console.log('d'+D,'antes do chute:',FA.map((f,i)=>f+' '+JSON.stringify(lost[i]||{})).join(' '));

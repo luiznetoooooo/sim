@@ -1,0 +1,5 @@
+window.LINHAS=[['fe_punho',0,'f'],['fe_punho',0,'l'],['fe_orelha',0,'f'],['fe_chama',0,'f']];
+init(W,H,true);S.background=new THREE.Color('#7f9a84');const kit={shirt:'#1f49b8',shirt2:'#ffffff',shorts:'#ffffff',socks:'#1f49b8',num:'#ffffff'};
+R.setScissorTest(true);const LS=window.LINHAS||[['idle',.2,'f'],['jog',0,'f'],['jog',0,'l'],['sprint',0,'f'],['sprint',0,'l'],['cele1',0,'f'],['cele2',0,'f'],['cele3',0,'f']];const n=6,cols=2,rowsN=Math.ceil(LS.length/cols);
+LS.forEach(([c,ph,vw],ri)=>{const pl=Players3D.create({ref:{id:'u1',name:'LUIZ',num:10,height:180,isUser:true,app:{skin:3,hair:2,sleeves:'curta'}},kit,quality:'alta'});S.add(pl.root);
+for(let k=0;k<n;k++){pl._raw(c,ph+(c.startsWith('fe')||/dive|slide/.test(c)?k/(n-1):k/n),false);const w=W/cols/n,h=H/rowsN,x=(ri%cols)*W/cols+k*w,y=H-h-Math.floor(ri/cols)*h;C.fov=24;const d=5.6;C.position.set(vw==='l'?d:vw==='b'?0:.6,1.25,vw==='l'?0:vw==='b'?-d:d);C.lookAt(0,1.15,0);C.aspect=w/h;C.updateProjectionMatrix();R.setViewport(x,y,w,h);R.setScissor(x,y,w,h);R.render(S,C)}S.remove(pl.root)});

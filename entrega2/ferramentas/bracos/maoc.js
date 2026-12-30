@@ -1,0 +1,3 @@
+init(W,H,true);S.background=new THREE.Color('#7f9a84');R.setScissorTest(true);
+const LS=window.LINHAS,n=LS.length,vs=['l','f','p','q','b'];LS.forEach(([c,ph,mao],ci)=>{const pl=Players3D.create({ref:{id:'u1',name:'LUIZ',num:10,height:180,isUser:true,app:{skin:1,hair:2,sleeves:'curta'}},kit:{shirt:'#1f49b8',shorts:'#ffffff'},quality:'alta'});pl._setLod(0);S.add(pl.root);pl._hand=mao;pl._raw(c,ph,false);const h=pl.bone('handL');
+vs.forEach((v,k)=>{const an={f:0,l:90,q:45,p:135,b:180}[v]/57.3,w=W/vs.length,hh=H/n;C.fov=16;C.position.set(h.x+Math.sin(an)*1.5,h.y,h.z+Math.cos(an)*1.5);C.lookAt(h);C.aspect=w/hh;C.updateProjectionMatrix();R.setViewport(k*w,H-(ci+1)*hh,w,hh);R.setScissor(k*w,H-(ci+1)*hh,w,hh);R.render(S,C)});S.remove(pl.root)});

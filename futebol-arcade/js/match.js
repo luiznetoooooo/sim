@@ -450,7 +450,7 @@ async function start(opts) {
     }
     // Cutscenes (js/scenes.js): param o motor, tomam a câmera e devolvem o lance
     const cenas = window.Scenes && opts.scenes !== false && st.scenes !== false ? Scenes.forMatch({ m, vm, scene, camera, host: root, hud, rig, director, ensureView, ensureModel, rel: opts.rel, toPlay,
-      userName: m.userPlayer ? m.userPlayer.ref.name : '', ball: { set(x, y, z) { vb.x = x; vb.y = y; vb.z = z; } },
+      cap: venue.capacity || 30000, userName: m.userPlayer ? m.userPlayer.ref.name : '', ball: { set(x, y, z) { vb.x = x; vb.y = y; vb.z = z; } },
       resync() { for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; } prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z; acc = 0; sync(1); } }) : null;
     dbg.cenas = cenas;
     let lastOwnerSpeed = 0;
@@ -514,7 +514,7 @@ async function start(opts) {
         const u = director.ev;
         if (!director.cut && director.t > 1.0) {
           director.cut = true; const who = u.own ? nearestOf(u.team) : vm.players.find(v => v.ref.id === u.id) || vm.players.find(v => v.ref.name === (u.name || u.by));
-          if (who && cenas && cenas.goal(who, startReplay)) return;
+          if (who && cenas && cenas.goal(who, startReplay)) { cenas.update(0); return; }
           if (who) { director.who = who; hud.setCinema('gol'); rig.cinema({ kind: 'gol', target: who }); }
         }
         if (director.t > 4.05 || m.phase !== 'goal' && director.t > 0.3) startReplay();
@@ -536,7 +536,7 @@ async function start(opts) {
       if (referee) { referee.root.visible = director.kind !== 'replay' && director.kind !== 'cena' && !(play && Math.hypot(refP.x - camera.position.x, refP.z - camera.position.z) < 3.5); if (referee.root.visible && !paused) { moveReferee(viewDt); referee.update(refP, vm, viewDt, camera); } }
       ball.update(vb, viewDt, camera);
       marks.update(vm.userPlayer, play && target, camera, real, play, vb);
-      if (stadium.update) stadium.update(viewDt, vm);
+      if (stadium.update) stadium.update(viewDt, vm); if (stadium.setShadowFocus && cenas && cenas.foco && st.quality === 'alta') stadium.setShadowFocus(clamp(cenas.foco.x, -50, 50), clamp(cenas.foco.z, -30, 30));
       hud.update(vm, viewDt); audio.update(m, real, paused || director.kind === 'fim');
     }
     function replay(real) {
@@ -545,7 +545,7 @@ async function start(opts) {
       director.rate = slow; director.tt += real * slow; showTape(director.tt);
       const end = director.pass === 0 ? g + 0.25 : g + 0.75;
       if (director.tt >= end) {
-        if (director.pass === 0) { director.pass = 1; director.tt = g - 1.15; showTape(director.tt); rig.cinema({ ...director.shot, cam: 1 }); }
+        if (director.pass === 0) { director.pass = 1; director.tt = g - 1.15; showTape(director.tt); director.alt = (director.alt || 0) % 3 + 1; rig.cinema({ ...director.shot, cam: director.alt }); }      // o segundo ângulo varia a cada gol
         else { hud.wipe(); toPlay(); }
       }
     }

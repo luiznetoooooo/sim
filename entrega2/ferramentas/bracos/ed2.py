@@ -1,0 +1,12 @@
+import sys; from ed1 import edita
+P=[
+("if (S[c] !== hb && a1 < 0.02) continue; // pulso: continua com os pesos originais","if (a1 < 0.02) continue; // pulso: continua com os pesos originais, iguais aos do antebraço (sem fresta)"),
+("clip === 'sprint' ? 9 : 0)","clip === 'sprint' ? 9 : /^jog/.test(clip) ? 4 : 0)"),
+("    CALM.c = D.clips.stroll;\n","    CALM.c = D.clips.stroll;\n    [CALM].concat(GAITS).forEach(function (g) { // pose média do ciclo: serve para cada jogador balançar mais ou menos os braços\n      var c = g.c, m = g.m = new Pose(), t = new Pose(); sample(c, 0, false, m); for (var i = 1; i < c.n; i++) { c.wrap = true; sample(c, i / c.n, false, t); blend(m, t, 1 / (i + 1)); }\n    });\n"),
+("sample(D.clips.ready, 0, false, T1); blend(P, T1, S.rdy); }","sample(D.clips.ready, 0, false, T1); if (isGK) blend(P, T1, S.rdy); else { blend(P, T1, S.rdy, 0, 6); blend(P, T1, S.rdy * 0.4, 6, 14); blend(P, T1, S.rdy, 14, NB); } }"),
+("      else { sample(g0.c, S.ph, false, P); sample(g1.c, S.ph, false, T1); blend(P, T1, t); }\n","      else { sample(g0.c, S.ph, false, P); sample(g1.c, S.ph, false, T1); blend(P, T1, t); blend(P, g0.m, (1 - t) * est.solto, 6, 14); blend(P, g1.m, t * est.solto, 6, 14); }\n"),
+("      // ação\n      var a = p.act, A = a && a.name && ACT[a.name];\n","      // parado: o peso passa devagar de uma perna para a outra, com os pés no lugar\n      if (!isGK && !p.act && vr < 0.4 && !p.seat) { var sx = 0.024 * Math.sin(S.idle * 2.1 + est.f) * (1 - vr / 0.4) * (1 - S.rdy), sa = -sx / 0.93; P.h[0] += sx; preRot(P.q, 56, 0, 0, 1, sa); preRot(P.q, 72, 0, 0, 1, sa); preRot(P.q, FOOT_L * 4, 0, 0, 1, -sa); preRot(P.q, FOOT_R * 4, 0, 0, 1, -sa); preRot(P.q, SP1 * 4, 0, 0, 1, sa * 0.8); }\n      // ação\n      var a = p.act, A = a && a.name && ACT[a.name];\n"),
+("tb = Math.min(0.3, Math.abs(S.lean) * 0.75) * tl; if (tb > 0.01) {","tb = Math.min(0.3, Math.abs(S.lean) * 0.75) * tl; if (!isGK) { S.bola += ((p.hasBall ? 0.055 : 0) - S.bola) * hk; var ej = (1 - S.actW), eb = est.abre * ej + S.bola * tl; preRot(P.q, 28, 0, 0, 1, eb); preRot(P.q, 44, 0, 0, 1, -eb); preRot(P.q, 32, 0.755, 0.656, 0, -est.cot * ej); preRot(P.q, 48, 0.755, -0.656, 0, -est.cot * ej); } if (tb > 0.01) {"),
+("    var hand = { t: 0,","    var e1 = rng(L.seed ^ 0x5bd1), est = { solto: e1() * 0.24, abre: (e1() - 0.35) * 0.075, cot: (e1() - 0.5) * 0.2, f: e1() * 6.28 }; S.bola = 0; // jeito de cada um: amplitude, abertura e cotovelo\n    var hand = { t: 0,"),
+]
+if __name__=='__main__': edita(sys.argv[1],P)

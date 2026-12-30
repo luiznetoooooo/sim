@@ -1,0 +1,4 @@
+const fs=require('fs');let s=fs.readFileSync(__dirname+'/leque.js','utf8');s=s.slice(0,s.indexOf('const ap='));s=s.replace("function hands","function hands")+`
+const p=part('hands',0,0),q=D.man.q/32767,[X,Y,N]=Fgs[0].b,W=new THREE.Vector3(...D.man.joints[0][9]);
+for(let f=0;f<5;f++){const B={};for(let k=0;k<p.n;k++){if(p.p[k*3]<=0||HMAP[0].charCodeAt(k*2)-48!==f)continue;const s=hs(HMAP[0].charCodeAt(k*2+1));const b=Math.round(s/.008);const v=new THREE.Vector3(p.p[k*3]*q,p.p[k*3+1]*q+.9,p.p[k*3+2]*q).sub(W);(B[b]=B[b]||[]).push([v.dot(X)*1000,v.dot(Y)*1000,v.dot(N)*1000])}
+console.log('dedo',f);for(const b of Object.keys(B).map(Number).sort((a,b)=>a-b)){const L=B[b];if(b<-2)continue;const c=[0,1,2].map(j=>L.map(v=>v[j]));console.log(' s',b*8,'n',L.length,c.map(a=>Math.min(...a).toFixed(0)+'..'+Math.max(...a).toFixed(0)+' m'+(a.reduce((x,y)=>x+y)/a.length).toFixed(0)).join('  '))}}`;eval(s);
