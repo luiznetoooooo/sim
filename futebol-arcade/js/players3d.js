@@ -268,7 +268,8 @@
   }
 
   var ACT = { // clipe, máscara: 'full' | 'upper' (pernas continuam na locomoção se estiver andando)
-    pass: { c: ['pass', 'pass2'], kick: 1 }, shoot: { c: ['shoot', 'shoot2'], kick: 1 }, lob: { c: ['lob'], kick: 1 }, header: { c: ['header'] }, control: { c: ['control'], kick: 1, half: 1 },
+    // at: [instante do contato no motor, fase do clipe em que o pé cruza a bola]; dx: corpo sai para o lado e deixa o pé na linha da bola
+    pass: { c: ['pass', 'pass2'], kick: 1, at: [0.4, 0.5], dx: 0.34 }, shoot: { c: ['shoot', 'shoot2'], kick: 1, at: [0.45, 0.555], dx: 0.27 }, lob: { c: ['lob'], kick: 1, at: [0.45, 0.565], dx: 0.4 }, header: { c: ['header'] }, control: { c: ['control'], kick: 1, half: 1 },
     tackle: { c: ['tackle'], kick: 1 }, slide: { c: ['slide'], kick: 1 }, fall: { c: ['fall'] }, dive_l: { c: ['dive_l'] }, dive_r: { c: ['dive_l'], mir: 1 }, 'catch': { c: ['catch'], half: 1 }, throwin: { c: ['throwin'], half: 1 },
     celebrate: { c: ['cele1', 'cele2', 'cele3'], upper: 1, rate: 1.1 }, sad: { c: ['sad1', 'sad2'], upper: 1, rate: 0.3 }
   };
@@ -291,7 +292,7 @@
     var M = q.lambert ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial, mats = [], meshes = [];
     function mk(par) { if (q.lambert) { delete par.roughness; delete par.normalMap; delete par.normalScale; delete par.metalness; delete par.envMapIntensity; } var m = new M(par); mats.push(m); return m; }
     var mSkin = mk({ map: st.tex, roughness: 0.58, metalness: 0 });
-    var kp = { map: kt, roughness: 0.82, metalness: 0, side: THREE.DoubleSide }; if (q.normal) { kp.normalMap = imgTex(L.longa ? 'kitNL' : 'kitNS', false); kp.normalScale = new THREE.Vector2(1.1, 1.1); }
+    var kp = { map: kt, roughness: 0.82, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -6 }; // roupa à frente da pele: sem pontas de joelho furando o meião if (q.normal) { kp.normalMap = imgTex(L.longa ? 'kitNL' : 'kitNS', false); kp.normalScale = new THREE.Vector2(1.1, 1.1); }
     var mKit = mk(kp), mHair = hairName ? mk({ map: imgTex(hairName, true), color: new THREE.Color(HAIRCOL[L.hairColor]).multiplyScalar(L.hairColor > 2 ? 0.9 : 0.95), roughness: L.hair === 6 ? 1 : 0.74, metalness: 0, alphaTest: 0.4, side: THREE.DoubleSide }) : null;
     function sm(names, mat) { var m = new THREE.SkinnedMesh(geometry(names, 1, V), mat); m.bindMode = 'detached'; m.bind(skel, new THREE.Matrix4()); m.castShadow = q.shadow; m.receiveShadow = q.shadow; m.userData.names = names; body.add(m); meshes.push(m); return m; }
     sm(skinNames, mSkin); sm(kitNames, mKit); if (mHair) sm([hairName], mHair);
@@ -314,7 +315,10 @@
       // locomoção: mistura das duas marchas vizinhas, fase proporcional à distância percorrida
       var gi = 0; while (gi < GAITS.length - 2 && v > GAITS[gi + 1].v) gi++;
       var g0 = GAITS[gi], g1 = GAITS[gi + 1], t = clamp((v - g0.v) / (g1.v - g0.v), 0, 1), stride = (gi === 0 ? g1.s * lerp(0.62, 1, t) : lerp(g0.s, g1.s, t)) * L.height;
-      if (back) stride *= 0.8; S.ph += (back ? -1 : 1) * v * dt / stride; S.ph -= Math.floor(S.ph); S.idle += dt / 3.4;
+      if (back) stride *= 0.8; S.ph += (back ? -1 : 1) * v * dt / stride; S.ph -= Math.floor(S.ph);
+      // com a bola, a passada segue a fase do motor: o pé chega à frente no instante do toque
+      if (p.gph != null && v > 0.5) { var gd = p.gph - S.ph; gd -= Math.round(gd); S.ph += gd * (1 - Math.exp(-dt * (p.hasBall ? 14 : 4))); S.ph -= Math.floor(S.ph); }
+      S.idle += dt / 3.4;
       if (gi === 0) { sample(g0.c, S.idle, false, P); if (S.rdy > 0.01) { sample(D.clips.ready, 0, false, T1); blend(P, T1, S.rdy); } sample(g1.c, S.ph, false, T1); blend(P, T1, Math.min(1, t * 1.5)); }
       else { sample(g0.c, S.ph, false, P); sample(g1.c, S.ph, false, T1); blend(P, T1, t); }
       var live = m && m.phase === 'play', near = m && m.ball ? Math.hypot(m.ball.x - p.x, m.ball.z - p.z) : 99, wr = isGK ? (live && near < 38 ? 0.9 : 0.25) : (live && near < 22 ? 0.42 : 0.12); S.rdy += (wr - S.rdy) * (1 - Math.exp(-dt * 4));
@@ -328,9 +332,9 @@
       if (A) {
         if (S.actN !== a.name || a.t < S.actT - 0.05) { S.actN = a.name; S.actClip = D.clips[A.c[(L.seed + Math.floor(a.dur * 97)) % A.c.length]]; S.actMir = A.mir ? true : A.kick ? foot : false; S.actW = a.name.indexOf('dive') === 0 ? Math.max(S.actW, 0.35) : 0; }
         S.actT = a.t; S.actUpper = !!A.upper || (!!A.half && v > 1.6 && a.name !== 'control');
-        S.actPh = A.upper ? S.actPh + dt * A.rate : clamp(a.t / (a.dur || 1), 0, 1); S.actW += (1 - S.actW) * (1 - Math.exp(-dt * 22)); if (S.actW > 0.985) S.actW = 1;
+        S.actPh = A.upper ? S.actPh + dt * A.rate : clamp(a.t / (a.dur || 1), 0, 1); if (A.at) S.actPh = S.actPh < A.at[0] ? S.actPh / A.at[0] * A.at[1] : A.at[1] + (S.actPh - A.at[0]) / (1 - A.at[0]) * (1 - A.at[1]); S.actW += (1 - S.actW) * (1 - Math.exp(-dt * 22)); if (S.actW > 0.985) S.actW = 1;
       } else { S.actN = null; S.actW *= Math.exp(-dt * 9); if (S.actW < 0.01) S.actW = 0; }
-      if (S.actW > 0 && S.actClip) { S.actClip.wrap = S.actClip.loop; sample(S.actClip, S.actPh, S.actMir, T2); if (S.actUpper) { blend(P, T2, S.actW * 0.96, 1, 14); if (S.actN === 'celebrate' && v < 0.6) P.h[1] += Math.abs(Math.sin(S.actPh * Math.PI * 2)) * 0.16 * S.actW; } else blend(P, T2, S.actW); }
+      if (S.actW > 0 && S.actClip) { S.actClip.wrap = S.actClip.loop; sample(S.actClip, S.actPh, S.actMir, T2); if (S.actUpper) { blend(P, T2, S.actW * 0.96, 1, 14); if (S.actN === 'celebrate' && v < 0.6) P.h[1] += Math.abs(Math.sin(S.actPh * Math.PI * 2)) * 0.16 * S.actW; } else { if (A && A.dx) { var kx = Math.sin(Math.PI * clamp(S.actPh / (A.at[1] * 2), 0, 1)); T2.h[0] += (foot ? -1 : 1) * A.dx * kx; } blend(P, T2, S.actW); } }
       // olhar para a bola
       var ty = 0, tp = 0; if (m && m.ball && !(S.actN === 'fall' || S.actN === 'sad')) { var bx = m.ball.x - p.x, bz = m.ball.z - p.z, d = Math.hypot(bx, bz); if (d > 0.25) { ty = wrapPi(Math.atan2(bx, bz) - S.yaw); if (Math.abs(ty) > 2.3) ty = 0; ty = clamp(ty, -1.15, 1.15); tp = clamp(Math.atan2(1.62 * L.height - (m.ball.y || 0), Math.max(d, 0.5)), -0.55, 0.6) * (d < 12 ? 1 : 0.5); } }
       var hk = 1 - Math.exp(-dt * 7), w = 1 - (S.actW > 0.5 && !S.actUpper ? 0.55 : 0); S.hy += (ty * w - S.hy) * hk; S.hp += (tp * 0.75 * w - S.hp) * hk;

@@ -5,7 +5,8 @@ const CameraRig = (() => {
 'use strict';
 
 const MODES = [
-  { id: 'jogador', label: 'Jogador' },
+  { id: 'bola', label: 'Fixa na bola' },
+  { id: 'jogador', label: 'Atrás do jogador' },
   { id: 'perto', label: 'Jogador (perto)' },
   { id: 'vertical', label: 'Vertical' },
   { id: 'dinamica', label: 'Dinâmica ampla' },
@@ -47,7 +48,7 @@ function create(camera) {
   let stickMag = 0, stickAng = 0, chasing = false;
 
   const rig = {
-    mode: 'jogador', limit: { ...LIMIT },
+    mode: 'bola', limit: { ...LIMIT },
     setMode(id) {
       if (!MODES.some(k => k.id === id) || id === rig.mode) return;
       rig.mode = id; ready = false; startBlend(0.8);
@@ -69,8 +70,29 @@ function create(camera) {
       return { fwd: { x: c, z: n }, right: { x: -n, z: c } };
     },
     get yaw() { return s.yaw.v; },
+    /* Câmera solta: o jogador gira, inclina e aproxima; presa, o arrasto é só uma espiada que volta. */
+    free: false,
+    setFree(v) {
+      v = !!v; if (v === rig.free) return; rig.free = v;
+      if (v) { look0(); } else { peek.back = true; startBlend(0.45); ready = false; }
+    },
+    orbit(dx, dy, zoom) {
+      peek.back = false; peek.hold = true;
+      if (rig.free) { fr.yaw += dx; fr.pitch = clamp(fr.pitch + dy, 5 * RAD, 72 * RAD); if (zoom) fr.dist = clamp(fr.dist / zoom, 4.5, 34); }
+      else { peek.yaw = clamp(peek.yaw + dx, -2.6, 2.6); peek.pitch = clamp(peek.pitch + dy, -0.15, 0.6); }
+    },
+    orbitEnd() { peek.hold = false; peek.back = true; },
     update
   };
+
+  const fr = { yaw: 0, pitch: 0.4, dist: 10 }, peek = { yaw: 0, pitch: 0, hold: false, back: true };
+  /* Ao soltar, começa exatamente de onde a câmera estava. */
+  function look0() {
+    const dx = s.x.v - camera.position.x, dz = s.z.v - camera.position.z, g = Math.hypot(dx, dz);
+    const near = g < 36 && rig.mode !== 'dinamica' && rig.mode !== 'transmissao';
+    fr.yaw = Math.atan2(dz, dx); fr.dist = clamp(Math.hypot(g, camera.position.y - 1), 5, near ? 20 : 34); fr.pitch = clamp(Math.atan2(camera.position.y - 1, g), 8 * RAD, 60 * RAD);
+    startBlend(0.35); ready = false;
+  }
 
   function startBlend(dur) {
     from.pos.copy(camera.position); from.look.copy(curLook); from.fov = camera.fov; from.t = 0; from.dur = dur;
@@ -85,7 +107,9 @@ function create(camera) {
       const f = u || m.ball;
       if (last && Math.hypot(f.x - last.x, f.z - last.z) > 7) ready = false;   // reposicionamento: corta
       last = { x: f.x, z: f.z };
-      if (mode === 'jogador' || mode === 'perto') follow(m, u, mode === 'perto', dt);
+      if (rig.free) freeLook(m, u, dt);
+      else if (mode === 'bola') ballCam(m, u, dt);
+      else if (mode === 'jogador' || mode === 'perto') follow(m, u, mode === 'perto', dt);
       else wide(m, u, mode, dt);
       ready = true;
     }
@@ -113,7 +137,7 @@ function create(camera) {
     if (stickMag < 0.2) { basisYaw += err * (1 - Math.exp(-dt * 14)); holdAng = stickAng; return; }
     const moved = Math.abs(wrap(stickAng - holdAng));
     if (moved > 0.6) holdAng = stickAng;
-    const rate = moved > 0.6 ? 12 : 1.6;
+    const rate = moved > 0.6 ? 12 : rig.free ? 9 : rig.mode === 'bola' ? 2.6 : 1.6;
     basisYaw += err * (1 - Math.exp(-dt * rate));
     const rest = wrap(target - basisYaw), max = 48 * RAD;      // nunca descola demais da imagem
     if (Math.abs(rest) > max) basisYaw = target - Math.sign(rest) * max;
@@ -201,7 +225,66 @@ function create(camera) {
     s.bias.to(clamp(ang * 0.42, -13 * RAD, 13 * RAD), 0.5, dt, 0.7);
     s.tilt.to(clamp((b.y - 2) * 0.16, 0, 1.6) * (r < 45 ? 1 : 0.5), 0.35, dt);
 
-    place(s.dist.v, s.h.v);
+    turnPeek(dt);
+    const y0 = s.yaw.v; s.yaw.v += peek.yaw; place(s.dist.v, s.h.v + Math.max(-1.5, peek.pitch * 11)); s.yaw.v = y0;
+  }
+
+  /* ---------- Fixa na bola (padrão) ----------
+   * A câmera fica atrás do jogador, na reta que passa por ele e pela bola: os dois ficam sempre no
+   * centro da tela. Com a bola no pé, vira para o ataque e acompanha a corrida. */
+  function ballCam(m, u, dt) {
+    const b = m.ball, atk = u.team === 0 ? 1 : -1, sp = Math.hypot(u.vx, u.vz);
+    const has = !!u.hasBall || (b.owner && b.owner.ref === u.ref), rs = m.restart || null, dead = !!rs || m.phase === 'deadball';
+    const lx = b.x + (b.vx || 0) * 0.12 - u.x, lz = b.z + (b.vz || 0) * 0.12 - u.z, r = Math.hypot(lx, lz);
+    const taker = dead && rs && (rs.userTakes != null ? rs.userTakes : rs.team === u.team && r < 3);
+    // direção do ataque
+    let ax = atk * lerp(FX + 4, FX + 26, smooth(6, 24, FX - u.x * atk)) - u.x, az = -u.z * 0.75;
+    if (taker) {
+      if (rs.kind === 'throwin' || rs.kind === 'throw') { ax = atk * 8; az = -Math.sign(u.z || 1) * 14; }
+      else { ax = atk * (rs.kind === 'corner' ? FX - 7 : FX) - u.x; az = -u.z; }
+    }
+    let n = Math.hypot(ax, az) || 1; ax /= n; az /= n;
+    if (has && !dead && sp > 1) { const w = 0.75 * smooth(1, 6, sp) / sp; ax += u.vx * w; az += u.vz * w; }
+    const rest = Math.atan2(az, ax);
+    let goal = rest;
+    if (!has && !taker && r > 0.3) {
+      // bola muito perto passa rápido em volta do jogador: aí o giro perde força, em vez de rodar a tela
+      const k = smooth(1.5, 6, r), a = Math.atan2(lz, lx);
+      goal = yawGoal + wrap(a - yawGoal) * k;
+    }
+    yawGoal = goal;
+    const far = smooth(10, 45, r), run = smooth(6, 9, sp);
+    let D = 8.8 + run * 1 + far * 2.4, H = 3.9 + run * 0.25 + far * 2.2, f = 42 + run * 2, block = 0;
+    const cy = Math.cos(s.yaw.v), sy = Math.sin(s.yaw.v);
+    for (const q of m.players) {
+      if (q === u || q.onPitch === false) continue;
+      const x = q.x - u.x, z = q.z - u.z, k = -(x * cy + z * sy), l = Math.abs(-x * sy + z * cy);
+      if (k > 0.3) block = Math.max(block, (1 - smooth(3.5, 6.5, k)) * (1 - smooth(0.5, 1.6, l)));
+    }
+    H += block * 2; if (taker && rs.kind === 'penalty') { D = 7; H = 2.6; }
+    const tx = u.x + u.vx * 0.2, tz = u.z + u.vz * 0.2;
+    if (!ready) { s.yaw.set(goal); basisYaw = stickMag > 0.2 ? basisYaw : goal; s.x.set(tx); s.z.set(tz); s.dist.set(D); s.h.set(H); s.foot.set(0.74); s.bias.set(0); s.fov.set(f); s.tilt.set(0); }
+    s.yaw.to(s.yaw.v + wrap(goal - s.yaw.v), has ? 0.5 : 0.32, dt, (has ? 130 : 230) * RAD);
+    s.x.to(tx, 0.14, dt); s.z.to(tz, 0.14, dt); s.dist.to(D, 0.5, dt, 12); s.h.to(H, 0.5, dt, 7); s.foot.to(0.74 + far * 0.03, 0.5, dt); s.fov.to(f, 0.5, dt);
+    // o que o giro ainda não alcançou, o olhar corrige: a bola não sai do quadro
+    const dx = b.x - (s.x.v - Math.cos(s.yaw.v) * s.dist.v), dz = b.z - (s.z.v - Math.sin(s.yaw.v) * s.dist.v);
+    const off = has ? 0 : wrap(Math.atan2(dz, dx) - s.yaw.v);
+    s.bias.to(clamp(off * 0.8, -26 * RAD, 26 * RAD), 0.2, dt, 3);
+    s.tilt.to(clamp((b.y - 1.5) * 0.3, 0, 3.2), 0.25, dt);
+    turnPeek(dt);
+    const y0 = s.yaw.v, h0 = s.h.v; s.yaw.v += peek.yaw; place(s.dist.v, h0 + Math.max(-1.5, peek.pitch * 11)); s.yaw.v = y0;
+  }
+  function turnPeek(dt) { if (peek.back && !peek.hold) { const k = Math.exp(-dt * 4); peek.yaw *= k; peek.pitch *= k; } }
+
+  /* ---------- Câmera solta ---------- */
+  function freeLook(m, u, dt) {
+    const p = u || m.ball, tx = p.x + (p.vx || 0) * 0.15, tz = p.z + (p.vz || 0) * 0.15;
+    if (!ready) { s.x.set(tx); s.z.set(tz); }
+    s.x.to(tx, 0.16, dt); s.z.to(tz, 0.16, dt); s.yaw.set(fr.yaw); yawGoal = fr.yaw;
+    const g = Math.cos(fr.pitch) * fr.dist;
+    pos.set(clamp(s.x.v - Math.cos(fr.yaw) * g, -62, 62), 1 + Math.sin(fr.pitch) * fr.dist, clamp(s.z.v - Math.sin(fr.yaw) * g, -44, 44));
+    if (Math.abs(pos.z) > rig.limit.z || Math.abs(pos.x) > rig.limit.x) pos.y = Math.max(pos.y, 5.5);          // por cima das placas
+    look.set(s.x.v, 1.5, s.z.v); fov = 42;
   }
 
   function place(D, H) {
@@ -226,7 +309,7 @@ function create(camera) {
   function wide(m, u, mode, dt) {
     const b = m.ball, p = u || b;
     const own = u && b.owner && b.owner.ref === u.ref;
-    const kb = own || !u ? 1 : mode === 'transmissao' ? 0.62 : 0.55;
+    const kb = own || !u ? 1 : mode === 'vertical' ? 0.55 : 0.9;
     const sx = Math.abs(b.x - p.x), sz = Math.abs(b.z - p.z);
     const fx = lerp(p.x, b.x, kb) + (b.vx || 0) * 0.25, fz = lerp(p.z, b.z, kb) + (b.vz || 0) * 0.15;
     const atk = u && u.team === 1 ? -1 : 1;

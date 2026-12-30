@@ -75,15 +75,15 @@ function createBall(scene, quality) {
   return {
     mesh,
     update(b, dt, camera) {
-      const d = camera.position.distanceTo(mesh.position), k = clamp(d / 17, 1.12, 2.1);   // de longe, um pouco maior para dar leitura
+      const d = camera.position.distanceTo(mesh.position), k = 1 + 0.5 * clamp((d - 20) / 40, 0, 1);   // tamanho real perto; só cresce um pouco a mais de 20 m
       if (lx !== null) {
         const dx = b.x - lx, dz = b.z - lz, s = Math.hypot(dx, dz);
-        if (s > 1e-4 && s < 4) { axis.set(dz / s, 0, -dx / s); q.setFromAxisAngle(axis, Math.min(s / (0.11 * k), 0.9)); mesh.quaternion.premultiply(q); }
+        if (s > 1e-4 && s < 4) { axis.set(dz / s, 0, -dx / s); q.setFromAxisAngle(axis, Math.min(s / (0.11 * k), 1.2)); mesh.quaternion.premultiply(q); }
       }
       lx = b.x; lz = b.z;
       const y = Math.max(b.y, 0.11);
       mesh.scale.setScalar(k); mesh.position.set(b.x, y - 0.11 + 0.11 * k, b.z);
-      const w = 0.42 * k * (1 + y * 0.22); shadow.scale.set(w, w, 1); shadow.position.set(b.x, 0.022, b.z);
+      const w = 0.36 * k * (1 + y * 0.22); shadow.scale.set(w, w, 1); shadow.position.set(b.x, 0.022, b.z);
       shadow.material.opacity = clamp(0.95 - y * 0.12, 0.25, 0.95);
     }
   };
@@ -197,7 +197,7 @@ function createAudio(on) {
 
 /* ---------- Partida ---------- */
 async function start(opts) {
-  const st = Object.assign({ matchMinutes: 8, difficulty: 2, camera: 'jogador', quality: 'media', sound: true, side: 'direita' }, opts.settings);
+  const st = Object.assign({ matchMinutes: 8, difficulty: 1, camera: 'bola', quality: 'media', sound: true, side: 'direita' }, opts.settings);
   const { home, away } = opts, userTeam = opts.userTeam ?? 0, venue = opts.venue || {};
   const host = document.getElementById('stage') || document.body;
   const root = document.createElement('div'); root.className = 'match'; host.appendChild(root); rootEl = root;
@@ -228,7 +228,7 @@ async function start(opts) {
       return { x: (tmp.x + 1) / 2 * size.w, y: (1 - tmp.y) / 2 * size.h, behind };
     },
     formSlot: (t, i) => { const f = Engine.FORMS && Engine.FORMS[t.formation]; return f && f[i] ? f[i][0] : null; },
-    cameras: CameraRig.MODES, getCamera: () => rig.mode, setCamera: id => { rig.setMode(id); st.camera = id; if (opts.settings) opts.settings.camera = id; },
+    cameras: CameraRig.MODES, getCamera: () => rig.mode, getFree: () => rig.free, setFree: v => rig.setFree(v), orbit: (dx, dy, zoom) => rig.orbit(dx, dy, zoom), orbitEnd: () => rig.orbitEnd(), setCamera: id => { rig.setMode(id); st.camera = id; if (opts.settings) opts.settings.camera = id; },
     getSound: () => audio.on, setSound: v => { audio.set(v); st.sound = v; if (opts.settings) opts.settings.sound = v; },
     onPause: () => togglePause(), onTap: () => skipCinema(),
     onForward: () => (forward = !forward)
@@ -327,7 +327,7 @@ async function start(opts) {
       const k = clamp((t - a.t) / Math.max(1e-4, b.t - a.t), 0, 1), jump = Math.hypot(b.b[0] - a.b[0], b.b[2] - a.b[2]) > 6;
       const kb = jump ? 1 : k; vb.x = lerp(a.b[0], b.b[0], kb); vb.y = lerp(a.b[1], b.b[1], kb); vb.z = lerp(a.b[2], b.b[2], kb);
       for (const v of vm.players) {
-        const q = b.p.get(v.src), p = a.p.get(v.src) || q; v.onPitch = !!q; if (!q) continue;
+        const q = b.p.get(v.src), p = a.p.get(v.src) || q; v.onPitch = !!q; v.gph = null; if (!q) continue;
         v.x = lerp(p[0], q[0], k); v.z = lerp(p[1], q[1], k); v.fx = lerp(p[2], q[2], k); v.fz = lerp(p[3], q[3], k); v.vx = q[4]; v.vz = q[5];
         if (q[6]) { if (!v.act || v.act.name !== q[6] || q[7] < v.act.t - 0.05) v.act = { name: q[6], t: q[7], dur: q[8] }; v.act.t = p[6] === q[6] ? lerp(p[7], q[7], k) : q[7]; } else v.act = null;
       }
@@ -421,7 +421,7 @@ async function start(opts) {
       for (const p of m.players) {
         const v = ensureView(p), dx = p.x - v.px, dz = p.z - v.pz, k = dx * dx + dz * dz > 4 ? 1 : alpha;
         v.x = lerp(v.px, p.x, k); v.z = lerp(v.pz, p.z, k); v.fx = lerp(v.pfx, p.fx, k); v.fz = lerp(v.pfz, p.fz, k);
-        v.vx = p.vx; v.vz = p.vz; v.act = p.act || null; v.onPitch = p.onPitch; vm.players.push(v);
+        v.vx = p.vx; v.vz = p.vz; v.gph = p.gph; v.act = p.act || null; v.onPitch = p.onPitch; vm.players.push(v);
       }
       vm.userPlayer = m.userPlayer ? ensureView(m.userPlayer) : null;
       const b = m.ball, far = Math.hypot(b.x - prev.bx, b.z - prev.bz) > 3 ? 1 : alpha;

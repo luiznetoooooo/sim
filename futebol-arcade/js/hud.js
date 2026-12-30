@@ -32,6 +32,8 @@ const ICON = {
   press: S('<circle cx="16" cy="16" r="4"/><path d="M4 16h6m12 0h6M16 4v6m0 12v6"/>'),
   slide: S('<circle cx="25" cy="23" r="3.6"/><path d="M4 26h15M5 19l6-7 5 6 6 1M12 7.500a2 2 0 1 0 .1 0"/>'),
   call: S('<path d="M6 13v6h5l8 6V7l-8 6zM23 11c3 3 3 7 0 10m3-14c6 5 6 13 0 18"/>'),
+  cam: S('<path d="M4 11h16v12H4zM20 15l8-4v12l-8-4"/>'),
+  camfree: S('<path d="M16 4v24M4 16h24M12 8l4-4 4 4M12 24l4 4 4-4M8 12l-4 4 4 4M24 12l4 4-4 4"/>'),
   pause: S('<path d="M11 7v18M21 7v18"/>'),
   ff: S('<path d="m5 8 9 8-9 8zm11 0 9 8-9 8z" class="fill"/>')
 };
@@ -70,6 +72,21 @@ function mount(root, ctx) {
   hud.appendChild(pauseBtn);
   pauseBtn.addEventListener('click', () => ctx.onPause && ctx.onPause());
 
+  /* ---------- Câmera: presa na bola ou solta ---------- */
+  const camBtn = el('m-cambtn', '', 'button'); hud.appendChild(camBtn);
+  function drawCam() {
+    const f = !!(ctx.getFree && ctx.getFree());
+    camBtn.innerHTML = (f ? ICON.camfree : ICON.cam) + `<span>${f ? 'Solta' : 'Presa'}</span>`; camBtn.classList.toggle('on', f);
+    camBtn.setAttribute('aria-label', f ? 'Prender a câmera de novo' : 'Soltar a câmera'); camBtn.setAttribute('aria-pressed', f);
+  }
+  let camHint = 0;
+  function toggleCam() {
+    if (!ctx.setFree) return;
+    const f = !ctx.getFree(); ctx.setFree(f); drawCam();
+    if (camHint < 2) { camHint++; float(f ? 'Arraste a tela para mover a câmera' : 'Câmera presa de novo'); }
+  }
+  camBtn.addEventListener('click', toggleCam);
+
   /* ---------- Radar ---------- */
   const radar = el('m-radar', '<canvas></canvas>'); hud.appendChild(radar);
   const rc = radar.firstChild, rg = rc.getContext('2d');
@@ -94,13 +111,14 @@ function mount(root, ctx) {
   const knob = stickEl.firstChild;
   const btns = {};
   for (const k in LAYOUT) {
-    const b = el('m-abtn m-ab-' + k, `<span class="m-ab-i"></span><em></em><svg class="m-ab-p" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47"/></svg>`);
+    const b = el('m-abtn m-ab-' + k, `<svg class="m-ab-p" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg><span class="m-ab-i"></span><em></em>`);
     pad.appendChild(b); btns[k] = { e: b, icon: b.querySelector('.m-ab-i'), lab: b.querySelector('em'), ring: b.querySelector('circle'), act: '', x: 0, y: 0, r: 0 };
   }
   const held = {};                                   // ação -> nº de dedos/teclas
   const edge = {};                                   // ações disparadas desde a última leitura
   const pointers = new Map();
   const keys = new Set();
+  const cam = { id: null, x: 0, y: 0, id2: null, x2: 0, y2: 0 };       // dedo(s) movendo a câmera
   const stick = { id: null, bx: 0, by: 0, x: 0, y: 0, mag: 0, ang: 0, sprint: false };
   let shootT = 0, shootRelease = null, context = '', ctxT = 0, touchUsed = false;
   const buzz = n => { try { if (navigator.vibrate && touchUsed) navigator.vibrate(n); } catch (e) { /* sem vibração */ } };
@@ -115,6 +133,7 @@ function mount(root, ctx) {
     if (act === 'shoot' && !held.shoot) { if (!cancel) shootRelease = clamp(shootT / SHOOT_T, 0.12, 1); shootT = 0; }
   }
   function releaseAll() {
+    if (cam.id !== null) { cam.id = cam.id2 = null; ctx.orbitEnd && ctx.orbitEnd(); }
     for (const k in held) held[k] = 0;
     for (const k in btns) btns[k].e.classList.remove('down');
     pointers.clear(); keys.clear(); shootT = 0; shootRelease = null; stick.id = null; stick.mag = 0; stick.sprint = false;
@@ -188,18 +207,33 @@ function mount(root, ctx) {
       stick.id = e.pointerId; pointers.set(e.pointerId, { stick: true });
       const R = 50 * u;
       stick.bx = clamp(p.x, R * 0.9, W - R * 0.9); stick.by = clamp(p.y, R, H - R * 0.7); moveStick(p.x, p.y);
-    }
+    } else if (ctx.orbit && cam.id === null) { cam.id = e.pointerId; cam.x = p.x; cam.y = p.y; pointers.set(e.pointerId, { cam: true }); }
+    else if (ctx.orbit && cam.id2 === null) { cam.id2 = e.pointerId; cam.x2 = p.x; cam.y2 = p.y; pointers.set(e.pointerId, { cam: true }); }
     try { pad.setPointerCapture(e.pointerId); } catch (err) { /* toque sintético */ }
   }
-  function onMove(e) { if (e.pointerId === stick.id) { const p = ctx.toLocal(e.clientX, e.clientY); moveStick(p.x, p.y); } }
+  function onMove(e) {
+    if (e.pointerId === stick.id) { const p = ctx.toLocal(e.clientX, e.clientY); moveStick(p.x, p.y); return; }
+    if (e.pointerId !== cam.id && e.pointerId !== cam.id2) return;
+    const p = ctx.toLocal(e.clientX, e.clientY), k = 3.4 / Math.max(H, W * 0.55);
+    if (cam.id2 !== null && cam.id !== null) {                      // dois dedos: aproxima e afasta
+      const d0 = Math.hypot(cam.x - cam.x2, cam.y - cam.y2);
+      if (e.pointerId === cam.id) { cam.x = p.x; cam.y = p.y; } else { cam.x2 = p.x; cam.y2 = p.y; }
+      ctx.orbit(0, 0, clamp(Math.hypot(cam.x - cam.x2, cam.y - cam.y2) / Math.max(20, d0), 0.8, 1.25)); return;
+    }
+    ctx.orbit((p.x - cam.x) * k, (p.y - cam.y) * k * 0.8, 0); cam.x = p.x; cam.y = p.y;
+  }
+  const onWheel = e => { if (!panelOpen && ctx.getFree && ctx.getFree()) { ctx.orbit(0, 0, e.deltaY < 0 ? 1.1 : 0.91); ctx.orbitEnd(); } };
   function onUp(e) {
     const p = pointers.get(e.pointerId); if (!p) return;
     pointers.delete(e.pointerId);
-    if (p.stick) { stick.id = null; stick.mag = 0; stick.sprint = false; drawStick(); }
+    if (p.cam) {
+      if (e.pointerId === cam.id) { cam.id = cam.id2; cam.x = cam.x2; cam.y = cam.y2; } cam.id2 = null;
+      if (cam.id === null && ctx.orbitEnd) ctx.orbitEnd();
+    } else if (p.stick) { stick.id = null; stick.mag = 0; stick.sprint = false; drawStick(); }
     else { p.btn.e.classList.remove('down'); release(p.act, e.type === 'pointercancel'); }
   }
   pad.addEventListener('pointerdown', onDown);
-  const wins = [['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp], ['blur', releaseAll]];
+  const wins = [['wheel', onWheel], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp], ['blur', releaseAll]];
   wins.forEach(([n, f]) => window.addEventListener(n, f));
   pad.addEventListener('lostpointercapture', onUp);
   const stop = e => e.preventDefault();
@@ -213,6 +247,7 @@ function mount(root, ctx) {
     if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
     if (e.repeat) return;
     if (ctx.onTap && (e.code === 'Space' || e.code === 'Enter') && ctx.onTap()) return;
+    if (e.code === 'KeyC') { toggleCam(); return; }
     keys.add(e.code);
     const a = keyAct(e.code); if (a) { keyHeld[e.code] = a; press(a); }
   }
@@ -297,6 +332,7 @@ function mount(root, ctx) {
     if (want === context) ctxT = 0;
     else { ctxT += dt; const busy = held.shoot || held.press; if (!context || (want === 'mine' && !held.shoot) || (ctxT > 0.22 && !busy) || ctxT > 1.2) { setContext(want); ctxT = 0; } }
 
+    if (ctx.orbit && (keys.has('KeyQ') || keys.has('KeyE'))) { ctx.orbit((keys.has('KeyE') ? 1 : -1) * dt * 2, 0, 0); ctx.orbitEnd(); }
     // Força do chute
     if (held.shoot) shootT += dt;
     const k = held.shoot ? clamp(shootT / SHOOT_T, 0, 1) : 0;
@@ -341,7 +377,7 @@ function mount(root, ctx) {
     const cx = W / 2, cy = H * 0.5; let dx = q.x - cx, dy = q.y - cy;
     if (q.behind) { dx = -dx; dy = Math.abs(dy) + H * 0.4; }
     const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
-    const k = Math.min((W / 2 - 40 * u) / Math.max(1e-3, Math.abs(dx)), (dy > 0 ? H * 0.5 - 124 * u : H * 0.5 - 74 * u) / Math.max(1e-3, Math.abs(dy)));
+    const k = Math.min((W / 2 - 40 * u) / Math.max(1e-3, Math.abs(dx)), (dy > 0 ? H * 0.5 - 124 * u : H * 0.5 - 118 * u) / Math.max(1e-3, Math.abs(dy)));
     arrow.style.transform = `translate(${cx + dx * k}px,${cy + dy * k}px)`;
     arrow.firstChild.style.transform = `rotate(${Math.atan2(dx, -dy)}rad)`;
     arrow.lastChild.textContent = Math.round(Math.hypot(b.x - p.x, b.z - p.z)) + ' m';
@@ -451,7 +487,7 @@ function mount(root, ctx) {
       for (;;) {
         const side = {
           camera: `<h3>Câmera</h3><div class="m-opts">${ctx.cameras.map(c => `<button data-v="cam:${c.id}" aria-pressed="${c.id === ctx.getCamera()}">${esc(c.label)}</button>`).join('')}</div>`,
-          controles: `<h3>Controles</h3><dl class="m-keys"><dt>Analógico / WASD</dt><dd>Mover. Empurre além do aro para correr.</dd><dt>Passe · J</dt><dd>Passa na direção do analógico.</dd><dt>Chute · K</dt><dd>Segure para dar força e solte.</dd><dt>Lançar · L</dt><dd>Bola pelo alto.</dd><dt>Enfiada · I</dt><dd>Passe no espaço à frente.</dd><dt>Pedir ou pressão · Espaço</dt><dd>Sem a bola, pede o passe ou aperta a marcação.</dd><dt>Carrinho · U</dt><dd>Desarma longe, com risco de falta.</dd></dl>`,
+          controles: `<h3>Controles</h3><dl class="m-keys"><dt>Analógico / WASD</dt><dd>Mover. Empurre além do aro para correr.</dd><dt>Passe · J</dt><dd>Vai para o companheiro mais perto da sua mira, marcado com o aro branco.</dd><dt>Chute · K</dt><dd>Segure para dar força e solte.</dd><dt>Lançar · L</dt><dd>Bola pelo alto.</dd><dt>Enfiada · I</dt><dd>Passe no espaço à frente.</dd><dt>Pedir ou pressão · Espaço</dt><dd>Sem a bola, pede o passe ou aperta a marcação.</dd><dt>Carrinho · U</dt><dd>Desarma longe, com risco de falta.</dd><dt>Câmera · C</dt><dd>Solta e prende. Solta: arraste a tela para girar e use dois dedos para aproximar.</dd></dl>`,
           sair: `<h3>Sair da partida?</h3><p>O resto do jogo é simulado e o resultado vale. Sua nota fica com o que você fez até aqui mais o que a simulação decidir.</p><div class="m-row l"><button class="m-pbtn danger" data-v="quit">Simular e sair</button></div>`
         }[tab];
         const v = await open('pause' + (panelsOnce ? ' still' : ''), `<div class="m-card wide"><nav><div class="m-ps">${abbr(home)} ${m.score[0]} <i></i> ${m.score[1]} ${abbr(away)}</div><em class="m-pst">${shown.clock}</em>` +
@@ -477,7 +513,7 @@ function mount(root, ctx) {
   function wipe() { pop(wipeEl, 'bump'); }
   const loading = el('m-mload', '<b>Preparando o gramado</b><i></i>'); hud.appendChild(loading);
 
-  layout(); setContext('theirs');
+  layout(); setContext('theirs'); drawCam();
   return {
     update, event, input, layout, setCinema, wipe, releaseAll, say,
     ready() { loading.classList.add('out'); setTimeout(() => loading.remove(), 400); },
