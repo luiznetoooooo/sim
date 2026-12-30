@@ -1,4 +1,4 @@
-/* Entrevista na zona mista (js/interview.js). rem = 10px na referência 844x390, como nos menus. */
+/* Entrevista (js/interview.js). rem = 10px na referência 844x390, como nos menus. */
 .iv { position: absolute; inset: 0; z-index: 40; overflow: hidden; background: #0c1210; color: #f4f7ee; font-family: var(--font); font-size: 1.4rem; line-height: 1.35; transition: opacity .25s; }
 .iv.bye { opacity: 0; } .iv.flat { background: linear-gradient(180deg, #0b4427, #042011); }
 .iv-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -19,5 +19,6 @@
 .iv-fx { display: flex; align-items: center; gap: 1.4rem; } .iv-fx ul { display: flex; gap: .7rem; flex: none; } .iv-fx p { flex: 1; min-width: 0; } .iv-fx em { font-style: normal; color: #ffd21f; font-weight: 700; }
 .iv-fx li { padding: .5rem 1rem; border-radius: .6rem; font-weight: 700; background: #0b4427; animation: iv-pop .4s .25s cubic-bezier(.2, .75, .25, 1) both; } .iv-fx li b { margin-right: .5rem; font-weight: 850; }
 .iv-fx .up b { color: #74e88f; } .iv-fx .down b { color: #ff8371; } @keyframes iv-pop { from { transform: scale(.6); opacity: 0; } }
+.iv-re { margin-top: .9rem; padding-top: .8rem; border-top: .1rem solid rgba(255, 255, 255, .16); opacity: 0; transition: opacity .3s; } .iv-re.on { opacity: 1; } .iv-re b { color: #ffd21f; margin-right: .4rem; }
 .iv-go { flex: none; min-height: 4.6rem; padding: 0 1.8rem; border-radius: .7rem; background: #ffd21f; color: #06281a; font-weight: 850; box-shadow: 0 .4rem 0 #a77f00; }
 @media (prefers-reduced-motion: reduce) { .iv, .iv * { animation: none !important; transition: none !important; } }

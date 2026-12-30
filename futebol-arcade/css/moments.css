@@ -22,7 +22,19 @@
 .mo-bot { display: flex; gap: calc(8 * var(--u)); flex: none; }
 .mo button { font: inherit; font-weight: 700; color: var(--paper); background: #0f5030; border: 0; border-radius: calc(8 * var(--u)); min-height: max(44px, calc(36 * var(--u))); padding: 0 calc(16 * var(--u)); cursor: pointer; touch-action: manipulation; }
 .mo button:active { transform: scale(.97); } .mo button:focus-visible { outline: calc(2 * var(--u)) solid var(--gold); outline-offset: 2px; } .mo-bot [data-m=end] { margin-left: auto; } .mo button.main, .mo button.hot { background: var(--gold); color: var(--ink); }
-.mo-call { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: calc(8 * var(--u)); background: rgba(4, 30, 17, .93); animation: mo-up .22s ease-out both; padding: calc(20 * var(--u)); } @keyframes mo-up { from { opacity: 0; } }
-.mo-call p, .mo-call h2 { margin: 0; } .mo-cm { font-weight: 800; font-size: calc(18 * var(--u)); color: var(--gold); font-variant-numeric: tabular-nums; } .mo-call h2 { font-size: calc(46 * var(--u)); line-height: 1.05; }
-.mo-ct { font-size: calc(18 * var(--u)); font-weight: 700; } .mo-ci { color: #b9d0bd; } .mo-call .main { margin-top: calc(10 * var(--u)); padding: 0 calc(28 * var(--u)); }
-@media (prefers-reduced-motion: reduce) { .mo-feed li:first-child, .mo-call { animation: none; } }
+.mo-prep[hidden], .mo-prep [hidden] { display: none !important; } .mo-prep { position: absolute; inset: 0; pointer-events: none; color: var(--paper); }
+.mo-guia { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+.mo-guia text { fill: #fff; font-size: calc(13 * var(--u)); font-weight: 750; text-anchor: middle; paint-order: stroke; stroke: rgba(4, 30, 17, .8); stroke-width: calc(3 * var(--u)); stroke-linejoin: round; }
+.hud .m-abtn { transition: opacity .2s, transform .08s, background .08s; } .hud.preparo .m-abtn { opacity: .42; }      /* a marca no gramado aparece por trás dos botões */
+.mo-card { position: absolute; left: var(--sl); top: calc(var(--st) + 52 * var(--u)); width: calc(262 * var(--u)); padding: calc(10 * var(--u)) calc(14 * var(--u)) calc(11 * var(--u)); border-radius: calc(12 * var(--u)); background: rgba(7, 48, 28, .94); box-shadow: 0 calc(6 * var(--u)) calc(22 * var(--u)) rgba(0, 0, 0, .32); animation: mo-up .22s ease-out both; }
+.left .mo-card { left: auto; right: var(--sr); top: calc(var(--st) + 92 * var(--u)); }
+.mo-card header { display: flex; align-items: center; justify-content: space-between; gap: calc(8 * var(--u)); font-size: calc(12 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; } .mo-card header span { display: flex; align-items: center; gap: calc(5 * var(--u)); } .mo-card .mo-chip { width: calc(9 * var(--u)); height: calc(9 * var(--u)); }
+.mo-card .mo-cm { background: var(--gold); color: var(--ink); border-radius: calc(4 * var(--u)); padding: calc(2 * var(--u)) calc(7 * var(--u)); }
+.mo-card h2 { margin: calc(7 * var(--u)) 0 calc(6 * var(--u)); font-size: calc(20 * var(--u)); line-height: 1.08; } .mo-prep.defesa h2 { color: #ffb0a6; } .mo-prep.ataque h2 { color: var(--gold); }
+.mo-card dl { margin: 0; display: grid; gap: calc(3 * var(--u)); font-size: calc(13 * var(--u)); line-height: 1.25; } .mo-card dl div { display: grid; grid-template-columns: calc(56 * var(--u)) minmax(0, 1fr); } .mo-card dt { color: #b9d0bd; } .mo-card dd { margin: 0; font-weight: 700; }
+.mo-card p { margin: calc(7 * var(--u)) 0 0; font-size: calc(11 * var(--u)); color: #b9d0bd; }
+.mo-n3 { position: absolute; left: 50%; top: 36%; font-size: calc(118 * var(--u)); line-height: 1; font-weight: 850; font-variant-numeric: tabular-nums; transform: translate(-50%, -50%); text-shadow: 0 calc(3 * var(--u)) calc(16 * var(--u)) rgba(4, 30, 17, .7); }
+.mo-n3.pulsa { animation: mo-num .7s ease-out both; } @keyframes mo-num { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); } 22% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mo-feed li:first-child, .mo-card, .mo-n3.pulsa { animation: none; } }
+
+@keyframes mo-up { from { opacity: 0; transform: translateY(8%); } }

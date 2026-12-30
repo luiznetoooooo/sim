@@ -161,4 +161,10 @@ lib/three, lib/GLTFLoader, lib/SkeletonUtils, data/serie-a..d, assets/*, save, e
 - Materiais do jogador: `Imagem.pele`, `Imagem.cabelo`, `Imagem.pano` (onBeforeCompile, encadeia com o shader do uniforme). `Players3D.vivos` = jogadores montados; `api.sombra(bool)` liga a mancha antiga (usada onde não há Imagem.sombras).
 
 ## Interview (js/interview.js)
-`Interview.play({root, ref, kit, questions, say(id), low}) -> Promise<{answered, skipped}>`: cena 3D da zona mista. `questions` = `Career.pendingTalks(C)` com `role === 'imprensa'`; `say` = `Career.talk(C, id)`. O app abre depois do pós-jogo e pela mensagem da imprensa no início. Pular deixa as perguntas pendentes até a próxima rodada.
+`Interview.play({root, ref, kit, questions, say(id), low}) -> Promise<{answered, skipped}>`: cena 3D da zona mista. `questions` = `Career.pendingTalks(C)` com `role === 'imprensa'`; `say` = `Career.talk(C, id)`. O app abre depois do pós-jogo e pela mensagem da imprensa no início. Pular deixa as perguntas pendentes até a próxima rodada. `palco` = 'mista' | 'campo' | 'coletiva' (vem em cada conversa). `say` pode devolver `reply` (reação do repórter) ou `follow` (nova pergunta). O banco fica em `js/data/perguntas.js`; `C.perg` guarda as últimas 45 usadas.
+`matchSpec.memoria` (`C.cenasMem`) guarda as últimas comemorações; em final, `decide.empate` já traz quem leva nos pênaltis (`C.penFin`).
+
+## Entrega 3, jogo
+- `setInput`: `skill` (toque) = drible pelo analógico (`SKILL` em engine.js; `p.sk` = drible em curso); `shootTipo` = `normal` | `colocado` | `rasteiro`, junto de `shootPower`. `shotPreview(m, força, tipo)`.
+- `Engine.promete(m, true, espera)`: o time do usuário deve o passe a ele por até 7 s (`m.promessa`); quem tem a bola não chuta. `setLive(m, false)` limpa.
+- Melhores momentos: `mom.call` monta cartão e marcas; `mom.conta(real)` devolve true enquanto a partida espera; `mom.pula()`; `mom.guia(real)` some com as marcas.

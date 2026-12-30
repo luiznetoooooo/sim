@@ -119,3 +119,7 @@ Retorno: rodou bem liso no iPad, com uma travada que fechou o jogo. Comemoraçã
 12. Botões inspirados no FIFA Mobile (pesquisar): botão de drible com a bola; três chutes: normal, colocado e rasteiro (só esses).
 13. Reorganizar os botões: Corrida um pouco maior, Chute acima etc.
 **Já pendentes:** cena da final nos pênaltis; lançamento e cruzamento; rosto dos reservas; companheiros deslizando.
+
+## Entrega 3 publicada (v10)
+Feito: memória, listras, uniformes, pontinhos, cutscenes, comemorações, entrevistas, menu, melhores momentos, passe descrito, drible, três chutes e botões.
+Pendente: lançamentos e cruzamentos, rosto dos reservas, deslize dos companheiros na comemoração, teste em iPad real.

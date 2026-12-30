@@ -10,7 +10,7 @@ const NIVEL = {
   baixa: { px: 1.1e6, tela: 1 },
   media: { px: 1.7e6, tela: 1.5, hdr: 1, ms: 4, bloom: 3 },
   alta:  { px: 2.6e6, tela: 2, hdr: 1, ms: 4, bloom: 4, ao: 7, cena: 1 },
-  ultra: { px: 4.2e6, tela: 2, hdr: 1, ms: 4, bloom: 4, ao: 12, cena: 1 }
+  ultra: { px: 3.4e6, tela: 2, hdr: 1, ms: 4, bloom: 4, ao: 12, cena: 1 }
 };
 // cor por horário: [sombra, luz] multiplicam, sat, contraste, brilho dos refletores, vinheta
 const COR = {
@@ -62,12 +62,13 @@ function create(R, o) {
           if(lim>0.){ float l=lu(r); r*=min(1.,6./max(l,1e-4))*smoothstep(lim,lim*2.2,l); } gl_FragColor=vec4(min(r,vec3(12.)),1.); }`, { t: { value: null }, p: px(), lim: { value: 0 } }),
       sobe: passe(`uniform sampler2D t; uniform vec2 p; varying vec2 u;
         void main(){ vec3 r=texture2D(t,u).rgb*2.; r+=texture2D(t,u+vec2(p.x,0.)).rgb+texture2D(t,u-vec2(p.x,0.)).rgb+texture2D(t,u+vec2(0.,p.y)).rgb+texture2D(t,u-vec2(0.,p.y)).rgb; gl_FragColor=vec4(r/6.,1.); }`, { t: { value: null }, p: px() }, null, { blending: T.AdditiveBlending, transparent: true }),
+      // a coordenada é presa ao centro do pixel: na divisa, cada aparelho arredonda para um lado e o gramado listra
       // oclusão em meia resolução: espiral no espaço da câmera, normal tirada da profundidade
       ao: passe(LINZ + `uniform sampler2D z; uniform vec2 p,f; varying vec2 u;
-        vec3 pos(vec2 q){ float d=linZ(texture2D(z,q).x); return vec3((q*2.-1.)*f*d,-d); }
+        vec3 pos(vec2 q){ q=(floor(q/p+.25)+.5)*p; float d=linZ(texture2D(z,q).x); return vec3((q*2.-1.)*f*d,-d); }
         void main(){ vec3 c=pos(u); float D=-c.z; if(D>60.){ gl_FragColor=vec4(1.); return; }
           vec3 r1=pos(u+vec2(p.x,0.))-c,r2=c-pos(u-vec2(p.x,0.)),t1=pos(u+vec2(0.,p.y))-c,t2=c-pos(u-vec2(0.,p.y));
-          vec3 n=normalize(cross(abs(r1.z)<abs(r2.z)?r1:r2,abs(t1.z)<abs(t2.z)?t1:t2));
+          vec3 n=cross(abs(r1.z)<abs(r2.z)?r1:r2,abs(t1.z)<abs(t2.z)?t1:t2); n/=max(length(n),1e-9);
           float a=0.,rot=6.2832*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))),R=clamp(.32+D*.012,.32,.7);
           for(int i=0;i<AO_N;i++){ float k=(float(i)+.6)/float(AO_N),w=rot+float(i)*2.39996; vec2 q=u+vec2(cos(w),sin(w))*k*R/(f*D)*.5;
             vec3 v=pos(q)-c; float l=length(v); a+=max(0.,dot(v/max(l,1e-4),n)-.12-.002*D)*(1.-smoothstep(R*.5,R*1.4,l)); }

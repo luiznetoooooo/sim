@@ -9,7 +9,8 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /* ---------- Corpo: tronco, cabeça e mãos por cima do clipe ----------
  * p.jeito = {tronco: [graus frente, giro, lado], cabeca: [idem]}
- * p.maos = {L: {p: () => Vector3 do mundo, n: palma (direção do mundo), d: dedos, cot: cotovelo no corpo [esq, cima, frente], v: rapidez}, R: ...} */
+ * p.maos = {L: {p: () => Vector3 do mundo, n: palma (direção do mundo), d: dedos, cot: cotovelo no corpo [esq, cima, frente], v: rapidez}, R: ...}
+ * ou {j: junta, o: [esq, cima, frente] a partir dela, n, d no mesmo eixo}: alvo que acompanha o corpo sem atraso de quadro. */
 const Gq = Array.from({ length: 14 }, () => new THREE.Quaternion()), Gp = Array.from({ length: 14 }, () => new THREE.Vector3()), CAD = [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13];
 const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), EX = V3(1, 0, 0), EY = V3(0, 1, 0), EZ = V3(0, 0, 1);
 const base = (out, a, b) => { const x = a.clone().normalize(), y = b.clone().addScaledVector(x, -b.dot(x)).normalize(); return out.makeBasis(x, y, new THREE.Vector3().crossVectors(x, y)); };
@@ -26,7 +27,7 @@ function corpo(p, S, L, P, J, par, clav, eixo, dt) {
   const W = S.mw || (S.mw = [{ w: 0 }, { w: 0 }]), M = p.maos || {}, yaw = S.yaw, c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width;
   let vivo = false;
   [M.L, M.R].forEach((t, i) => {
-    const o = W[i]; o.w += ((t ? 1 : 0) - o.w) * (1 - Math.exp(-dt * (t && t.v || 8))); if (t && o.w > 0.995) o.w = 1; if (o.w < 0.01) return; vivo = true; if (!t) return;
+    const o = W[i]; o.w += ((t ? 1 : 0) - o.w) * (1 - Math.exp(-dt * (t && t.v || 8))); if (t && o.w > 0.995) o.w = 1; if (o.w < 0.01) return; vivo = true; if (!t || t.j != null) return;
     const w = t.p(), dx = w.x - p.x, dz = w.z - p.z, dir = v => (v ? V3((v.x * c - v.z * s), v.y, (v.x * s + v.z * c)).normalize() : null);
     o.t = V3((dx * c - dz * s) / hw, w.y / L.height, (dx * s + dz * c) / hw); o.n = dir(typeof t.n === 'function' ? t.n() : t.n); o.d = dir(typeof t.d === 'function' ? t.d() : t.d); o.cot = t.cot;
   });
@@ -36,6 +37,7 @@ function corpo(p, S, L, P, J, par, clav, eixo, dt) {
     if (b < 0) { Gp[j].set(P.h[0], J[0][1] + P.h[1], J[0][2] + P.h[2]); continue; }
     g.premultiply(Gq[b]); Gp[j].set(J[j][0] - J[b][0], J[j][1] - J[b][1], J[j][2] - J[b][2]).applyQuaternion(Gq[b]).add(Gp[b]);
   }
+  [M.L, M.R].forEach((t, i) => { if (!t || t.j == null || W[i].w < 0.01) return; const o = W[i], g = Gq[t.j], k = v => (v ? V3(v[0], v[1], v[2]).applyQuaternion(g).normalize() : null); o.t = V3(t.o[0], t.o[1], t.o[2]).applyQuaternion(g).add(Gp[t.j]); o.n = k(t.n); o.d = k(t.d); o.cot = t.cot; });      // alvo preso a uma junta do próprio corpo (a.j, deslocamento o)
   for (let i = 0; i < 2; i++) {
     const o = W[i]; if (o.w < 0.01 || !o.t) continue; const A = i ? 11 : 7, sg = i ? -1 : 1, B = j => V3(J[j][0], J[j][1], J[j][2]), u0 = B(A + 1).sub(B(A)), f0 = B(A + 2).sub(B(A + 1)), L1 = u0.length(), L2 = f0.length(), h0 = V3().crossVectors(u0, f0).normalize(), O = Gp[A];
     const Y0 = eixo[i][0], N0 = eixo[i][1]; let n = o.n, d = o.d;

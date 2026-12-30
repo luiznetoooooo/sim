@@ -30,3 +30,22 @@ function lights(target) {
 }
 return { apply, lights, EXP, CURVA };
 })();
+
+/* Memória: o renderer do Three.js fica preso (com canvas e texturas) pelos ouvintes 'dispose' que pôs em malhas e texturas
+ * compartilhadas entre partidas. Aqui cada renderer anota os seus e os retira ao ser descartado. */
+(() => {
+  const T = window.THREE, Base = T.WebGLRenderer, P = T.EventDispatcher.prototype, add = P.addEventListener, rem = P.removeEventListener; let atual = null;
+  P.addEventListener = function (tipo, fn) { if (tipo === 'dispose' && atual) { let s = atual.get(fn); if (!s) atual.set(fn, s = new Set()); s.add(this); fn._de = atual; } return add.call(this, tipo, fn); };
+  P.removeEventListener = function (tipo, fn) { if (tipo === 'dispose' && fn && fn._de) { const s = fn._de.get(fn); if (s) s.delete(this); } return rem.call(this, tipo, fn); };
+  T.WebGLRenderer = function (o) {
+    const r = new Base(o), meus = new Map(), fim = r.dispose;
+    for (const k of ['render', 'compile', 'initTexture', 'setRenderTarget', 'copyTextureToTexture']) { const f = r[k]; if (f) r[k] = function () { const antes = atual; atual = meus; try { return f.apply(r, arguments); } finally { atual = antes; } }; }
+    // chama os ouvintes como se cada peça fosse descartada, só para este renderer: libera também os buffers na placa
+    r.dispose = function () { for (const [fn, s] of meus) for (const x of [...s]) { const extra = [];   // o Three.js esquece os buffers dos morphs (rostos): entram como atributos só para saírem junto
+        if (x.morphAttributes && x.attributes) for (const k in x.morphAttributes) x.morphAttributes[k].forEach((m, i) => { const n = '_m' + k + i; x.attributes[n] = m; extra.push(n); });
+        try { fn.call(x, { type: 'dispose', target: x }); } catch (e) { console.warn(e); }
+        for (const n of extra) delete x.attributes[n]; rem.call(x, 'dispose', fn); } meus.clear(); fim.call(r); };
+    return r;
+  };
+  T.WebGLRenderer.prototype = Base.prototype;
+})();

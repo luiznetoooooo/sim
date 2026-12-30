@@ -419,10 +419,10 @@ const gameOf = (C, id) => { const [k, i, j] = String(id).split('|'); const r = C
 function lambdas(a, b) { const d = clamp(a - b, -16, 16); return [1.42 * Math.exp(d * .058), 1.03 * Math.exp(-d * .058)]; }
 function addGoal(C, k, id, i) { const s = C.sc[k]; (s[id] = s[id] || [0, 0])[i]++; }
 function penalties(a, b) { let x = 0, y = 0; const p = d => .75 + clamp(d * .005, -.05, .05); for (let i = 0; i < 5; i++) { if (rand() < p(a - b)) x++; if (rand() < p(b - a)) y++; } while (x === y) { if (rand() < .74) x++; if (rand() < .74) y++; } return [x, y]; }
-function settleKO(C, k, r, j) { // pênaltis quando o confronto termina empatado
+function settleKO(C, k, r, j, pf) { // pênaltis quando o confronto termina empatado
   const g = r.g[j]; if (['liga', 'grupos', 'quad'].includes(r.p) || r.leg === 1) return null;
   let a = g[2], b = g[3]; if (r.leg === 2) { const f = C.comps[k].rounds.find(x => x.p === r.p && x.leg === 1).g[j]; a += f[3]; b += f[2]; }
-  if (a !== b) return null; g[4] = penalties(xiOf(C, g[0]).avg, xiOf(C, g[1]).avg); return g[4];
+  if (a !== b) return null; g[4] = pf || penalties(xiOf(C, g[0]).avg, xiOf(C, g[1]).avg); return g[4];
 }
 function quickGame(C, k, r, j) {
   const g = r.g[j], H = xiOf(C, g[0]), A = xiOf(C, g[1]), [lh, la] = lambdas(H.avg, A.avg); g[2] = poisson(lh); g[3] = poisson(la);
@@ -486,19 +486,37 @@ function teamSpec(C, id, sel, kit) {
 /* Esta partida pode dar o título? {nome, vantagem (gols da ida), empate (o empate basta)} ou null. */
 function decideTitulo(C, fx) {
   const G = gameOf(C, fx.id); if (!G || G.g[2] != null) return null; const { k, r, g, j } = G, me = C.clubId, cp = C.comps[k], ut = g[0] === me ? 0 : 1, nome = k === 'CUP' ? 'Copa do Brasil' : DIV_NAME[k] || cp.name || '';
-  if (r.p === 'final') { if (r.leg === 1) return null; let v = 0; if (r.leg === 2) { const f = cp.rounds.find(x => x.p === 'final' && x.leg === 1).g[j], a = f[0] === me ? 0 : 1; v = f[2 + a] - f[3 - a]; } return { nome, vantagem: v, empate: false }; }
+  if (r.p === 'final') { if (r.leg === 1) return null; let v = 0; if (r.leg === 2) { const f = cp.rounds.find(x => x.p === 'final' && x.leg === 1).g[j], a = f[0] === me ? 0 : 1; v = f[2 + a] - f[3 - a]; } 
+    // se der empate no agregado, a cena do apito final já precisa saber quem leva nos pênaltis: a disputa fica sorteada aqui
+    if (!C.penFin || C.penFin.id !== fx.id) C.penFin = { id: fx.id, p: penalties(xiOf(C, g[0]).avg, xiOf(C, g[1]).avg) }; const q = C.penFin.p; return { nome, vantagem: v, empate: q[ut] > q[1 - ut], penaltis: true }; }
   if (k !== 'A' && !(k === 'B' && r.p === 'liga')) return null;
   const T = standings(C, cp, divIds(C, k), r.p), eu = T.find(t => t.clubId === me), tot = (T.length - 1) * 2; if (!eu) return null; const teto = Math.max(...T.filter(t => t !== eu).map(t => t.pts + 3 * (tot - t.p)));
   return eu.pts <= teto && eu.pts + 3 > teto ? { nome, vantagem: 0, empate: eu.pts + 1 > teto } : null;
 }
+/* Uniformes do jogo: os dois times, os dois goleiros e o juiz sempre bem diferentes para o olho (distância em Lab).
+ * Camisa de duas cores conta pela média (o que se vê de longe) e pela cor mais parecida com a do outro. */
+const labC = {};
+function lab(h) { if (labC[h]) return labC[h]; const l = rgb(h).map(v => { v /= 255; return v > .04045 ? Math.pow((v + .055) / 1.055, 2.4) : v / 12.92; }), f = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  const x = f((.4124 * l[0] + .3576 * l[1] + .1805 * l[2]) / .9505), y = f(.2126 * l[0] + .7152 * l[1] + .0722 * l[2]), z = f((.0193 * l[0] + .1192 * l[1] + .9505 * l[2]) / 1.089); return (labC[h] = [116 * y - 16, 500 * (x - y), 200 * (y - z)]); }
+const dLab = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+const coresDe = k => { const a = lab(k.shirt); return k.shirt2 && k.pattern && !['solid', 'sleeves'].includes(k.pattern) ? [a, lab(k.shirt2)] : [a]; };
+const mediaDe = c => c.length > 1 ? c[0].map((v, i) => (v + c[1][i]) / 2) : c[0];
+function difKit(p, q) { const a = coresDe(p), b = coresDe(q); let m = 1e9; for (const x of a) for (const y of b) m = Math.min(m, dLab(x, y)); return .55 * dLab(mediaDe(a), mediaDe(b)) + .35 * m + .1 * dLab(lab(p.shorts || p.shirt), lab(q.shorts || q.shirt)); }
+const liso = (c, n, s = c) => ({ shirt: c, shirt2: n, pattern: 'solid', shorts: s, socks: c, num: n });
+const RESERVAS = [liso('#f4f5f7', '#15181d'), liso('#15171c', '#f4f5f7'), liso('#f2c81e', '#15181d', '#15181d'), liso('#7cc4ee', '#10243d'), liso('#c4202b', '#ffffff')];
+const GOLEIROS = [liso('#f2c81e', '#15181d'), liso('#1fa35a', '#ffffff'), liso('#ef7a1f', '#15181d'), liso('#8a5bd0', '#ffffff'), liso('#e86aa6', '#15181d'), liso('#5cc7e8', '#10243d'), liso('#8c9096', '#111111')];
+const JUIZES = [null, liso('#17191d', '#ffffff'), liso('#e2483d', '#111111', '#17191d'), liso('#35b6d6', '#111111', '#17191d'), liso('#7ad03a', '#111111', '#17191d')], JUIZ0 = liso('#f2d21b', '#111111', '#111111');
+function uniformes(h, a) {
+  const hk = h.kits[0], longe = (k, L) => Math.min(...L.map(x => difKit(k, x))), melhor = (L, C) => L.reduce((p, q) => longe(q, C) > longe(p, C) ? q : p), acha = (L, C, min) => L.find(k => longe(k, C) >= min) || melhor(L, C);
+  const ak = acha([...a.kits, ...RESERVAS], [hk], 54), hg = acha([h.gkKit, ...GOLEIROS], [hk, ak], 34), ag = acha([a.gkKit, ...GOLEIROS], [hk, ak, hg], 30), j = acha(JUIZES.map(k => k || JUIZ0), [hk, ak], 34);
+  return { hk, ak, hg, ag, juiz: j === JUIZ0 ? null : j };
+}
 function matchSpec(C, fx) {
   fx = fx || nextFixture(C); const ut = fx.home === C.clubId ? 0 : fx.away === C.clubId ? 1 : -1, sel = ut >= 0 ? selection(C, fx) : null, h = DB().by[fx.home], a = DB().by[fx.away];
-  const hk = h.kits[0]; let ak = a.kits[0];
-  if (cdist(hk.shirt, ak.shirt) < 130) ak = a.kits.slice().sort((x, y) => cdist(hk.shirt, y.shirt) - cdist(hk.shirt, x.shirt))[0];
-  if (cdist(hk.shirt, ak.shirt) < 90) { const lum = rgb(hk.shirt).reduce((x, y) => x + y) > 380; ak = { shirt: lum ? '#1a1a1a' : '#ffffff', shirt2: lum ? '#ffffff' : '#1a1a1a', pattern: 'solid', shorts: lum ? '#1a1a1a' : '#ffffff', socks: lum ? '#1a1a1a' : '#ffffff', num: lum ? '#ffffff' : '#1a1a1a' }; }
+  const { hk, ak, hg, ag, juiz } = uniformes(h, a);
   const w = wd(dn(fx.date)), t = h01(fx.id + fx.date);
-  return { home: teamSpec(C, fx.home, ut === 0 ? sel : null, hk), away: teamSpec(C, fx.away, ut === 1 ? sel : null, ak), userTeam: ut, userSubIn: sel && sel.status === 'banco' ? sel.subInMinute : null, userOut: !sel || sel.status === 'fora',
-    venue: { stadium: h.stadium, capacity: h.capacity, time: w === 3 ? 'noite' : t < .3 ? 'dia' : t < .65 ? 'tarde' : 'noite' }, competition: fx.competition, label: fx.label, fixtureId: fx.id, decide: ut >= 0 ? decideTitulo(C, fx) : null, rel: { coach: C.rel.coach, fans: C.rel.fans, mates: C.rel.mates } };
+  return { home: { ...teamSpec(C, fx.home, ut === 0 ? sel : null, hk), gkKit: hg }, away: { ...teamSpec(C, fx.away, ut === 1 ? sel : null, ak), gkKit: ag }, refKit: juiz, userTeam: ut, userSubIn: sel && sel.status === 'banco' ? sel.subInMinute : null, userOut: !sel || sel.status === 'fora',
+    venue: { stadium: h.stadium, capacity: h.capacity, time: w === 3 ? 'noite' : t < .3 ? 'dia' : t < .65 ? 'tarde' : 'noite' }, competition: fx.competition, label: fx.label, fixtureId: fx.id, decide: ut >= 0 ? decideTitulo(C, fx) : null, memoria: C.cenasMem = C.cenasMem || {}, rel: { coach: C.rel.coach, fans: C.rel.fans, mates: C.rel.mates } };
 }
 
 // por 90 min: desarmes, interceptações, cortes, passes decisivos, passes para a frente, bolas perdidas
@@ -639,21 +657,6 @@ const TALKS = {
   banco: { who: 'coach', text: () => 'Sei que você quer jogar mais. Por que eu deveria te colocar no time?', ch: [['Vou ganhar a vaga no treino.', { coach: 4, tr: 1 }, 'O técnico gostou da resposta e deu uma sessão extra de treino.'], ['Meus números mostram que mereço.', C => recentAvg(C) >= 7 ? { coach: 3, fans: 1 } : { coach: -5 }, C => recentAvg(C) >= 7 ? 'Ele concordou: seus números ajudam.' : 'Ele olhou suas notas e não concordou.'], ['Respeito a sua escolha.', { coach: 2, mates: 1 }, 'Postura de grupo.']] },
   fase: { who: 'coach', text: () => 'Suas últimas partidas ficaram abaixo do esperado. O que está acontecendo?', ch: [['A culpa é minha. Vou reagir.', { coach: 3, form: .4 }, 'Ele deu um voto de confiança.'], ['A bola não chega em mim.', { coach: -2, mates: -5 }, 'Os companheiros souberam e não gostaram.'], ['Preciso descansar.', { energy: 15, coach: -1 }, 'Você ganhou uma folga.']] },
   titular: { who: 'coach', text: () => 'Você virou peça importante. Quero mais liderança dentro de campo.', ch: [['Pode contar comigo.', { coach: 3, mates: 1 }, 'O técnico confia em você.'], ['Quero ser o batedor das faltas.', { coach: 1, fans: 2, mates: -1 }, 'Ele vai pensar no assunto.'], ['Prefiro só jogar o meu futebol.', { coach: -2, form: .3 }, 'Ele respeitou, mas esperava mais.']] },
-  /* imprensa: respondidas na cena de entrevista (js/interview.js). text(C, d): d = dados da partida guardados na conversa;
-   * o 4º item de cada resposta, quando existe, é a manchete que sai nas notícias. */
-  destaque: { who: 'press', text: (C, d) => `Que atuação${d.opn ? ' contra o ' + d.opn : ''}! Como você explica a nota ${dec(d.R || C.last[C.last.length - 1] || 8.5)}?`, ch: [['O mérito é do time.', { mates: 4, coach: 2 }, 'O elenco gostou da entrevista.'], ['Trabalho para ser o melhor do país.', { fans: 5, mates: -2 }, 'A frase virou manchete.', C => `${C.user.name}: "Trabalho para ser o melhor do país"`], ['Agradeço ao professor pela chance.', { coach: 4, fans: 1 }, 'O técnico agradeceu no vestiário.']] },
-  tres: { who: 'press', text: (C, d) => `${d.goals || 3} gols no mesmo jogo! Já dá para falar em artilharia?`, ch: [['Quero a artilharia e vou buscar.', { fans: 5, mates: -2, promise: 1 }, 'A torcida vai cobrar um gol na próxima partida.', C => `${C.user.name} avisa: "Quero a artilharia"`], ['A bola do jogo é de todo o grupo.', { mates: 5, coach: 1 }, 'O vestiário aplaudiu.'], ['Ainda nem caiu a ficha.', { fans: 3 }, 'A torcida achou graça.']] },
-  gol: { who: 'press', text: (C, d) => d.w > 0 ? 'Você marcou e o time venceu. Para quem vai esse gol?' : 'Você marcou, mas a vitória não veio. O gol serve de consolo?', ch: [['O gol é da torcida, que não parou de cantar.', { fans: 4 }, 'O estádio gostou de ouvir.', (C, d) => d.w > 0 ? `${C.user.name} dedica o gol à torcida` : null], ['O mérito é de quem me deu a bola.', { mates: 4 }, 'Os companheiros gostaram do carinho.'], ['Devo ao professor, que confiou em mim.', { coach: 4, fans: -1 }, 'O técnico sorriu. Parte da torcida, nem tanto.']] },
-  estreia: { who: 'press', text: C => `Primeira partida pelo ${DB().by[C.clubId].name}. O que a torcida pode esperar de você?`, ch: [['Raça do primeiro ao último minuto.', { fans: 4, coach: 1 }, 'A torcida gostou do cartão de visita.'], ['Gols. Muitos gols.', { fans: 5, mates: -1, promise: 1 }, 'Promessa feita: agora é marcar no próximo jogo.', C => `Recém-chegado, ${C.user.name} promete gols`], ['Vim aprender com o grupo.', { mates: 4, coach: 2 }, 'O elenco recebeu bem a humildade.']] },
-  notabaixa: { who: 'press', text: (C, d) => `Hoje o jogo foi difícil para você${d.R ? ': nota ' + dec(d.R) : ''}. O que faltou?`, ch: [['Faltou futebol. A culpa é minha.', { fans: 3, coach: 2 }, 'A sinceridade pegou bem.'], ['A bola quase não chegou.', { mates: -5, fans: 1 }, 'Os companheiros viram a entrevista e não gostaram.', C => `${C.user.name} reclama: "A bola quase não chegou"`], ['Nem todo dia é bom. Cabeça no próximo.', { form: .4 }, 'Você virou a página mais leve.']] },
-  reserva: { who: 'press', text: () => 'De novo no banco. Você acha que merece ser titular?', ch: [['Quem escala é o professor. Eu trabalho.', { coach: 4 }, 'O técnico elogiou a sua postura.'], ['Acho que já mostrei que mereço.', { fans: 3, coach: -4 }, 'A torcida concordou. O técnico, não.', C => `${C.user.name} pede vaga no time titular`], ['O grupo é forte, e isso ajuda todo mundo.', { mates: 3, coach: 1 }, 'Os companheiros gostaram.']] },
-  derrota: { who: 'press', text: () => 'O time perdeu de novo. De quem é a responsabilidade?', ch: [['De todos nós. Vamos reagir juntos.', { mates: 3, fans: 1 }, 'Discurso equilibrado.'], ['O esquema não está funcionando.', { coach: -7, fans: 2 }, 'O técnico não gostou nada.', C => `${C.user.name} critica o esquema do time`], ['Hoje eu fui mal. Peço desculpas.', { fans: 4, coach: 1 }, 'A torcida respeitou a sinceridade.']] },
-  tropeco: { who: 'press', text: (C, d) => `Derrota${d.opn ? ' para o ' + d.opn : ''} por ${d.ga} a ${d.gf}. O que o vestiário conversou?`, ch: [['Que ninguém vai baixar a cabeça.', { mates: 3, fans: 1 }, 'O grupo se fechou.'], ['Que a arbitragem atrapalhou.', { fans: 3, coach: -2 }, 'A torcida concordou, mas o técnico pediu cuidado com as palavras.', C => `${C.user.name} reclama da arbitragem`], ['Isso fica lá dentro.', { coach: 2, mates: 1, fans: -1 }, 'O técnico gostou da discrição.']] },
-  sequencia: { who: 'press', text: () => 'Terceira vitória seguida! Onde esse time pode chegar?', ch: [['Pés no chão, um jogo por vez.', { coach: 4 }, 'Era o que o técnico queria ouvir.'], ['Vamos brigar lá em cima.', { fans: 5, coach: -1 }, 'A torcida se animou.', C => `${C.user.name} empolga: "Vamos brigar lá em cima"`], ['Esse grupo merece muito.', { mates: 4 }, 'O elenco sentiu o carinho.']] },
-  proposta: { who: 'press', text: C => { const o = C.offers.find(q => q.type !== 'renovacao'); return o ? `O ${o.name} fez uma proposta por você. Vai sair?` : 'Chegou proposta por você. Vai sair?'; }, ch: [['Meu coração está aqui.', { fans: 6, coach: 2 }, 'A torcida cantou seu nome.', C => `${C.user.name} sobre proposta: "Meu coração está aqui"`], ['Vou ouvir e decidir com calma.', { fans: -2 }, 'A torcida ficou apreensiva.'], ['Sonho em jogar em um time maior.', { fans: -6, mates: -2, rumor: 1 }, 'A declaração caiu mal, mas o mercado ouviu.', C => `${C.user.name} admite: "Sonho em jogar em um time maior"`]] },
-  rumor: { who: 'press', text: C => `Fala-se em interesse de outros clubes. Você fica no ${DB().by[C.clubId].name}?`, ch: [['Meu foco é aqui.', { fans: 5, coach: 2 }, 'A torcida cantou seu nome.'], ['No futebol tudo pode acontecer.', { fans: -3, rumor: 1 }, 'O mercado ficou atento.', C => `${C.user.name} deixa futuro em aberto`], ['Isso é com o meu agente.', {}, 'Você evitou a polêmica.']] },
-  tecnico: { who: 'press', text: C => `Como está a sua relação com ${coachName(C, C.clubId)}?`, ch: [['Aprendo todos os dias com o professor.', { coach: 4 }, 'O elogio chegou ao técnico.'], ['É profissional. Cada um faz a sua parte.', { coach: -1, fans: 1 }, 'Resposta fria, mas honesta.'], ['Pergunte a ele.', { coach: -4, fans: 2 }, 'A resposta atravessada rendeu assunto.', C => `Climão? ${C.user.name} evita falar do técnico`]] },
-  proximo: { who: 'press', text: C => { const f = nextFixture(C), o = f && DB().by[f.home === C.clubId ? f.away : f.home]; return o ? `O próximo jogo é contra o ${o.name}. Qual é o recado?` : 'Qual é o recado para o próximo jogo?'; }, ch: [['Respeito, mas vamos para vencer.', { coach: 2, fans: 1 }, 'Recado dado na medida.'], ['Pode anotar: vou fazer gol.', { fans: 4, promise: 1 }, 'Promessa feita. Se marcar, a torcida vai à loucura.', C => `${C.user.name} promete gol no próximo jogo`], ['Convoco a torcida: venham com a gente!', { fans: 3, mates: 1 }, 'O chamado correu as redes.']] },
   vermelho: { who: 'coach', text: () => 'Aquela expulsão nos custou caro. O que você tem a dizer?', ch: [['Errei. Não vai se repetir.', { coach: 4, mates: 2 }, 'Assunto encerrado.'], ['O árbitro exagerou.', { coach: -2, fans: 2 }, 'Ele esperava um pedido de desculpas.']] },
   briga: { who: 'coach', text: () => 'Vi a confusão no jogo. Empurra-empurra não ganha partida. O que aconteceu?', ch: [['Perdi a cabeça. Não repito.', { coach: 3 }, 'Ele aceitou o pedido de desculpas.'], ['Não deixo ninguém mexer com o time.', { mates: 3, fans: 2, coach: -2 }, 'O vestiário gostou. O técnico, nem tanto.'], ['Ele começou. Eu só respondi.', { coach: -1, fans: 1 }, 'Ele pediu mais frieza da próxima vez.']] },
   isolado: { who: 'mates', text: () => 'O pessoal acha você distante. Vem no churrasco de domingo?', ch: [['Claro, eu levo a carne.', { mates: 8, energy: -6, money: -800 }, 'O grupo te recebeu bem.'], ['Prefiro descansar.', { mates: -3, energy: 6 }, 'Eles entenderam, mais ou menos.'], ['Vou soltar mais a bola no jogo.', { mates: 4 }, 'Eles vão cobrar a promessa.']] },
@@ -664,26 +667,48 @@ const TALKS = {
 };
 const WHO = { coach: ['Técnico', 'tecnico'], press: ['Imprensa', 'imprensa'], mates: ['Companheiros', 'companheiros'], fans: ['Torcida', 'torcida'], agent: ['Seu agente', 'agente'] };
 const dec = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
-/* Entrevista depois do jogo: escolhe o assunto mais forte e mais uma pergunta. Não acontece em toda rodada. */
-function press(C, c) {
-  const l3 = fixtures(C, { played: true }).slice(-3), W = f => (f.userHome ? f.score[0] - f.score[1] : f.score[1] - f.score[0]), gap = C.week - (C.pressWk == null ? -9 : C.pressWk), x = c.x, L = [];
-  const put = (k, big) => { if ((C.talkCd[k] || 0) <= C.week) L.push([k, big]); };
-  if (!x) return;
-  if (x.goals >= 3) put('tres', 1); if (c.R >= 8.3) put('destaque', 1); if (C.apps === 1) put('estreia', 1);
-  if (l3.length === 3 && l3.every(f => W(f) < 0)) put('derrota', 1); if (C.offers.some(o => o.type !== 'renovacao')) put('proposta', 1);
-  if (x.goals) put('gol'); if (c.R < 5.9) put('notabaixa'); if (C.benchRun >= 2) put('reserva'); if (l3.length === 3 && l3.every(f => W(f) > 0)) put('sequencia'); if (c.w < 0) put('tropeco');
-  if (!L.length || (L[0][1] ? gap < 2 : gap < 3 || rand() > .6)) return;
-  const d = { opn: c.opn, R: c.R, goals: x.goals, gf: c.gf, ga: c.ga, w: c.w }, n2 = L.slice(1).find(q => !(L[0][0] === 'derrota' && q[0] === 'tropeco') && !(L[0][0] === 'tres' && q[0] === 'gol')), second = n2 ? n2[0] : ['proximo', 'tecnico'].find(k => (C.talkCd[k] || 0) <= C.week);
-  C.pressWk = C.week; C.talks = C.talks.filter(t => TALKS[t.k].who !== 'press');
-  [L[0][0], second].forEach(k => { if (k) { C.talkCd[k] = C.week + (k === 'proximo' ? 3 : 6); C.talks.push({ id: 't' + (C.uid++), k, w: C.week, d }); } });
+/* Imprensa: as perguntas ficam em js/data/perguntas.js. Chave da conversa: 'p:gol3', ou 'p:gol3>2' na pergunta de seguimento. */
+const IMP = typeof PERGUNTAS !== 'undefined' ? PERGUNTAS : require('./data/perguntas.js');
+function talkOf(C, t) {
+  if (t.k.slice(0, 2) !== 'p:') return TALKS[t.k] || null;
+  const [a, i] = t.k.slice(2).split('>'), q = IMP.P[a], f = q && i != null ? q[2 + +i][4] : q && q.slice(1); if (!f) return null;
+  const d = t.d || {}, o = C.offers.find(x => x.type !== 'renovacao'), n = nextFixture(C), rv = n && DB().by[n.home === C.clubId ? n.away : n.home], x = { eu: C.user.name, clube: d.clube || DB().by[C.clubId].name, prox: rv && rv.name, proposta: o && o.name }, z = s => (s ? IMP.texto(s, d, x) : null);
+  return { who: 'press', text: () => z(f[0]), ch: f.slice(1).map(c => [z(c[0]), c[1], z(c[2]), z(c[3]), c[4]]), z };
 }
-function addTalk(C, k) { if (C.talks.length >= 3 || C.talks.some(t => t.k === k) || (C.talkCd[k] || 0) > C.week) return; C.talkCd[k] = C.week + 8; C.talks.push({ id: 't' + (C.uid++), k, w: C.week }); }
-function pendingTalks(C) { return C.talks.map(t => { const T = TALKS[t.k]; return { id: t.id, who: T.who === 'coach' ? coachName(C, C.clubId) : WHO[T.who][0], role: WHO[T.who][1], topic: t.k, week: t.w, text: T.text(C, t.d || {}), choices: T.ch.map((c, i) => ({ id: t.id + ':' + i, text: c[0] })) }; }); }
+/* Cenário da entrevista: o assunto escolhe, mas nunca o mesmo da última vez. */
+const PALCO = { campo: ['titulo', 'titulopen', 'tres', 'dois', 'gol', 'melhor', 'classicovit', 'bancogol', 'penok', 'goleada', 'fimjejum', 'golperde', 'empate', 'classicoemp', 'assist', 'defesas'], coletiva: ['crise', 'proposta', 'transf', 'tecnico', 'tecnovo', 'rebaix', 'surra', 'finalperd', 'jejum', 'vermelho', 'vaia', 'estreia', 'topo', 'melhor', 'torcidabem'] };
+function palco(C, a) { const op = ['campo', 'coletiva'].filter(k => PALCO[k].includes(a)).concat('mista', 'coletiva', 'campo').filter(k => k !== C.palco); return (C.palco = op[0]); }
+/* Entrevista depois do jogo: assunto mais forte primeiro, depois outro bem diferente. Não acontece em toda rodada e
+ * não repete pergunta enquanto houver outra guardada (C.perg lembra as últimas 45). */
+function press(C, c) {
+  const x = c.x; if (!x) return;
+  const l3 = fixtures(C, { played: true }).slice(-3), W = f => (f.userHome ? f.score[0] - f.score[1] : f.score[1] - f.score[0]), gap = C.week - (C.pressWk == null ? -9 : C.pressWk), L = [], P = IMP.P, M = C.perg = C.perg || [], u = C.user, pa = c.pa || {}, me = DB().by[C.clubId], op = c.opp ? DB().by[c.opp] : {}, zaga = ['GK', 'CB', 'LB', 'RB'].includes(u.pos), seq = s => l3.length === 3 && l3.every(f => W(f) * s > 0), tb = c.fim ? null : myRow(C), n = tb && table(C, C.clubs[C.clubId].div).length, div = C.clubs[C.clubId].div;
+  const rival = !!(op.name && (norm(op.city || '') === norm(me.city || '') && me.city || op.uf === me.uf && op.rep >= 62 && me.rep >= 62));
+  const put = (se, a, big) => { if (!se) return; const l = Object.keys(P).filter(k => P[k][0] === a && !M.includes(k)); if (l.length) L.push([pick(l), a, big ? 1 : 0]); };
+  put(c.titulo && !c.pen, 'titulo', 1); put(c.titulo && c.pen, 'titulopen', 1); put(c.finalperd, 'finalperd', 1);
+  put(x.goals >= 3, 'tres', 1); put(x.red, 'vermelho', 1); put(c.lesao, 'lesao', 1); put(pa.taken && !pa.scored, 'penperd', 1); put(pa.briga, 'briga', 1); put(C.apps === 1, 'estreia', 1); put(c.volta, 'volta', 1);
+  put(rival, c.w > 0 ? 'classicovit' : c.w < 0 ? 'classicoder' : 'classicoemp', 1); put(c.motm, 'melhor', 1); put(!c.fim && C.offers.some(o => o.type !== 'renovacao'), 'proposta', 1); put(c.w < 0 && seq(-1), 'crise', 1); put(c.ga - c.gf >= 3, 'surra', 1); put(c.gf - c.ga >= 3, 'goleada', 1); put(C.coachSince === C.week - 1 && C.week > 2, 'tecnovo', 1);
+  put(x.goals && c.banco, 'bancogol'); put(x.goals && c.seca0 >= 4 && !zaga, 'fimjejum', 1); put(pa.taken && pa.scored, 'penok'); put(x.goals === 2, 'dois'); put(x.goals && c.w > 0, 'gol'); put(x.goals && c.w <= 0, 'golperde');
+  put(tb && C.week > 8 && div !== 'D' && tb.pos > n - 4, 'rebaix'); put(C.seca >= 4 && !zaga, 'jejum'); put(C.benchRun >= 2, 'reserva'); put(c.R < 5.9, 'ruim'); put(c.w > 0 && seq(1), 'sequencia'); put(u.pos === 'GK' && x.saves >= 4, 'defesas'); put(x.assists, 'assist'); put(zaga && !c.ga, 'semgol'); put(C.rel.fans < 32, 'vaia'); put(x.yellow, 'amarelo');
+  if (!L.length ? gap < 3 || rand() > .5 : L[0][2] ? gap < 2 && !c.titulo : gap < 2 || rand() > .6) return;
+  const R = []; { const f = L; L.length || put(1, c.w > 0 ? 'vitoria' : c.w < 0 ? 'derrota' : 'empate'); R.push(...f.splice(0)); }
+  put(1, c.w > 0 ? 'vitoria' : c.w < 0 ? 'derrota' : 'empate'); if (!c.fim) { put(C.buzz > 0, 'transf'); put(C.rel.fans > 72, 'torcidabem'); put(tb && C.week > 8 && tb.pos <= 4, 'topo'); put(1, 'tecnico'); put(1, 'proximo'); } put(1, 'geral');
+  const um = R[0] || L[0]; if (!um) return; const GOL = ['tres', 'dois', 'gol', 'golperde', 'bancogol', 'fimjejum', 'melhor', 'penok'], RUIM = ['crise', 'surra', 'derrota', 'classicoder', 'ruim', 'finalperd', 'penperd', 'vermelho', 'lesao'], fam = a => (GOL.includes(a) ? 'gol' : RUIM.includes(a) ? 'ruim' : /^titulo/.test(a) ? 'titulo' : a), pesado = fam(um[1]) === 'ruim' || um[1] === 'rebaix';
+  const cand = R.slice(1).concat(L).filter(q => fam(q[1]) !== fam(um[1]) && !(q[1] === 'geral' && pesado) && !(fam(um[1]) === 'titulo' && (q[1] === 'proximo' || fam(q[1]) === 'ruim')) && !(c.finalperd && ['empate', 'proximo', 'goleada'].includes(q[1]))), dois = cand.length ? cand[rand() < .6 ? 0 : Math.floor(rand() * cand.length)] : null;
+  const d = { opn: c.opn, R: c.R, goals: x.goals, gf: c.gf, ga: c.ga, w: c.w, seca: x.goals ? c.seca0 : C.seca, clube: me.name, palco: palco(C, um[1]) };
+  C.pressWk = C.week; C.talks = C.talks.filter(t => t.k.slice(0, 2) !== 'p:');
+  [um, dois].forEach(q => { if (q) { M.push(q[0]); C.talks.push({ id: 't' + (C.uid++), k: 'p:' + q[0], w: C.week, d }); } }); if (M.length > 45) M.splice(0, M.length - 45);
+}
+function addTalk(C, k) { if (!TALKS[k] || C.talks.length >= 3 || C.talks.some(t => t.k === k) || (C.talkCd[k] || 0) > C.week) return; C.talkCd[k] = C.week + 8; C.talks.push({ id: 't' + (C.uid++), k, w: C.week }); }
+const talkOut = (C, t, T) => ({ id: t.id, who: T.who === 'coach' ? coachName(C, C.clubId) : WHO[T.who][0], role: WHO[T.who][1], topic: t.k, week: t.w, palco: (t.d || {}).palco || null, text: T.text(C, t.d || {}), choices: T.ch.map((c, i) => ({ id: t.id + ':' + i, text: c[0] })) });
+function pendingTalks(C) { return C.talks.map(t => { const T = talkOf(C, t); return T && talkOut(C, t, T); }).filter(Boolean); }
 function talk(C, cid) {
-  use(C); const [tid, i] = String(cid).split(':'), t = C.talks.find(x => x.id === tid), c = t && TALKS[t.k].ch[+i]; if (!c) return { ok: false, msg: 'Essa conversa já acabou.', relDelta: {} };
+  use(C); const [tid, i] = String(cid).split(':'), t = C.talks.find(x => x.id === tid), T = t && talkOf(C, t), c = T && T.ch[+i]; if (!c) return { ok: false, msg: 'Essa conversa já acabou.', relDelta: {} };
   const e = typeof c[1] === 'function' ? c[1](C) : c[1], msg = typeof c[2] === 'function' ? c[2](C) : c[2], u = C.user, d = rel(C, e); u.energy = clamp(u.energy + (e.energy || 0), 0, 100); u.form = clamp(u.form + (e.form || 0), -3, 3); u.money = Math.max(0, u.money + (e.money || 0)); C.trainingLeft = Math.max(0, C.trainingLeft + (e.tr || 0)); if (e.rumor) C.buzz = clamp((C.buzz || 0) + e.rumor, 0, 3); if (e.promise) C.promise = 1;
   const hl = typeof c[3] === 'function' ? c[3](C, t.d || {}) : c[3], nw = hl ? addNews(C, 'entrevista', hl, msg) : null;
-  C.talks = C.talks.filter(x => x !== t); return { ok: true, msg, relDelta: d, news: nw, promise: !!e.promise };
+  let follow = null, reply = null;                            // imprensa: o repórter reage ou emenda outra pergunta
+  if (T.z && typeof c[4] === 'string') reply = T.z(c[4]); else if (T.z && c[4]) { const f = { id: 't' + (C.uid++), k: t.k + '>' + i, w: t.w, d: t.d }; C.talks.push(f); follow = talkOut(C, f, talkOf(C, f)); }
+  C.talks = C.talks.filter(x => x !== t); return { ok: true, msg, relDelta: d, news: nw, promise: !!e.promise, reply, follow };
 }
 
 /* ---------- Loja simples (uso do salário) ---------- */
@@ -711,8 +736,8 @@ function applyResult(C, fx, res) {
   use(C); fx = fx && fx.id ? fx : nextFixture(C); const G = gameOf(C, fx.id), rep = { rating: null, xp: 0, points: 0, attrGains: {}, relDelta: { coach: 0, fans: 0, mates: 0 }, money: 0, news: [], objectives: [], injury: null, suspension: null, shootout: null, offers: [], calledUp: null, seasonEnd: null, next: null };
   if (!G || G.g[2] != null) { rep.next = nextFixture(C); return rep; }
   if (!C.lastPlayed) advance(C);                          // começo de temporada: põe as outras divisões em dia
-  const u = C.user, k = G.k, ut = G.g[0] === C.clubId ? 0 : 1, sel = selection(C, fx), objs = matchObjectives(C, fx, sel), prev = dn(C.lastPlayed || C.date), today = dn(G.r.d);
-  C.date = G.r.d; G.g[2] = Math.max(0, res.score[0] | 0); G.g[3] = Math.max(0, res.score[1] | 0); rep.shootout = settleKO(C, k, G.r, G.j);
+  const u = C.user, k = G.k, ut = G.g[0] === C.clubId ? 0 : 1, sel = selection(C, fx), objs = matchObjectives(C, fx, sel), prev = dn(C.lastPlayed || C.date), today = dn(G.r.d), dec0 = decideTitulo(C, fx), seca0 = C.seca || 0, volta = !!C.parado;
+  C.date = G.r.d; G.g[2] = Math.max(0, res.score[0] | 0); G.g[3] = Math.max(0, res.score[1] | 0); rep.shootout = settleKO(C, k, G.r, G.j, C.penFin && C.penFin.id === fx.id ? C.penFin.p : null);
   const gf = G.g[2 + ut], ga = G.g[3 - ut], opp = ut ? G.g[0] : G.g[1], opn = DB().by[opp].name;
   for (const p of res.players || []) { const id = p.id === u.id || p.isUser ? 'user' : p.id; for (let i = 0; i < (p.goals || 0); i++) addGoal(C, k, id, 0); for (let i = 0; i < (p.assists || 0); i++) addGoal(C, k, id, 1); }
   const x = res.user && (res.user.minutes == null || res.user.minutes > 0) ? Object.assign({ rating: 6.3, goals: 0, assists: 0, shots: 0, sot: 0, passes: 0, passOk: 0, tackles: 0, saves: 0, minutes: 90, yellow: 0, red: 0 }, res.user) : null;
@@ -754,13 +779,15 @@ function applyResult(C, fx, res) {
   // treino da semana
   const days = clamp(today - prev, 2, 21), pl = PLANS.find(p => p.id === C.plan) || PLANS[0], amt = .06 * growthMul(C) * Math.min(2, days / 7); if (!u.injury) for (const a of pl.attrs) gainAttr(C, a, amt * (pl.attrs.length > 2 ? .42 : 1), rep.attrGains);
   rep.money = Math.round(u.salary * days / 30 + (x ? (x.goals * .06 + x.assists * .03 + (gf > ga ? .04 : 0)) * u.salary : 0)); u.money += rep.money; C.week++; C.lastPlayed = G.r.d;
-  C.talks = C.talks.filter(t => C.week - t.w <= (TALKS[t.k].who === 'press' ? 0 : 4)); C.trainingLeft = 2; C.trainWeek = 0; C.bought = [];
+  if (x) { C.seca = x.goals ? 0 : seca0 + 1; C.parado = 0; } else if (u.injury) C.parado = 1;
+  C.talks = C.talks.filter(t => C.week - t.w <= (t.k.slice(0, 2) === 'p:' || !TALKS[t.k] ? 0 : 4)); C.trainingLeft = 2; C.trainWeek = 0; C.bought = [];
   coachWatch(C, rep); refreshUser(C);
   // avanço
   const w0 = C.date, se = advance(C); if (se) { rep.seasonEnd = se; rep.news.push(...se.news); }
   const nx = nextFixture(C), gap = nx ? Math.max(1, dn(nx.date) - today) : 30; u.energy = r1(clamp(u.energy + gap * (C.plan === 'recuperacao' ? 9 : 6.8), 0, 100)); if (gap > 14) u.condition = clamp(u.condition - (gap - 14) * .4, 35, 100);
   if (u.injury && nx && nx.date >= u.injury.until) { u.injury = null; u.condition = clamp(u.condition - 15, 25, 100); addNews(C, 'lesao', `${u.name} está liberado`, 'O departamento médico deu alta.', rep.news); }
-  if (!se) { market(C, rep, w0); if (x) callUp(C, rep, w0); press(C, { x, R: rep.rating, gf, ga, w: Math.sign(gf - ga), opn }); }
+  if (!se) { market(C, rep, w0); if (x) callUp(C, rep, w0); }
+  { const sg = dec0 ? gf - ga + dec0.vantagem : 0, tit = !!dec0 && (sg > 0 || !sg && dec0.empate), fin = !!(dec0 && dec0.penaltis); if (!se || tit || fin) press(C, { x, R: rep.rating, gf, ga, w: Math.sign(gf - ga), opn, opp, motm: rep.motm, lesao: rep.injury, pa: res.penAsk, banco: sel.status === 'banco', seca0, volta, titulo: tit, pen: tit && fin && !sg, finalperd: fin && !tit, fim: !!se }); }
   refreshUser(C); rep.next = nx; return rep;
 }
 function coachWatch(C, rep) { // técnico pode cair
@@ -772,7 +799,7 @@ function market(C, rep) {
   const w = windowInfo(C), u = C.user; C.offers = C.offers.filter(o => o.type === 'renovacao' ? o.expires >= C.date : w.open && o.expires >= C.date);
   const t = seasonTotals(C); let L = [];
   if (w.open && C.offers.length < 4) { const p = clamp(.05 + (C.wantOut ? .5 : 0) + (C.buzz || 0) * .1 + (t.games > 4 ? (t.avg - 6.8) * .35 : 0) + (u.ovr - xiOf(C, C.clubId).avg) * .02 + (C.rel.fans - 50) * .002, .02, .8); if (rand() < p && !C.loan) L = genOffers(C, 1);
-    if (!C.loan && !L.length && (C.rel.coach < 42 || C.benchRun >= 8) && u.age < 24 && rand() < .22) L = genOffers(C, 1, 'emprestimo'); if (L.length) { addTalk(C, 'rumor'); L.forEach(o => addNews(C, 'mercado', `${o.name} quer ${u.name}`, o.text, rep.news)); } }
+    if (!C.loan && !L.length && (C.rel.coach < 42 || C.benchRun >= 8) && u.age < 24 && rand() < .22) L = genOffers(C, 1, 'emprestimo'); if (L.length) { L.forEach(o => addNews(C, 'mercado', `${o.name} quer ${u.name}`, o.text, rep.news)); } }
   if (!C.loan && C.contract.until <= C.season && C.date.slice(5) > '06-01' && !C.renewed && C.rel.coach > 30 && !C.wantOut) { C.renewed = 1; const o = mkOffer(C, C.clubId, 'renovacao'); o.salary = round2sig(Math.max(u.salary * 1.05, o.salary)); o.expires = C.season + '-12-31'; o.text = `O ${o.name} quer renovar por ${o.years} anos.`; C.offers.push(o); L.push(o); addNews(C, 'mercado', 'Clube abre conversa por renovação', o.text, rep.news); }
   rep.offers = L.slice();
 }

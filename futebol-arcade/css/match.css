@@ -83,7 +83,8 @@
 .m-abtn.off { display: none; }
 .m-ab-i svg { width: calc(23 * var(--u)); } .m-ab-a .m-ab-i svg { width: calc(26 * var(--u)); } .m-ab-b .m-ab-i svg { width: calc(35 * var(--u)); }
 .m-abtn em { font-size: calc(11 * var(--u)); font-weight: 650; font-stretch: 78%; line-height: 1; white-space: nowrap; }
-.m-ab-b em { font-size: calc(13.5 * var(--u)); }
+.m-ab-b em { font-size: calc(13.5 * var(--u)); } .m-ab-g .m-ab-i svg, .m-ab-h .m-ab-i svg { width: calc(19 * var(--u)); } .m-ab-g em, .m-ab-h em { font-size: calc(10 * var(--u)); } .m-ab-e .m-ab-i svg { width: calc(29 * var(--u)); } .m-ab-e em { font-size: calc(12 * var(--u)); }
+.m-ab-g, .m-ab-h { background: rgba(74, 58, 4, .62); box-shadow: inset 0 0 0 calc(1.5 * var(--u)) rgba(255, 210, 31, .85); } .m-ab-f { background: rgba(4, 32, 18, .62); }
 .m-ab-a, .m-ab-b { background: rgba(244, 247, 238, .88); color: var(--ink); box-shadow: none; }
 .m-abtn[data-act=shoot].m-ab-b { background: rgba(255, 210, 31, .92); color: var(--ink); box-shadow: none; }
 .m-abtn.down { transform: scale(.92); background: var(--paper); color: var(--ink); } .m-ab-a.down, .m-ab-b.down { background: var(--goldhi); }
