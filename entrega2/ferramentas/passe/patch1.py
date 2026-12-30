@@ -27,7 +27,7 @@ function wish(m, q) {
 }
 const runTo = (v0, v, t) => v * t - (v - v0) * .42 * (1 - Math.exp(-t / .42));       // distância em t, saindo de v0 até v
 // Percorre o passe rasteiro com o mesmo cálculo que os adversários usam para cortar: 0..1, chance de q chegar antes deles
-const SW = 1.1, LK = +(process.env.LK || 1), SK = +(process.env.SK || .4);
+const SW = 1.1;
 function sweep(m, team, q, ux, uz, D, v) {
   const b = m.ball, O = m.tm[1 - team], re = Math.max(.16, O.lv.react), n = Math.min(44, Math.ceil((D + 5) / SW));
   let to = 9, tq = 9, tD = 0;
@@ -42,7 +42,8 @@ function sweep(m, team, q, ux, uz, D, v) {
   if (tq > 8) return .02;
   return .5 * sig((to - tq - .22) * 9) + .5 * sig((to - Math.max(tD, tq) - .02) * 9);
 }
-// Melhor passe rasteiro para q: {x, z, v, t, safe, wx, wz}. arr multiplica a chegada; w = intenção já conhecida
+// Melhor passe rasteiro para q: {x, z, v, t, safe, val, wx, wz}; safe escolhe o ponto, val é a chance real usada na decisão.
+//  arr multiplica a chegada; w = intenção já conhecida
 function passSpot(m, team, q, arr, w, cw) {
   const b = m.ball, [wx, wz] = w || wish(m, q), wl = hyp(wx, wz), n = wl > 1 ? 4 : 1;
   let best = null;
@@ -59,15 +60,15 @@ function passSpot(m, team, q, arr, w, cw) {
     for (const e of m.tm[1 - team].on) { const d = hyp(e.x + e.vx * t * .7 - x, e.z + e.vz * t * .7 - z); if (d < od) { od = d; o = e; } }
     if (o) { const k = (2.6 - od) * .3 / (od || 1); x += (x - o.x - o.vx * t * .7) * k; z += (z - o.z - o.vz * t * .7) * k; }
     if (Math.abs(x) > FX - 1.2 || Math.abs(z) > FZ - 1.2) { if (i) continue; x = clamp(x, -FX + 1.2, FX - 1.2); z = clamp(z, -FZ + 1.2, FZ - 1.2); }
-    const lane = laneSafety(m, team, b.x, b.z, x, z, v), sw = sweep(m, team, q, (x - b.x) / D, (z - b.z) / D, D, v), safe = Math.pow(lane, LK) * (SK + (1 - SK) * sw), s = safe + c * cw;
-    if (!best || s > best.s) best = { x, z, v, t, safe, s, D, wx: wx * c, wz: wz * c };
+    const lane = laneSafety(m, team, b.x, b.z, x, z, v), sw = sweep(m, team, q, (x - b.x) / D, (z - b.z) / D, D, v), safe = lane * (.4 + .6 * sw), s = safe + c * cw;
+    if (!best || s > best.s) best = { x, z, v, t, safe, val: lane * (.75 + .25 * sw), s, D, wx: wx * c, wz: wz * c };
   }
   return best;
 }
 // Encontro com a bola que menos muda a corrida desejada (wx,wz), antes de o adversário chegar nela
 const mt = { x: 0, z: 0, t: 0, c: 9, ok: false };
 function runMeet(m, p, wx, wz, maxY) {
-  const P = m.pred, i0 = predIdx(m, 0), O = m.tm[1 - p.team], tf = O.chase ? O.chaseT - (m.t - (O.chaseAt || m.t)) : 9;
+  const P = m.pred, i0 = predIdx(m, 0), O = m.tm[1 - p.team], tf = O.chase ? O.cutT - (m.t - (O.chaseAt || m.t)) : 9;
   mt.ok = false; mt.c = 99;
   for (let i = i0 + 1; i < PN; i += 2) {
     if (P.y[i] > maxY) continue;
@@ -127,17 +128,17 @@ r("""      const v0 = groundSpeed(D0, passArr(D0)), t = groundTime(D0, v0);
 ""","""      const s = passSpot(m, p.team, q, 1), x = s.x, z = s.z;
       if (Math.abs(q.x) < FX - .5 && Math.abs(q.z) < FZ - .3) {
         const sp = clamp(spaceAt(m, p.team, x, z) / 6, 0, 1);
-        const safe = s.safe * (1 - Math.max(0, D0 - 22) * .012);
+        const safe = s.val * (1 - Math.max(0, D0 - 22) * .012);
 """)
 # enfiada: só com vantagem real sobre quem corta no caminho
-r("        const over = s.safe < .35 ? .62 : s.safe;","        const over = s.safe < .35 ? .62 : s.safe * (.35 + .65 * sweep(m, p.team, q, (s.x - b.x) / s.D, (s.z - b.z) / s.D, s.D, groundSpeed(s.D, THRU_ARR)));")
+r("        const over = s.safe < .35 ? .62 : s.safe;","        const over = s.safe < .35 ? .62 : s.safe * (.7 + .3 * sweep(m, p.team, q, (s.x - b.x) / s.D, (s.z - b.z) / s.D, s.D, groundSpeed(s.D, THRU_ARR)));")
 # recepção da IA
 r("    if (b.target === p) t -= .55;\n","""    if (b.target === p) {
       t -= .55;
       if (p.mw && p.line !== 'G') { const q = runMeet(m, p, p.mw[0], p.mw[1], 1.5); if (q.ok) { p.ix = q.x; p.iz = q.z; p.itT = q.t; p.itAt = m.t; } else p.itAt = null; } else p.itAt = null;
     }
 """)
-r("  T.chase = best; T.chaseT = bt; T.second = second; T.secT = st;\n}","  T.chase = best; T.chaseT = bt; T.second = second; T.secT = st; T.chaseAt = m.t;\n}")
+r("  T.chase = best; T.chaseT = bt; T.second = second; T.secT = st;\n}","  T.chase = best; T.chaseT = bt; T.second = second; T.secT = st; T.chaseAt = m.t; T.cutT = ct;\n}")
 r("    if (l < .8 && p.itT > .35) moveTo(p, tx, tz, p.vtop * .5, h);\n","""    if (b.target === p && p.itAt != null) { // chega junto com a bola: regula o ritmo em vez de esperar parado
       const v = Math.min(p.vtop, l / Math.max(.08, p.itT - (m.t - p.itAt)) * 1.04), q = 1 / (l || 1);
       accel(p, (tx - p.x) * q * v, (tz - p.z) * q * v, h, 1.1);
@@ -161,7 +162,11 @@ r("    if (ml < .15) { if (!sobra || vai || p.itT < 1.6)","    p.uiA = null;\n  
 r("""// Liga ou desliga o controle do usuário no meio""","""// Passe já a caminho do usuário no começo de um lance: qual seria a bola boa, no ponto futuro? null se não há como
 function passeEm(m) {
   const b = m.ball, u = m.userPlayer, k = b.kick;
-  if (!u || b.owner || b.held || b.target !== u || b.y > .6 || !k || k.team !== u.team) return null;
+  if (!u || b.owner || b.held || b.target !== u || !k || k.team !== u.team) return null;
+  if (b.y > .6 || b.vy > 1 || k.kind === 'cross' || k.kind === 'lob') { // pelo alto: vale se ele chega antes
+    const T = m.tm[u.team], O = m.tm[1 - u.team];
+    return { ar: true, safe: T.chase === u ? clamp(.55 + (O.chaseT - T.chaseT - .55) * .8, 0, 1) : .1 };
+  }
   const d = m.tm[u.team].dir, gx = d * FX - u.x, gz = -u.z * .7, l = hyp(gx, gz) || 1, v = u.vtop * .78;
   let best = null;
   for (const a of [.8, 1, 1.25]) { const s = passSpot(m, u.team, u, a, [lerp(u.vx, gx / l * v, .75), lerp(u.vz, gz / l * v, .75)], .4); if (!best || s.s > best.s) best = s; }
@@ -171,9 +176,10 @@ function passeEm(m) {
 function afina(m) {
   const s = passeEm(m), b = m.ball, u = m.userPlayer;
   if (!s) return false;
+  u.uiT = 0; if (s.ar) return s.safe;
   const a = Math.atan2(s.z - b.z, s.x - b.x), w = hyp(s.wx, s.wz), sp = hyp(u.vx, u.vz);
   b.vx = Math.cos(a) * s.v; b.vz = Math.sin(a) * s.v; b.y = R; b.vy = 0; b.sx = b.sy = b.sz = 0; b.slideTo = 0; m.pred.dirty = true; m.aiT = 0; b.kick.t = m.t;      // vale como passe recém-saído: a reação dos rivais recomeça
-  u.mw = [s.wx, s.wz]; u.uiT = 0; u.dom = null;
+  u.mw = [s.wx, s.wz]; u.dom = null;
   if (w > 1) { const v = Math.min(w, Math.max(sp, 4)); u.vx = s.wx / w * v; u.vz = s.wz / w * v; u.fx = s.wx / w; u.fz = s.wz / w; }
   return s.safe;
 }
@@ -184,6 +190,8 @@ r("    if (d > .5 && b.y < .5 && hyp(","    const aperto = b.target === p && nea
 r("bonus = m.callT > 0 ? .085 : .012; ","bonus = m.callT > 0 ? .15 : .016; ")
 r("(.55 * valueAt(-uu, -ww) + .022) + bonus +","(.55 * valueAt(-uu, -ww) + .022) + (q === u ? bonus * safe * (kind === 'lob' ? .35 : 1) : bonus) +")
 r("(kind === 'through' || q === u && m.callT > 0 ? .6 : 1)) return;","(kind === 'through' ? .6 : q === u && m.callT > 0 ? .85 : 1)) return;")
+r("  let best = null, bt = 99, second = null, st = 99;\n","  let best = null, bt = 99, second = null, st = 99, ct = 9;          // ct: quando alguém deste time corta mesmo a bola\n")
+r("    let t = it.t; p.itT = t;","    if (it.ok && it.t < ct) ct = it.t;\n    let t = it.t; p.itT = t;")
 t=dst+'/engine.js.tmp%d'%os.getpid()
 open(t,'w',encoding='utf8').write(s)
 if os.system('node --check --input-type=commonjs < '+t): os.remove(t); sys.exit('sintaxe')
