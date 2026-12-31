@@ -328,7 +328,7 @@ function work() {
 }
 function close() { if (!lab) return; const R = lab.R; lab.tex.forEach(t => t.dispose()); R.dispose(); const x = R.getContext().getExtension('WEBGL_lose_context'); if (x) x.loseContext(); lab = null; }
 function open() {
-  const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.02; R.setPixelRatio(1);
+  const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.NoToneMapping; R.setPixelRatio(1);
   lab = { R, tex: [] };
 }
 function paint(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; lab.tex.push(t); return t; }
@@ -346,11 +346,10 @@ function snap(o) {
   if (close_) S.background = paint(256, 128, c => { c.fillStyle = c1; c.fillRect(0, 0, 256, 128); c.fillStyle = 'rgba(0,0,0,.30)'; c.fillRect(0, 0, 256, 128); c.fillStyle = c2; c.globalAlpha = .22; for (let i = -2; i < 9; i++) { c.beginPath(); c.moveTo(i * 40, 128); c.lineTo(i * 40 + 18, 128); c.lineTo(i * 40 + 82, 0); c.lineTo(i * 40 + 64, 0); c.fill(); } });
   else {
     S.background = new T.Color(treino ? '#a9cbe6' : triste ? '#2a3550' : '#1b2442');
-    const bk = mesh(new T.PlaneGeometry(56, 12), new T.MeshBasicMaterial({ toneMapped: false, map: paint(560, 120, c => {      // baixa resolução de propósito: fica desfocado como fundo de foto
+    const bk = mesh(new T.PlaneGeometry(56, 12), new T.MeshBasicMaterial({ toneMapped: false, map: paint(2240, 480, c => { c.scale(4, 4);
       if (treino) { c.fillStyle = '#a9cbe6'; c.fillRect(0, 0, 560, 120); for (let i = 0; i < 60; i++) { c.fillStyle = ['#2f6b3c', '#3b7d46', '#275a35'][i % 3]; c.beginPath(); c.arc(i * 10, 84 + r(i) * 10, 13 + r('a' + i) * 14, 0, 7); c.fill(); } c.fillStyle = '#e9ecee'; c.fillRect(0, 104, 560, 16); return; }
       c.fillStyle = triste ? '#3b4560' : '#39406a'; c.fillRect(0, 0, 560, 120);
-      for (let i = 0; i < 2600; i++) { c.fillStyle = [c1, c1, c2, '#d9a57e', '#7d5138', '#dcdce2', '#23283f', '#39406a'][Math.floor(h01('t' + i) * 8)]; c.globalAlpha = triste ? .5 : .9; c.beginPath(); c.arc(h01('u' + i) * 560, 14 + (i % 22) * 4.2, 1.5 + h01('v' + i) * 1.1, 0, 7); c.fill(); }
-      c.globalAlpha = 1; for (let i = 0; i < 7; i++) { const g = c.createRadialGradient(40 + i * 80, 6, 1, 40 + i * 80, 6, 20); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(i * 80, 0, 80, 28); }
+      c.save(); c.translate(0, 8); c.scale(.13, .097); Stadium3D.povo(Cordel.rnd(sd + 3), c1, c2, 4310)[0](c, 4310, 1024); c.restore(); if (triste) { c.fillStyle = 'rgba(23,30,60,.45)'; c.fillRect(0, 0, 560, 120); }
       for (let i = 0; i < 8; i++) { c.fillStyle = [c1, '#f5f5f0', '#ffcf2e', '#d8344f'][i % 4]; c.fillRect(i * 70, 106, 70, 14); } }) })); bk.position.set(0, 5.6, -15);
     const g = mesh(new T.PlaneGeometry(60, 34), new T.MeshStandardMaterial({ roughness: 1, map: paint(512, 256, c => { for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#23672c' : '#2b7434'; c.fillRect(i * 43, 0, 43, 256); } }) })); g.rotation.x = -Math.PI / 2;
   }
@@ -364,7 +363,7 @@ function snap(o) {
   cam.updateProjectionMatrix(); let url; try { R.render(S, cam); url = R.domElement.toDataURL('image/jpeg', .84); } finally { made.forEach(p => p.dispose()); junk.forEach(x => x.dispose()); lab.tex.forEach(t => t.dispose()); lab.tex = []; }
   const ks = Object.keys(SHOT); if (ks.length > 40) { delete SHOT[ks[0]]; } return url;
 }
-return { html, act, sync, followers, _build: build, _fix: fixText };
+return { html, act, sync, followers, _build: build, _snap: snap, _fix: fixText };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Social;
 if (typeof window !== 'undefined') window.Social = Social;

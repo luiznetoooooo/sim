@@ -67,29 +67,14 @@
   });
   // arquibancada cheia: gente miúda nas cores do clube, cobertura, refletores e placas na beira
   const standTex = kit => cv(2048, 512, (x, w, h) => {
-    const g = x.createLinearGradient(0, 0, 0, 150); g.addColorStop(0, '#0b1626'); g.addColorStop(1, '#27425f'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-    x.fillStyle = '#141c22'; x.fillRect(0, 96, w, 60); x.fillStyle = '#39454d'; x.fillRect(0, 90, w, 9); x.fillStyle = '#23292e'; x.fillRect(0, 150, w, 290);
-    let n = 7; const r = () => (n = (n * 16807) % 2147483647) / 2147483647, cor = [kit.shirt || '#0e7039', kit.shirt || '#0e7039', kit.shirt2 || '#ffffff', '#e9e6dc', '#30353b', '#7c8790'], pele = ['#5b3a28', '#8a5a3c', '#c58d68', '#e2b48f'];
-    blur(x, 2); for (let l = 0; l < 22; l++) { const y = 158 + l * 12.4 + (l > 10 ? 10 : 0), z = 5.4 + l * .13; for (let i = 0; i < w / 11; i++) { if (r() < .1) continue; const a = i * 11 + r() * 6, u = r() < .25 ? 7 : 0; x.fillStyle = cor[r() * 6 | 0]; x.fillRect(a - z * .7, y - u + 3, z * 1.4, 11); x.fillStyle = pele[r() * 4 | 0]; x.beginPath(); x.arc(a, y - u, z * .47, 0, 7); x.fill(); } }
-    x.fillStyle = '#12181c'; x.fillRect(0, 290, w, 9);
-    blur(x, 2); for (let i = 0; i < 8; i++) { const a = ADS[i % 7]; x.fillStyle = a[1]; x.fillRect(i * 256, 440, 254, 46); x.fillStyle = '#fff'; x.font = '900 30px Anybody, Arial, sans-serif'; x.textAlign = 'center'; x.fillText(a[0], i * 256 + 127, 474, 236); } x.fillStyle = '#2f7d3b'; x.fillRect(0, 486, w, 26);
-    blur(x, 6); for (let i = 0; i < 4; i++) { x.fillStyle = '#fffbe8'; x.fillRect(190 + i * 512, 36, 110, 34); }
+    x.fillStyle = '#17120e'; x.fillRect(0, 0, w, h); const e = .72, ex = 1.75; x.save(); x.beginPath(); x.rect(0, 20, w, 420); x.clip(); x.translate(0, 26); x.scale(ex, e); Stadium3D.povo(Cordel.rnd(7), kit.shirt || '#0e7039', kit.shirt2 || '#ffffff', w / ex)[0](x, w / ex, 1024); x.restore();
+    for (let i = 0; i < 8; i++) { const a = ADS[i % 7]; x.fillStyle = a[1]; x.fillRect(i * 256, 440, 254, 46); x.fillStyle = '#fff'; x.font = '900 30px Anybody, Arial, sans-serif'; x.textAlign = 'center'; x.fillText(a[0], i * 256 + 127, 474, 236); } x.fillStyle = '#2f7d3b'; x.fillRect(0, 486, w, 26);
   });
   const lawnTex = () => cv(512, 512, (x, w) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#2f7d3b' : '#3a8f47'; x.fillRect(0, i * 64, w, 64); } let n = 3; for (let i = 0; i < 5000; i++) { n = (n * 16807) % 2147483647; x.fillStyle = i % 2 ? 'rgba(20,60,25,.25)' : 'rgba(150,200,110,.16)'; x.fillRect(n % 512, (n >> 9) % 512, 2, 3); } });
   /* Figurantes: modelos leves da beira do campo numa malha só, com balanço no vértice. L = [modelo, x, z, olhaX, olhaZ, cor] */
-  // de perto o rosto pintado no vértice vira máscara: ele é suavizado para o tom da pele
-  function gente(L, uT, keep) { // pés: o modelo leve vem descalço, a sola e o peito do pé viram sapato escuro
-    const M = window.StadiumProps && window.StadiumProps.modelos && window.StadiumProps.modelos(); L = M ? L.filter(p => M[p[0]]) : []; if (!L.length) return null;
-    let nv = 0, ni = 0; L.forEach(p => { const m = M[p[0]][0]; nv += m.nv; ni += m.nt * 3; }); const H = T(), P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), A = new Float32Array(nv), I = new Uint32Array(ni), lin = v => Math.pow(v, 2.2); let v = 0, k = 0;
-    L.forEach((p, j) => { const m = M[p[0]][0], a = Math.atan2(p[3] - p[1], p[4] - p[2]), s = Math.sin(a), c = Math.cos(a), t = new H.Color(p[5]), pe = [1, .86, .94, .78][j % 4], tc = [t.r, t.g, t.b], pm = [0, 0, 0]; let topo = 0, np = 0;
-      for (let i = 0; i < m.nv; i++) { topo = Math.max(topo, m.P[i * 3 + 1]); const c0 = i * 4; if (m.M[i] < 25 && m.C[c0] > 90 && m.C[c0] > m.C[c0 + 2] * 1.25) { np++; for (let h = 0; h < 3; h++) pm[h] += m.C[c0 + h] / 255; } }
-      let hx = 0, hz = 0, hn = 0; for (let i = 0; i < m.nv; i++) if (topo - m.P[i * 3 + 1] < 500) { hx += m.P[i * 3] / 1e4; hz += m.P[i * 3 + 2] / 1e4; hn++; } hx /= hn; hz /= hn;
-      for (let i = 0; i < m.nv; i++) { const q = i * 3, b = (v + i) * 3, x = m.P[q] / 1e4, z = m.P[q + 2] / 1e4, nx = m.N[q] / 127, nz = m.N[q + 2] / 127, f = m.M[i] > 110 ? m.M[i] / 255 : 0, y1 = (topo - m.P[q + 1]) / 1e4, rosto = np && y1 > .07 && y1 < .25 && Math.hypot(x - hx, z - hz) < .125 && nz > -.2 ? .84 : 0, ao = m.C[i * 4 + 3] / 255 * (1 - rosto) + rosto * .95; P[b] = p[1] + x * c + z * s; P[b + 1] = m.P[q + 1] / 1e4 + (p[6] || 0); P[b + 2] = p[2] - x * s + z * c; N[b] = nx * c + nz * s; N[b + 1] = m.N[q + 1] / 127; N[b + 2] = nz * c - nx * s; A[v + i] = j * 1.7;
-        const r0 = m.C[i * 4], pl = f < .1 && r0 > m.C[i * 4 + 2] * 1.25 && r0 > 80 ? pe : 1; for (let h = 0; h < 3; h++) { const o = m.C[i * 4 + h] / 255, cr = (o * .9 * pl * (1 - f) + tc[h] * (.35 + .9 * o) * f) * ao; C[b + h] = m.P[q + 1] < 950 ? .012 : lin(cr * (1 - rosto) + rosto * .9 * pe * pm[h] / (np || 1)); } }
-      for (let i = 0; i < m.nt * 3; i++) I[k++] = m.I[i] + v; v += m.nv; });
-    const g = keep(new H.BufferGeometry()); [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['aP', A, 1]].forEach(q => g.setAttribute(q[0], new H.BufferAttribute(q[1], q[2]))); g.setIndex(new H.BufferAttribute(I, 1));
-    const mt = keep(new H.MeshLambertMaterial({ vertexColors: true })); mt.onBeforeCompile = s => { s.uniforms.uT = uT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aP;uniform float uT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat al=smoothstep(.2,1.6,position.y);transformed.x+=sin(uT*(.8+fract(aP)*.6)+aP)*.03*al;transformed.z+=sin(uT*(.6+fract(aP*3.)*.5)+aP*2.)*.022*al;transformed.y+=sin(uT*1.6+aP)*.004*al;'); };
-    return new H.Mesh(g, mt);
+  function gente(L, uT, keep) {
+    if (!L.length) return null; const m = window.Cordel.figurantes(L.map(p => ({ x: p[1], z: p[2], y: p[6] || 0, a: Math.atan2(p[3] - p[1], p[4] - p[2]), cor: p[5], tipo: /^sent/.test(p[0]) ? 'senta' : /^(cine|foto)/.test(p[0]) ? 'camera' : p[0] === 'tecCruz' ? 'cruza' : p[0] === 'tecAponta' ? 'aponta' : 'pe' })));
+    keep({ dispose: m.solta }); return m;
   }
   function world(o) {
     const H = T(), cvs = document.createElement('canvas'); cvs.className = 'iv-cv'; o.el.prepend(cvs);
@@ -151,18 +136,11 @@
     // barreira entre jogador e imprensa
     if (mista) { box(3.2, .035, .05, '#3a4340', -.4, 1.0, 1.12); [-1.9, -.4, 1.1].forEach(x => box(.04, 1, .04, '#3a4340', x, .5, 1.12)); }
 
-    // Fundo fora de foco, como lente de TV: cenário e figurantes vão para uma textura menor, borrada na placa de
-    // vídeo (o filtro do canvas não existe no Safari), e só quem está em cena é desenhado nítido por cima.
+    // o cenário entalhado aparece inteiro, sem desfoque
     perto.push(...sc.children.slice(i0)); perto.forEach(x => x.traverse(y => y.layers.set(1))); sc.traverse(x => { if (x.isLight) x.layers.enable(1); });
-    const fdo = keep(new H.WebGLRenderTarget(640, 400, { type: H.HalfFloatType, minFilter: H.LinearFilter, magFilter: H.LinearFilter })); fdo.samples = 4;
-    const lente = keep(new H.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: fdo.texture }, r: { value: new H.Vector2() } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: 'varying vec2 u;uniform sampler2D t;uniform vec2 r;void main(){vec3 s=vec3(0.);float n=0.;for(int i=0;i<30;i++){float f=float(i),a=f*2.39996,d=sqrt((f+.5)/30.);vec3 c=min(texture2D(t,u+vec2(cos(a),sin(a))*d*r).rgb,vec3(4.));float w=1.+dot(c,vec3(.6));s+=c*w;n+=w;}gl_FragColor=vec4(s/n,1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}' }));
-    const tela = new H.Scene(), camT = new H.Camera(); { const q = new H.Mesh(keep(new H.PlaneGeometry(2, 2)), lente); q.frustumCulled = false; tela.add(q); } const ceu = sc.background;
     const desenha = () => {
-      if (povF) povF.visible = shot === SH.ask; const foco = shot === SH.wide ? .008 : .0135, au = ren.autoClear;
-      fdo.setSize(Math.round(400 * cam.aspect), 400); lente.uniforms.r.value.set(foco, foco * cam.aspect);
-      cam.layers.set(0); sc.background = ceu; ren.setRenderTarget(fdo); ren.clear(); ren.render(sc, cam); ren.setRenderTarget(null); ren.autoClear = true; ren.render(tela, camT);
-      ren.autoClear = false; sc.background = null; cam.layers.set(1); ren.clearDepth(); ren.render(sc, cam); ren.autoClear = au;
+      if (povF) povF.visible = shot === SH.ask; const au = ren.autoClear;
+      cam.layers.enableAll(); ren.autoClear = true; ren.render(sc, cam); ren.autoClear = au;
     };
 
     const SH = Object.assign({ // [posição, alvo, campo de visão, deriva]

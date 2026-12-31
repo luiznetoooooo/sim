@@ -19,8 +19,7 @@ T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragmen
 const EXP = { dia: .72, tarde: .90, noite: .72, estudio: .74 };
 const lin = c => new T.Color(c).convertSRGBToLinear();
 function apply(renderer, look) {
-  renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.CustomToneMapping;
-  renderer.toneMappingExposure = EXP[look] || (typeof look === 'number' ? look : 1);
+  renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.NoToneMapping;      // cordel: cor chapada, igual à do menu
 }
 /* luz de estúdio de três pontos: principal quente, preenchimento neutro e contraluz fria */
 function lights(target) {

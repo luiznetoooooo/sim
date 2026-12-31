@@ -82,8 +82,8 @@ function cartaoMesh() {
 
 /* Camiseta térmica: a mesma malha do uniforme, encolhida rente ao corpo. */
 function justa(T) {
-  const k = T.meshes[1].material, f = k.onBeforeCompile; k.customProgramCacheKey = () => 'termica';
-  k.onBeforeCompile = s => { f(s); s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n if (uv.x < .78 || uv.y > .49) transformed -= normal * .017 * smoothstep(.86, 1.0, position.y) * (1. - smoothstep(1.36, 1.44, position.y));'); }; k.needsUpdate = true;
+  const n = T.meshes[0].geometry.attributes.normal, sm = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+  for (const m of T.meshes) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = Math.abs(p.getX(i)) < .26 ? .02 * sm(.86, 1, y) * (1 - sm(1.36, 1.44, y)) : 0; if (k) p.setXYZ(i, p.getX(i) - n.getX(i) * k, y - n.getY(i) * k, p.getZ(i) - n.getZ(i) * k); } p.needsUpdate = true; }
 }
 /* Camisa de pano: pontos ligados (Verlet), presa pela gola na mão e solta no arremesso. */
 function tecido(kit, ref) {

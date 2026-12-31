@@ -58,3 +58,10 @@ Referências do usuário: condução/passe/chute (Rumo ao Estrelato) e cobrança
 
 ## Correção: partida não abria contra o clube do rival (31/12, 17:01)
 `rival.js` gravava a forma do rosto como número (2) e `rosto()` espera texto ('J'): `f.indexOf is not a function` em qualquer jogo contra o clube do Caíque Montenegro. Corrigido; `match.js` agora cai no rosto padrão se uma aparência falhar, e a mensagem de erro mostra a causa. Os testes de partida completa nunca enfrentavam o rival: incluir esse caso sempre.
+
+## Cordel no jogo principal (31/12)
+Pedido: "Refaça o meu jogo atual por cordel, mas mantenha a ideia e cores do menu".
+- `js/cordel.js` (materiais entalhados, corpo, figurantes) e `js/cordel-campo.js` (estádio) substituem malhas, texturas e estádio realistas. Esqueleto, animações, motor e menu (CSS) não mudaram.
+- `js/assets/player-ossos.js`: só esqueletos e mãos do antigo player-geo. Versão realista: commit f58fec1.
+- O three não envia `cameraPosition` a material básico: tirar a câmera de `viewMatrix`.
+- Próximos, se aprovados: versos no gol, carreira em capítulos de folheto, mural de gravuras, corrida e drible exagerados.

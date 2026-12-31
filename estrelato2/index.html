@@ -46,6 +46,7 @@ function bootStep(el, ok) {
 <script defer data-boot src="js/lib/three.min.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
 <script defer data-boot src="js/lib/GLTFLoader.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
 <script defer data-boot src="js/lib/SkeletonUtils.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/cordel.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
 <script defer data-boot src="js/data/serie-a.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
 <script defer data-boot src="js/data/serie-b.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
 <script defer data-boot src="js/data/serie-c.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
@@ -59,14 +60,7 @@ function bootStep(el, ok) {
 <script defer data-boot src="js/data/perguntas.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
 <script defer data-boot src="js/assets/player-anim.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
 <script defer data-boot src="js/assets/player-pack.js" onload="bootStep(this,1)" onerror="bootStep(this,1)"></script>
-<script defer data-boot src="js/assets/player-geo.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
-<script defer data-boot src="js/assets/player-tex.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
-<script defer data-boot src="js/assets/player-face.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
-<script defer data-boot src="js/assets/player-head.js" onload="bootStep(this,1)" onerror="bootStep(this,1)"></script>
-<script defer data-boot src="js/assets/player-cloth.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
-<script defer data-boot src="js/assets/stadium-tex.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
-<script defer data-boot src="js/assets/stadium-crowd.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
-<script defer data-boot src="js/assets/stadium-people.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/assets/player-ossos.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
 <script defer data-boot src="js/save.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
 <script defer data-boot src="js/rating.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
 <script defer data-boot src="js/engine.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
@@ -77,8 +71,7 @@ function bootStep(el, ok) {
 <script defer data-boot src="js/assets/keeper-anim.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
 <script defer data-boot src="js/keeper3d.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
 <script defer data-boot src="js/players3d.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
-<script defer data-boot src="js/stadium-props.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
-<script defer data-boot src="js/stadium.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
+<script defer data-boot src="js/cordel-campo.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
 <script defer data-boot src="js/camera.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
 <script defer data-boot src="js/hud.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>
 <script defer data-boot src="js/scenes.js" onload="bootStep(this,1)" onerror="bootStep(this,0)"></script>

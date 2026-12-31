@@ -58,14 +58,12 @@ function ballTextures(size) {
 }
 
 function createBall(scene, quality) {
-  const tex = ballTextures(quality === 'baixa' ? 256 : 512);
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 20),
-    new THREE.MeshStandardMaterial({ map: tex.map, bumpMap: tex.bump, bumpScale: 0.004, roughness: 0.42, metalness: 0 }));
+  const C = window.Cordel, tx = C.tela(512, 256, (x, w, h) => { x.fillStyle = '#fbf3dc'; x.fillRect(0, 0, w, h); x.fillStyle = C.TI; for (let l = 0; l < 3; l++) for (let i = 0; i < 6; i++) { const a = (i + .5 * (l % 2)) * w / 6 + 20, b = 50 + l * 78; x.beginPath(); for (let k = 0; k < 5; k++) x.lineTo(a + Math.cos(k * 1.257) * 21, b + Math.sin(k * 1.257) * 21); x.fill(); x.fillRect(a, b - 39, 5, 78); } });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.11, 28, 18), new THREE.MeshBasicMaterial({ map: tx }));
+  mesh.add(new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 14), new THREE.MeshBasicMaterial({ color: C.C(C.TI), side: THREE.BackSide })));
   mesh.castShadow = true;
   const c = document.createElement('canvas'); c.width = c.height = 64;
-  const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 31);
-  gr.addColorStop(0, 'rgba(0,0,0,.72)'); gr.addColorStop(0.5, 'rgba(0,0,0,.38)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  const x = c.getContext('2d'); x.fillStyle = 'rgba(10,20,12,.8)'; x.beginPath(); x.arc(32, 32, 24, 0, 7); x.fill();
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
   shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = 3;
   scene.add(mesh, shadow);
@@ -324,7 +322,7 @@ async function start(opts) {
     const ratio0 = Math.min(window.devicePixelRatio || 1, NV.tela);
     const resize = () => {
       size.w = root.clientWidth || 844; size.h = root.clientHeight || 390;
-      let r = Math.min(ratio0, im.hdr ? 9 : Math.sqrt(NV.px / (size.w * size.h))); if (!im.hdr) r *= perf.esc;      // com a etapa de imagem, só o alvo interno encolhe
+      let r = Math.min(window.devicePixelRatio || 1, { baixa: 1.2, media: 1.6 }[st.quality] || 2) * perf.esc;      // com a etapa de imagem, só o alvo interno encolhe
       renderer.setPixelRatio(r); renderer.setSize(size.w, size.h, false); im.ajusta();
       camera.aspect = size.w / size.h; camera.updateProjectionMatrix(); hud.layout();
     };

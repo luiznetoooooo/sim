@@ -59,7 +59,7 @@
     if (loading) return loading;
     loading = new Promise(function (res, rej) {
       var A = window.ASSETS || {};
-      if (!A.playerGeo || !A.playerAnim || !A.playerTex) { rej(new Error('Players3D: assets player-*.js não carregados')); return; }
+      if (!A.playerGeo || !A.playerAnim) { rej(new Error('Players3D: assets player-*.js não carregados')); return; }
       var d = { man: A.playerGeo.man, geo: b64(A.playerGeo.bin), anim: b64(A.playerAnim.b64), clips: {}, img: {} };
       Object.keys(A.playerAnim.clips).forEach(function (k) {
         var c = A.playerAnim.clips[k], q = new Int16Array(d.anim, c.o, c.n * NB * 4), h = new Int16Array(d.anim, c.o + c.n * NB * 8, c.n * 3);
@@ -68,13 +68,7 @@
       if (A.playerPack) { var pb = b64(A.playerPack.b64); Object.keys(A.playerPack.clips).forEach(function (k) { var c = A.playerPack.clips[k]; d.clips[k] = { n: c.n, loop: c.loop, dur: c.dur || 1, bola: c.bola, stride: 0, speed: 0, contact: 0, fase: 0, q: new Int16Array(pb, c.o, c.n * NB * 4), h: new Int16Array(pb, c.o + c.n * NB * 8, c.n * 3) }; }); }
       if (A.playerFace) { d.face = A.playerFace; d.faceBin = b64(A.playerFace.bin); }
       if (A.keeperAnim) { var kb = b64(A.keeperAnim.b64); Object.keys(A.keeperAnim.clips).forEach(function (k) { var c = A.keeperAnim.clips[k]; d.clips[k] = { n: c.n, loop: c.loop, dur: 1, stride: 0, speed: 0, contact: 0, q: new Int16Array(kb, c.o, c.n * NB * 4), h: new Int16Array(kb, c.o + c.n * NB * 8, c.n * 3) }; }); }
-      var keys = Object.keys(A.playerTex), left = keys.length;
-      keys.forEach(function (k) {
-        var im = new Image();
-        im.onload = function () { d.img[k] = im; if (--left === 0) { D = d; tuneClips(); res(); } };
-        im.onerror = function () { rej(new Error('Players3D: textura ' + k)); };
-        im.src = A.playerTex[k];
-      });
+      D = d; tuneClips(); res();
     });
     return loading;
   }
@@ -871,7 +865,7 @@
   function blob(op) {
     if (!shared.blobGeo) {
       shared.blobGeo = new THREE.PlaneGeometry(1, 1); shared.blobGeo.rotateX(-Math.PI / 2);
-      var c = canvas(64), x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(0,0,0,.85)'); g.addColorStop(0.45, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); shared.blobTex = new THREE.CanvasTexture(c);
+      var c = canvas(64), x = c.getContext('2d'); x.fillStyle = 'rgba(10,20,12,.8)'; x.beginPath(); x.ellipse(32, 32, 27, 25, 0, 0, 7); x.fill(); shared.blobTex = new THREE.CanvasTexture(c);
     }
     var m = new THREE.Mesh(shared.blobGeo, new THREE.MeshBasicMaterial({ map: shared.blobTex, transparent: true, opacity: op, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.renderOrder = 1; return m;
   }
@@ -934,42 +928,18 @@
     skel.update = function () { }; // as matrizes são escritas por computeBones
     L.underCol = L.under ? (lum(kit.shirt || '#fff') > 0.55 ? '#f1f2f3' : lum(kit.shirt || '#000') < 0.06 ? '#17191d' : shade(kit.shirt, 0.82)) : '';
     L.calca = kit.calca || '';
-    var skinNames = ['core']; if (!isGK) skinNames.push('hands'); if (!L.longa) skinNames.push('arms'); else if (!isGK) skinNames.push('pulso');
-    var kitNames = [L.longa ? 'long' : 'shirt', 'low']; if (isGK) kitNames.push('glove');
-    var hairName = HAIR[L.hair].mesh, big = o.preview || (o.quality === 'alta' && ref.isUser);
-    var st = skinTexture(L, o.preview ? 1024 : big ? 1024 : q.skin, !!o.preview);
-    var gl = ['#f4f4f4', '#ff7a1a', '#d7f23c', '#2f7df0'][L.seed % 4];
-    var kt = kitTexture(kit, { num: ref.num, name: o.noName ? '' : shirtName(ref), longa: L.longa, boots: L.boots, sock: L.sock, legCol: st.leg, glove: isGK ? gl : null, ref: o.noName }, o.preview || ref.isUser ? 1024 : q.kit), pinta = function (k2) { return kitTexture(k2, { num: ref.num, name: o.noName ? '' : shirtName(ref), longa: L.longa, boots: L.boots, sock: L.sock, legCol: st.leg, glove: isGK ? gl : null, ref: o.noName }, o.preview || ref.isUser ? 1024 : q.kit); };
-    if (!o.preview) solta(kt, function () { return pinta(kit).image; });
-    var M = q.lambert ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial, mats = [], meshes = [];
-    function mk(par) { if (q.lambert) { delete par.roughness; delete par.normalMap; delete par.normalScale; delete par.metalness; delete par.envMapIntensity; } var m = new M(par); mats.push(m); return m; }
-    var mSkin = mk({ map: st.tex, roughness: 0.58, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 6 });
-    var kp = { map: kt, roughness: 0.82, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -6 }; // roupa à frente da pele (o fator vai na pele: no pano, de dois lados, o avesso furava a frente na silhueta)
-    if (q.normal) { var nk = L.longa ? 'kitNL' : 'kitNS'; kp.normalMap = shared[nk] || (shared[nk] = tex(cleanMap(nk, '128,128,255'), false)); kp.normalScale = new THREE.Vector2(1.1, 1.1); }
-    var mKit = mk(kp); kitShader(mKit, J, L.longa, kit);
-    var cab = null, Im = window.Imagem, liso = hairName && !HAIR[L.hair].tex && L.hair !== 6;   // materiais: js/imagem.js
-    var mHair = hairName ? mk({ map: imgTex(HAIR[L.hair].tex || hairName, true), color: new THREE.Color(HAIRCOL[L.hairColor]).multiplyScalar(DYE[L.hairColor] || (L.hairColor > 2 ? 0.9 : 0.95)), roughness: HAIR[L.hair].tex || L.hair === 6 ? 1 : 0.74, metalness: 0, alphaTest: 0.4, side: THREE.DoubleSide }) : null;
-    if (Im) { Im.pele(mSkin, { fino: q.fino || o.preview, claro: [1, 0.9, 0.7, 0.5, 0.25, 0.1][L.skin], barba: L.beard, olho: window.ASSETS.playerHead && (q.fino || o.preview) ? olhoTex(L.olho) : null }); if (mSkin.userData.cab && window.ASSETS.playerHead) cab = { L: L, u: mSkin.userData.cab, fixa: !!o.preview, perto: !!o.preview, d: 0 }; if (cab && o.preview) { pedeCab(cab); andaCab(); } Im.pano(mKit, q.fino || o.preview); if (mHair) { mHair.color.copy(new THREE.Color(HAIRCOL[L.hairColor]).convertSRGBToLinear().multiplyScalar(L.hairColor > 5 ? 1.5 : 1.9)).addScalar(0.006); Im.cabelo(mHair, !!liso, q.fino && !o.preview); } }
-    rostoGL(mSkin, L, V); if (mHair) rostoGL(mHair, L, V);
-    function sm(names, mat) { var m = new THREE.SkinnedMesh(geometry(names, 1, V), mat); m.bindMode = 'detached'; m.bind(skel, new THREE.Matrix4()); m.castShadow = q.shadow; m.receiveShadow = q.shadow; m.userData.names = names; body.add(m); meshes.push(m); return m; }
-    sm(skinNames, mSkin); var mola = {}, pn = mKit.userData.pano, mk0 = sm(kitNames, mKit); if (pn && q.shadow) { var mDep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); mDep.customProgramCacheKey = function () { return 'pano'; }; mDep.onBeforeCompile = function (s) { panoGL(s, pn, true); }; mk0.customDepthMaterial = mDep; mats.push(mDep); } if (mHair) sm([hairName], mHair);
-    var ACC = ['', '#f4f5f6', '#15171b', kit.shirt || '#c8102e'];
-    if (L.band && !isGK) sm(['x_band'], mk({ color: new THREE.Color(ACC[L.band % 4]).convertSRGBToLinear(), roughness: 0.9, metalness: 0, side: THREE.DoubleSide }));
-    if (L.wrist && !L.longa) sm(['x_wrist'], mk({ color: new THREE.Color(ACC[L.wrist % 4]).convertSRGBToLinear(), roughness: 0.9, metalness: 0 }));
+    var gl = ['#f6ead0', '#ef7a1f', '#c9d94a', '#17639a'][L.seed % 4], meshes = [], cab = null, bt = BOOTS[L.boots % BOOTS.length];
+    var bl = window.Cordel.cria({ J: J, skel: skel, body: body, L: L, kit: kit, isGK: isGK, luva: isGK ? gl : null, nome: o.noName ? '' : shirtName(ref), num: ref.num, noName: o.noName, corCab: HAIRCOL[L.hairColor], bota: [bt[0], bt[1]], under: L.underCol, grande: !!(o.preview || ref.isUser) });
+    meshes = bl.meshes; var mola = {};
     var sh = blob(q.shadow ? 0.45 : 0.75); root.add(sh);
-    var Fc = null, mFace = null, mBoca = null, lastRaw = 0;
-    function mkFace() { // criado quando o jogador chega perto pela primeira vez
-      var g = faceGeo(V); Fc = Fc || new Face(); function one(geo, mat) { var m = new THREE.SkinnedMesh(geo, mat); m.bindMode = 'detached'; m.bind(skel, new THREE.Matrix4()); m.morphTargetInfluences = Fc.w; m.castShadow = meshes[0].castShadow; m.receiveShadow = meshes[0].receiveShadow; body.add(m); return m; }
-      mFace = one(g.face, mSkin); var mB = new THREE.MeshLambertMaterial({ vertexColors: true }); rostoGL(mB, L, V); mats.push(mB); mBoca = one(g.boca, mB); mBoca.castShadow = mBoca.receiveShadow = false; mBoca.visible = false;
-    }
-    function faceStep(act, v, dt) { if (!mFace) return; if (S.lod !== 0) { mBoca.visible = false; return; } Fc.step(act, v, dt); var w = Fc.w; mBoca.visible = w[0] + w[1] + w[2] + w[3] + w[4] > 0.04; }
+    var Fc = new Face(), mFace = null, lastRaw = 0;
+    function faceStep(act, v, dt) { Fc.step(act, v, dt); var w = Fc.w; bl.cara(w[0] > 0.3 || w[3] > 0.5 ? 2 : w[1] + w[2] * 0.5 > 0.34 ? 1 : w[4] > 0.4 || w[5] > 0.3 ? 3 : w[6] > 0.55 ? 4 : 0); }
 
     // estado de animação
     var S = { ph: (L.seed % 100) / 100, idle: (L.seed % 77) / 77, v: 0, yaw: null, rel: 0, lean: 0, pitch: 0, hy: 0, hp: 0, actW: 0, actClip: null, actPh: 0, actMir: false, actUpper: false, actN: null, lod: -1, frame: L.seed % 6, acc: 0, turn: 0, rdy: 0, ps: 0, pb: 0, ws: 0, wb: 0, sm: false, back: false, tr: null, trP: 0, vm: 0, a2: 0, cd: 0 };
     var e1 = rng(L.seed ^ 0x5bd1), est = { solto: e1() * 0.24, abre: (e1() - 0.35) * 0.075, cot: (e1() - 0.5) * 0.2, f: e1() * 6.28 }; S.bola = 0; // jeito de cada um: amplitude, abertura e cotovelo
     var hand = { t: 0, want: null, from: null, cur: null }, In = new Inertia(), P = new Pose(), cur = new Pose(), first = true, lx = null, lz = null, foot = ref.foot === 'L';
-    function setLod(l) { if (S.lod === l) return; S.lod = l; if (cab && !cab.fixa) { cab.perto = l === 0; if (l === 0) pedeCab(cab); else if (!cab.pronta) soltaCab(cab); } var c = l === 1 && q.fino && D.face ? 0 : l;      // à meia distância a cabeça e a pele continuam completas: a versão reduzida entorta a boca
-      if (D.face) { if (c === 0 && !mFace) mkFace(); if (mFace) { mFace.visible = c === 0; if (l) mBoca.visible = false; } } for (var i = 0; i < meshes.length; i++) { var nn = meshes[i].userData.names; meshes[i].geometry = geometry(nn, nn === skinNames || nn[0] === hairName ? c : l, V); } if (pn) { var pc = panoC[kitNames[0] + l]; pn.pTex.value = pc.tex; pn.pN.value = pc.n; } mKit.normalMap && (mKit.normalScale.setScalar(l > 1 ? 0.6 : 1.1)); }
+    function setLod(l) { S.lod = l; }
 
     function pose(p, m, dt) {
       var v = Math.hypot(p.vx || 0, p.vz || 0), fx = p.fx, fz = p.fz; if (fx == null || (fx === 0 && fz === 0)) { fx = 0; fz = 1; }
@@ -1064,13 +1034,13 @@
       var hx = GP[0], hz = GP[2], lift = clamp(GP[1] - 1.05, 0, 0.6), low = clamp((0.75 - GP[1]) / 0.55, 0, 1); sh.position.set(hx * 0.9, 0.018, hz * 0.6); sh.scale.set(lerp(0.95, 1.7, low) * (1 - lift * 0.5), 1, lerp(0.8, 1.05, low) * (1 - lift * 0.5)); sh.material.opacity = (q.shadow ? 0.45 : 0.75) * (1 - lift);
     }
     var pend = 0, api = {
-      root: root, look: L, meshes: meshes, sombra: function (on) { sh.visible = on; }, aquece: function () { meshes.forEach(function (x) { geometry(x.userData.names, 0, V); }); if (D.face) faceGeo(V); },   // malhas de perto prontas antes do primeiro close
+      root: root, look: L, meshes: meshes, sombra: function (on) { sh.visible = on; }, aquece: function () { },
       update: function (p, m, dt, camera) {
         dt = Math.min(dt || 0, 0.1); root.visible = p.onPitch !== false; if (!root.visible) return;
         root.position.set(p.x, 0, p.z); pend += dt; var d = 6;
         if (camera) { var cx = camera.position.x - p.x, cy = camera.position.y - 1, cz = camera.position.z - p.z, f = camera.fov ? camera.fov / 40 : 1; d = Math.sqrt(cx * cx + cy * cy + cz * cz) * f; }
         var l0 = p.closeup ? Math.max(6, q.lod[0]) : q.lod[0], l = d < l0 ? 0 : d < q.lod[1] ? 1 : 2; if (S.lod >= 0 && l !== S.lod) { var lim = Math.min(l, S.lod) ? q.lod[1] : l0; /* em cena (closeup) o rosto aparece mesmo na qualidade baixa */ if (Math.abs(d - lim) < lim * 0.06) l = S.lod; } setLod(l);
-        if (cab) { cab.d = d; if (l === 0 && S.frame % 20 === 0) { pedeCab(cab); andaCab(); } } S.frame++; var ev = p.closeup || p.act && d < 45 ? 1 : d < q.half ? 1 : d < q.third ? 2 : 3; if (!first && S.frame % ev) return;
+        S.frame++; var ev = p.closeup || p.act && d < 45 ? 1 : d < q.half ? 1 : d < q.third ? 2 : 3; if (!first && S.frame % ev) return;
         first = false; pose(p, m, pend); faceStep(p.act && p.act.name, S.v, pend); pend = 0;
       },
       // posição mundial de um osso ('head','handL','handR','footL','footR','hips') após o último update; na mão, o centro da palma
@@ -1081,12 +1051,11 @@
         root.updateMatrixWorld(true); return body.localToWorld(out);
       },
       joint: function (j, out, off) { var e = skel.boneMatrices, k = j * 16, a = off ? [J[j][0] + off[0], J[j][1] + off[1], J[j][2] + off[2]] : J[j], b = body.scale; out = out || new THREE.Vector3(); out.set((e[k] * a[0] + e[k + 4] * a[1] + e[k + 8] * a[2] + e[k + 12]) * b.x, (e[k + 1] * a[0] + e[k + 5] * a[1] + e[k + 9] * a[2] + e[k + 13]) * b.y, (e[k + 2] * a[0] + e[k + 6] * a[1] + e[k + 10] * a[2] + e[k + 14]) * b.z); return out.applyAxisAngle(root.up, root.rotation.y).add(root.position); },
-      setKit: function (k2) { var o2 = kitTexture(k2, { num: ref.num, name: o.noName ? '' : shirtName(ref), longa: L.longa, boots: L.boots, sock: L.sock, legCol: st.leg, glove: isGK ? gl : null, ref: o.noName }, o.preview || ref.isUser ? 1024 : q.kit); mKit.map.dispose(); mKit.map = o2; if (!o.preview) solta(o2, function () { return pinta(k2).image; }); mKit.userData.cuff.cT.value.set(trimOf(k2)).convertSRGBToLinear(); },
-      refaz: function () { [st.tex, mKit.map].forEach(function (t) { if (t.userData.refaz) t.userData.refaz(); }); if (cab && !cab.fixa && CAB.indexOf(cab) >= 0) { soltaCab(cab); if (cab.perto) { pedeCab(cab); andaCab(); } } },   // contexto 3D perdido: pinta de novo
-      dispose: function () { vivos.delete(api); if (root.parent) root.parent.remove(root); releaseSkin(st); if (cab) soltaCab(cab); mKit.map.dispose(); mats.forEach(function (x) { x.dispose(); }); sh.material.dispose(); skel.dispose(); },
+      setKit: function (k2) { bl.kit(k2); },
+      dispose: function () { vivos.delete(api); if (root.parent) root.parent.remove(root); bl.solta(); sh.material.dispose(); skel.dispose(); },
       // rosto: talk 0..1 (null = automático), mood 'grito' | 'feliz' | 'triste' | 'esforco' | 'folego' | null (undefined = pela ação)
       face: function (f) { Fc = Fc || new Face(); if ('talk' in f) Fc.talk = f.talk; if ('mood' in f) Fc.mood = f.mood; return Fc; },
-      _pose: pose, _S: S, _setLod: setLod, _raw: function (clip, ph, mir) { var now = performance.now(); if (!lastRaw && mFace) { for (var i = 0; i < 12; i++) faceStep(clip, 0, 0.05); Fc.w[6] = 0; Fc.bt = 9; } else faceStep(clip, 0, Math.min(0.05, (now - lastRaw) / 1000)); lastRaw = now; /* foto: já entra com a expressão */ sample(D.clips[clip], ph, mir, P); if (!isGK && window.Keeper3D) Keeper3D.bracos(P.q, P.h, J, D.man.par, CLAV); computeBones(P, J, skel.boneMatrices, 1); if (!isGK) poseHands(skel.boneMatrices, hand, V, api._hand || handShape(/^(jog|sprint|burst|brake)/.test(clip) ? null : clip, clip, clip === 'sprint' ? 9 : /^jog/.test(clip) ? 4 : 0), 9); skel.boneTexture && (skel.boneTexture.needsUpdate = true); return GP; }
+      _pose: pose, _S: S, _setLod: setLod, _raw: function (clip, ph, mir) { var now = performance.now(); if (!lastRaw) { for (var i = 0; i < 12; i++) faceStep(clip, 0, 0.05); Fc.w[6] = 0; Fc.bt = 9; } else faceStep(clip, 0, Math.min(0.05, (now - lastRaw) / 1000)); lastRaw = now; /* foto: já entra com a expressão */ sample(D.clips[clip], ph, mir, P); if (!isGK && window.Keeper3D) Keeper3D.bracos(P.q, P.h, J, D.man.par, CLAV); computeBones(P, J, skel.boneMatrices, 1); if (!isGK) poseHands(skel.boneMatrices, hand, V, api._hand || handShape(/^(jog|sprint|burst|brake)/.test(clip) ? null : clip, clip, clip === 'sprint' ? 9 : /^jog/.test(clip) ? 4 : 0), 9); skel.boneTexture && (skel.boneTexture.needsUpdate = true); return GP; }
     };
     setLod(1); vivos.add(api); return api;
   }
@@ -1119,12 +1088,12 @@
     var time = 0;
     function frame(ts) {
       if (dead) return; raf = requestAnimationFrame(frame); var dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; size(); time += dt; piv.rotation.y = ang;
-      var face = zoom === 'face'; cam.position.set(0, face ? 1.66 : 1.12, face ? 1.55 : (cam.aspect < 0.62 ? 4.6 * 0.62 / cam.aspect : 4.6)); cam.lookAt(0, face ? 1.62 : 0.92, 0);
+      var face = zoom === 'face'; cam.position.set(0, face ? 1.66 : 1.12, face ? 1.75 : (cam.aspect < 0.62 ? 4.95 * 0.62 / cam.aspect : 4.95)); cam.lookAt(0, face ? 1.66 : 0.99, 0);
       if (pl) pl._raw('pose', time / 3.6, false); renderer.render(scene, cam);
     }
     set(o); raf = requestAnimationFrame(frame);
     return { set: set, dispose: function () { dead = true; cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); if (pl) pl.dispose(); if (amb) amb.dispose(); renderer.dispose(); }, get angle() { return ang; }, set angle(v) { ang = v; } };
   }
 
-  window.Players3D = { _braco: function (P, J) { return Keeper3D.bracos(P.q, P.h, J, D.man.par, 0, true); }, _GP: GP, _coxa: function () { return coxaGL.R; }, _anda: andaCab, _cab: function () { return { cab: CAB.length, fila: filaCab.length, pintando: pintandoCab, prontas: CAB.filter(function (e) { return e.pronta; }).length, tem: !!window.ASSETS.playerHead }; }, bolaNoPe: bolaNoPe, vivos: vivos, load: load, create: create, createReferee: createReferee, createPreview: createPreview, HAIR_LABELS: ['Raspado', 'Máquina', 'Curto', 'Topete', 'Penteado para trás', 'Franja lateral', 'Black power', 'Tranças nagô', 'Rabo de cavalo', 'Longo', 'Moicano', 'Topo reto', 'Cachos com degradê', 'Twists', 'Dreads', 'Coque'], HAIR_COLORS: HAIRCOL, BOOT_COLORS: BOOTS.map(function (b) { return b[0]; }), BEARD_LABELS: ['Sem barba', 'Por fazer', 'Cavanhaque', 'Cheia', 'Bigode', 'Só no queixo', 'Contorno'], _data: function () { return D; } };
+  window.Players3D = { _braco: function (P, J) { return Keeper3D.bracos(P.q, P.h, J, D.man.par, 0, true); }, _GP: GP, _coxa: function () { return coxaGL.R; }, _anda: function () { }, _cab: function () { return { cab: CAB.length, fila: filaCab.length, pintando: pintandoCab, prontas: CAB.filter(function (e) { return e.pronta; }).length, tem: !!window.ASSETS.playerHead }; }, bolaNoPe: bolaNoPe, vivos: vivos, load: load, create: create, createReferee: createReferee, createPreview: createPreview, HAIR_LABELS: ['Raspado', 'Máquina', 'Curto', 'Topete', 'Penteado para trás', 'Franja lateral', 'Black power', 'Tranças nagô', 'Rabo de cavalo', 'Longo', 'Moicano', 'Topo reto', 'Cachos com degradê', 'Twists', 'Dreads', 'Coque'], HAIR_COLORS: HAIRCOL, BOOT_COLORS: BOOTS.map(function (b) { return b[0]; }), BEARD_LABELS: ['Sem barba', 'Por fazer', 'Cavanhaque', 'Cheia', 'Bigode', 'Só no queixo', 'Contorno'], _data: function () { return D; } };
 })();
