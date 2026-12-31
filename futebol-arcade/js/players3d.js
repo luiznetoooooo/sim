@@ -65,6 +65,7 @@
         var c = A.playerAnim.clips[k], q = new Int16Array(d.anim, c.o, c.n * NB * 4), h = new Int16Array(d.anim, c.o + c.n * NB * 8, c.n * 3);
         d.clips[k] = { n: c.n, loop: c.loop, dur: c.dur || 1, stride: c.stride || 0, speed: c.speed || 0, contact: c.contact || 0, fase: c.fase || 0, q: q, h: h };
       });
+      if (A.playerPack) { var pb = b64(A.playerPack.b64); Object.keys(A.playerPack.clips).forEach(function (k) { var c = A.playerPack.clips[k]; d.clips[k] = { n: c.n, loop: c.loop, dur: c.dur || 1, bola: c.bola, stride: 0, speed: 0, contact: 0, fase: 0, q: new Int16Array(pb, c.o, c.n * NB * 4), h: new Int16Array(pb, c.o + c.n * NB * 8, c.n * 3) }; }); }
       if (A.playerFace) { d.face = A.playerFace; d.faceBin = b64(A.playerFace.bin); }
       if (A.keeperAnim) { var kb = b64(A.keeperAnim.b64); Object.keys(A.keeperAnim.clips).forEach(function (k) { var c = A.keeperAnim.clips[k]; d.clips[k] = { n: c.n, loop: c.loop, dur: 1, stride: 0, speed: 0, contact: 0, q: new Int16Array(kb, c.o, c.n * NB * 4), h: new Int16Array(kb, c.o + c.n * NB * 8, c.n * 3) }; }); }
       var keys = Object.keys(A.playerTex), left = keys.length;
@@ -78,7 +79,17 @@
     return loading;
   }
   var GAITS = null;
+  /* Movimentos do pacote (arquivo opcional js/assets/player-pack.js): entram no lugar dos montados à mão. Sem o arquivo, ficam os antigos. */
+  function usaPacote() {
+    var C = D.clips; if (!C.ar_chapa) return;
+    ACT.pass.c = ['ar_chapa', 'pass']; ACT.shoot.c = ['ar_pen1', 'shoot', 'ar_forte', 'shoot2', 'ar_pen2', 'shoot3'];
+    ACT.tackle = { c: ['ar_bote', 'ar_bote2'], kick: 1, at: [0.35, 0.268] }; ACT.throwin = { c: ['ar_lateral'], at: [0.55, 0.497] };
+    ACT.fe_joelho.c = ['ar_joelho']; ACT.fe_ceu = { c: ['ar_ceu'], upper: 1, rate: 0.57, solto: 1 }; ACT.fe_pulo = { c: ['ar_pulo'] }; ACT.jz_cartao.c = ['ar_amarelo']; ACT.jz_vermelho = { c: ['ar_vermelho'], half: 1 };
+    if (C.ar_embaixa.bola) ACT.embaixa = { c: ['ar_embaixa'], loop: 1, rate: 1 / C.ar_embaixa.dur };
+    C.marca = C.ar_marca2; ACRO.fe_ceu = ACRO.fe_pulo = 1;
+  }
   function tuneClips() {
+    usaPacote();
     // marcha: [clipe, velocidade natural m/s, passada (2 passos) em m]
     GAITS = [
       { c: D.clips.idle, v: 0, s: 1.0 }, { c: D.clips.walk, v: 1.35, s: D.clips.walk.stride },
@@ -695,6 +706,13 @@
   }
   var PULSO = { clap: 1, palmas_alto: 1, trofeu: 1, trofeu_alto: 1, taca: 1, vamos: 1, wave: 1, celebrate: 1 };
   /* Palmas: as mãos se encontram de verdade, na frente do peito (ou acima da cabeça), presas ao tronco. */
+  /* Embaixadinha: onde a bola está, voando em arco entre um toque e outro do movimento gravado. */
+  function bolaNoPe(model, p, out) {
+    var C = D && D.clips.ar_embaixa, S = model._S, L = model.look; if (!C || !C.bola || S.actN !== 'embaixa') return false;
+    var B = C.bola, t = (S.actPh % 1) * C.dur, i = 0, a, b, T, s, hw = L.height * L.width, c = Math.cos(S.yaw), n = Math.sin(S.yaw); while (i < B.length && B[i][0] <= t) i++;
+    a = B[(i + B.length - 1) % B.length]; b = B[i % B.length]; T = b[0] - a[0]; s = t - a[0]; if (T <= 0) T += C.dur; if (s < 0) s += C.dur; var k = s / T, x = lerp(a[1], b[1], k), z = lerp(a[3], b[3], k);
+    out.x = p.x + (x * c + z * n) * hw; out.z = p.z + (-x * n + z * c) * hw; out.y = lerp(a[2], b[2], k) + 4.9 * s * (T - s); return true;
+  }
   function palmas(S, L, dt, alto) {
     var M = S.pal || (S.pal = { t: L.seed % 5, L: { j: 3, o: [0, 0, 0], n: [-1, 0, 0], d: [0, 1, 0], v: 10 }, R: { j: 3, o: [0, 0, 0], n: [1, 0, 0], d: [0, 1, 0], v: 10 } }), h = (L.seed * 0.37) % 1, i, y, z, g, q;
     M.t += dt * (alto ? 2.3 : 2.7 + h * 0.7); q = M.t % 1; g = q < 0.3 ? 1 - q / 0.3 : (q - 0.3) / 0.7; g = 0.008 + (alto ? 0.13 : 0.1) * g * g * (3 - 2 * g);
@@ -788,7 +806,7 @@
   }
 
   var CALM = { c: null, v: 1.2, s: 1.53 }, MANCA = { c: null, v: 1.35, s: 1.45 };
-  var TRS = { brake: ['brake', 'brake2', 'brake3'], burst: ['burst', 'burst2', 'burst3'], vira: ['vira', 'vira2'] }, QUEDA = { 4: 'queda_costas', 5: 'queda_mao', 6: 'rola', 7: 'queda_frente' }, ACRO = { fe_mortal: 1, fe_estrela: 1, fe_mao: 1, fe_voo: 1, fe_rodopio: 1, fe_soco: 1, fe_soco2: 1, fe_dupla: 1 };
+  var TRS = { brake: ['brake', 'brake3'], burst: ['burst', 'burst3'] }, QUEDA = { 4: 'queda_costas', 5: 'queda_mao', 6: 'rola', 7: 'queda_frente' }, ACRO = { fe_mortal: 1, fe_estrela: 1, fe_mao: 1, fe_voo: 1, fe_rodopio: 1, fe_soco: 1, fe_soco2: 1, fe_dupla: 1 };
   var ACT = { // clipe, máscara: 'full' | 'upper' (pernas continuam na locomoção se estiver andando)
     // at: [instante do contato no motor, fase do clipe em que o pé cruza a bola]; dx: corpo sai para o lado e deixa o pé na linha da bola
     pass: { c: ['pass', 'pass2'], kick: 1, at: [0.4, 0.5], dx: 0.34 }, shoot: { c: ['shoot', 'shoot2', 'shoot3', 'shoot4'], kick: 1, at: [0.45, 0.555], dx: 0.27 }, lob: { c: ['lob', 'lob2'], kick: 1, at: [0.45, 0.565], dx: 0.4 }, header: { c: ['header', 'header2', 'header3', 'header4'] }, control: { c: ['control'], kick: 1, half: 1, dom: 1, at: [0.333, 0.4] },
@@ -812,7 +830,7 @@
     // confusão, cartão e camisa (js/scenes2.js)
     br_levanta: { c: ['br_levanta'] }, br_testa: { c: ['br_testa'], loop: 1, rate: 0.45 }, br_empurra: { c: ['br_empurra'], half: 1 }, br_tranco: { c: ['br_tranco'], half: 1 }, br_xinga: { c: ['br_xinga'], upper: 1, rate: 0.62 }, br_nada: { c: ['br_nada'], upper: 1, rate: 0.5 },
     br_calma: { c: ['br_calma'], upper: 1, rate: 0.6 }, br_segura: { c: ['br_segura'], upper: 1, rate: 0.7 }, br_contem: { c: ['br_contem'], upper: 1, rate: 0.7 }, br_puxa: { c: ['br_puxa'], upper: 1, rate: 0.8 }, br_reclama: { c: ['br_reclama'], upper: 1, rate: 0.6 },
-    jz_apito: { c: ['jz_apito'], half: 1 }, jz_separa: { c: ['jz_separa'], upper: 1, rate: 0.5 }, jz_cartao: { c: ['jz_cartao'], half: 1 }, ca_tira: { c: ['ca_tira'], half: 1 }, ca_gira: { c: ['ca_gira'], upper: 1, rate: 1.7 }, ca_joga: { c: ['ca_joga'], half: 1 },
+    jz_apito: { c: ['jz_apito'], half: 1 }, jz_separa: { c: ['jz_separa'], upper: 1, rate: 0.5 }, jz_cartao: { c: ['jz_cartao'], half: 1 }, jz_vermelho: { c: ['jz_cartao'], half: 1 }, fe_pulo: { c: ['fe_salto'] }, embaixa: { c: ['idle'], loop: 1, rate: 0 }, ca_tira: { c: ['ca_tira'], half: 1 }, ca_gira: { c: ['ca_gira'], upper: 1, rate: 1.7 }, ca_joga: { c: ['ca_joga'], half: 1 },
     point: { c: ['point'], half: 1 }, shake: { c: ['shake'], half: 1 }, place: { c: ['place'] }, pickup: { c: ['pickup'] }, cata: { c: ['cata'] },
     // cenas de jogo: objetos nas mãos (placa, troféu, taça, bola), cumprimentos e reações
     placa: { c: ['placa'], upper: 1, rate: 0.3 }, trofeu: { c: ['trofeu'], upper: 1, rate: 0.35 }, trofeu_alto: { c: ['trofeu_alto'], upper: 1, rate: 0.8 }, taca: { c: ['taca'], upper: 1, rate: 1.2 }, entrega: { c: ['entrega'], half: 1 }, recebe: { c: ['recebe'], half: 1 },
@@ -894,29 +912,28 @@
       S.rel += (rel - S.rel) * (1 - Math.exp(-dt * 9));
       // passo lateral e corrida de costas têm clipe próprio até uns 5 m/s
       var aa = Math.abs(ar), slow = sm01((v - 0.35) / 0.5) * (1 - sm01((v - 4.8) / 1.2)), ks = 1 - Math.exp(-dt * 9);
-      S.ws += (sm01((aa - 0.8) / 0.45) * sm01((2.5 - aa) / 0.4) * slow - S.ws) * ks; S.wb += (sm01((aa - 2.15) / 0.4) * slow - S.wb) * ks;
+      S.ws += (sm01((aa - 0.8) / 0.45) * sm01((2.5 - aa) / 0.4) * slow * (isGK ? 1 : 1 - sm01((v - 1.7) / 0.9)) - S.ws) * ks; S.wb += (sm01((aa - 2.15) / 0.4) * slow - S.wb) * ks;
       // locomoção: mistura das duas marchas vizinhas, fase proporcional à distância percorrida
       var vr = v; if (v < 0.8 && Math.abs(S.turn) > 0.8) v = Math.max(v, Math.min(1.05, (Math.abs(S.turn) - 0.5) * 0.3)); // gira no lugar dando passos
       var gi = 0; while (gi < GAITS.length - 2 && v > GAITS[gi + 1].v) gi++;
       var g0 = GAITS[gi], g1 = GAITS[gi + 1], t = clamp((v - g0.v) / (g1.v - g0.v), 0, 1), stride = (gi === 0 ? g1.s * lerp(0.62, 1, t) : lerp(g0.s, g1.s, t) * (1 + Math.max(0, v - 7.5) * 0.09)) * L.height;
       if (back) stride *= 0.8; S.ph += (back ? -1 : 1) * v * dt / stride; S.ph -= Math.floor(S.ph);
       // com a bola, a passada segue a fase do motor: o pé chega à frente no instante do toque
-      if (p.gph != null && v > 0.5) { var gd = p.gph - S.ph; gd -= Math.round(gd); S.ph += gd * (1 - Math.exp(-dt * (p.hasBall ? 14 : 4))); S.ph -= Math.floor(S.ph); }
+      if (p.gph != null && v > 0.5 && !back) { var gd = p.gph - S.ph; gd -= Math.round(gd); S.ph += gd * (1 - Math.exp(-dt * (p.hasBall ? 14 : 4))); S.ph -= Math.floor(S.ph); }
       S.idle += dt / 3.4; if (S.mc > 0) S.mc -= dt; if ((p.calm || S.mc > 0) && gi < 2) { var gz = S.mc > 0 ? MANCA : CALM; if (gi === 0) g1 = gz; else g0 = gz; }
       if (gi === 0) { sample(g0.c, S.idle, false, P); if (S.rdy > 0.01) { sample(D.clips.ready, 0, false, T1); if (isGK) blend(P, T1, S.rdy); else { blend(P, T1, S.rdy, 0, 6); blend(P, T1, S.rdy * 0.4, 6, 14); blend(P, T1, S.rdy, 14, NB); } } sample(g1.c, S.ph, false, T1); blend(P, T1, Math.min(1, t * 1.5)); }
       else { sample(g0.c, S.ph, false, P); sample(g1.c, S.ph, false, T1); blend(P, T1, t); blend(P, g0.m, (1 - t) * est.solto, 6, 14); blend(P, g1.m, t * est.solto, 6, 14); }
       // de frente para quem tem a bola: joelhos dobrados e tronco baixo
       var od = m && m.phase === 'play' && !isGK && !p.act && !p.hasBall ? m.ball.owner : null, mq = 0; if (od && od.team != null && od.team !== p.team) { var odx = od.x - p.x, odz = od.z - p.z, odd = Math.hypot(odx, odz); if (odd < 7 && (odx * fx + odz * fz) > odd * 0.4) mq = (1 - sm01((odd - 4) / 3)) * (1 - sm01((vr - 1.6) / 2)); }
-      S.mk = (S.mk || 0) + (mq - (S.mk || 0)) * (1 - Math.exp(-dt * 6)); if (S.mk > 0.02) { sample(D.clips.marca, S.idle * 1.5, foot, T1); blend(P, T1, S.mk * 0.85 * (1 - 0.6 * sm01((vr - 0.3) / 1.2)), 0, 1); blend(P, T1, S.mk * 0.85, 1, 14); blend(P, T1, S.mk * 0.85 * (1 - sm01((vr - 0.3) / 1.2)), 14, NB); }
+      S.mk = (S.mk || 0) + (mq - (S.mk || 0)) * (1 - Math.exp(-dt * 6)); if (S.mk > 0.02) { sample(D.clips.marca, S.idle * (D.clips.ar_marca2 ? 1.1 : 1.5), foot, T1); blend(P, T1, S.mk * 0.85 * (1 - 0.6 * sm01((vr - 0.3) / 1.2)), 0, 1); blend(P, T1, S.mk * 0.85 * (1 - 0.8 * sm01((vr - 0.3) / 1)), 1, 14); blend(P, T1, S.mk * 0.85 * (1 - sm01((vr - 0.3) / 1.2)), 14, NB); }
       var live = m && m.phase === 'play', near = m && m.ball ? Math.hypot(m.ball.x - p.x, m.ball.z - p.z) : 99, wr = isGK ? (live && near < 38 ? 0.9 : 0.25) : (live && near < 22 ? 0.42 : 0.12); S.rdy += (wr - S.rdy) * (1 - Math.exp(-dt * 4));
       // quadril aponta para o movimento e o tronco compensa
-      if (Math.abs(S.rel) > 0.01) { preRot(P.q, 0, 0, 1, 0, S.rel); preRot(P.q, SP1 * 4, 0, 1, 0, -S.rel * 0.33); preRot(P.q, SP2 * 4, 0, 1, 0, -S.rel * 0.33); preRot(P.q, CHEST * 4, 0, 1, 0, -S.rel * 0.30); }
-      if (S.ws > 0.02) { var left = ar > 0; if (left !== S.sm && S.ws > 0.1) cut = Math.max(cut, 0.2); S.sm = left; S.ps += vr * dt / (1.634 * L.height * lerp(0.6, 1.05, clamp(vr / 3.4, 0, 1))); sample(D.clips.side, S.ps, left, T1); var u0 = T1.q[0], u1 = T1.q[1], u2 = T1.q[2], u3 = T1.q[3]; T1.q[0] = u0 * 0.35; T1.q[2] = u2 * 0.35; u0 = 1 / Math.sqrt(T1.q[0] * T1.q[0] + u1 * u1 + T1.q[2] * T1.q[2] + u3 * u3); for (var qi = 0; qi < 4; qi++) T1.q[qi] *= u0; blend(P, T1, S.ws * 0.72, 0, 1); for (qi = 0; qi < 3; qi++) P.h[qi] = lerp(P.h[qi], T1.h[qi], S.ws * 0.12); blend(P, T1, S.ws * 0.3, 1, 14); blend(P, T1, S.ws * 0.72, 14, NB); }
-      if (S.wb > 0.02) { S.pb += vr * dt / (2.216 * L.height * lerp(0.6, 1.1, clamp(vr / 2.6, 0, 1))); sample(D.clips.back, S.pb, false, T1); blend(P, T1, S.wb); }
+      if (Math.abs(S.rel) > 0.01) { var rl = S.rel * (1 - S.ws), rt = clamp(rl * 0.8, -0.75, 0.75); preRot(P.q, 0, 0, 1, 0, rl); preRot(P.q, SP1 * 4, 0, 1, 0, -rt * 0.34); preRot(P.q, SP2 * 4, 0, 1, 0, -rt * 0.34); preRot(P.q, CHEST * 4, 0, 1, 0, -rt * 0.32); }      // o tronco torce até uns 43 graus; o resto acompanha a corrida
+      if (S.ws > 0.02) { var left = ar > 0; if (left !== S.sm && S.ws > 0.1) cut = Math.max(cut, 0.2); S.sm = left; S.ps += vr * dt / (1.634 * L.height * lerp(0.72, 0.92, clamp(vr / 1.4, 0, 1))); sample(D.clips.side, S.ps, left, T1); var u0 = T1.q[0], u1 = T1.q[1], u2 = T1.q[2], u3 = T1.q[3]; T1.q[0] = u0 * 0.35; T1.q[2] = u2 * 0.35; u0 = 1 / Math.sqrt(T1.q[0] * T1.q[0] + u1 * u1 + T1.q[2] * T1.q[2] + u3 * u3); for (var qi = 0; qi < 4; qi++) T1.q[qi] *= u0; blend(P, T1, S.ws * 0.92, 0, 1); for (qi = 0; qi < 3; qi++) P.h[qi] = lerp(P.h[qi], T1.h[qi], S.ws * 0.12); blend(P, T1, S.ws * 0.45, 1, 14); blend(P, T1, S.ws * 0.92, 14, NB); }
+      if (S.wb > 0.02) { S.pb += vr * dt / (2.216 * L.height * lerp(0.72, 0.97, clamp(vr / 1.4, 0, 1))); sample(D.clips.back, S.pb, false, T1); blend(P, T1, S.wb); }
       // arrancada e freada (captura): entram sozinhas quando a velocidade muda depressa, sem bola
       S.cd -= dt; S.vm = Math.max(vr, S.vm - dt * 9); S.a2 += (clamp(acc, -14, 14) - S.a2) * (1 - Math.exp(-dt * 14)); var cb = p.hasBall ? 1 : 0, can = !p.act && !(p.kick && !p.kick.done) && !(p.prot > 0.3) && S.ws + S.wb < 0.15 && !isGK;
-      if (!S.tr && can && dt < 0.06) { if (S.a2 < (cb ? -5 : -6.5) && S.vm > (cb ? 4 : 4.8) && vr > 1.2 && S.cd <= 0) { S.tr = 'brake'; S.trC = null; S.cd = cb ? 1.1 : 2; S.trP = lerp(0.42, 0.18, clamp((vr - 3.5) / 3, 0, 1)); cut = 0.15; } else if (S.a2 > 3.6 && vr > 0.5 && vr < 2.2 && S.vm < 2.6) { S.tr = 'burst'; S.trC = null; S.trP = 0.36; cut = 0.12; }
-        else if (!cb && Math.abs(S.turn) > 2.6 && vr > 2.4 && vr < 6.2 && S.cd <= 0) { S.tr = 'vira'; S.trC = null; S.trP = 0.12; S.trM = S.turn < 0; S.cd = 1.1; cut = 0.14; } }
+      if (!S.tr && can && dt < 0.06) { if (S.a2 < (cb ? -5 : -6.5) && S.vm > (cb ? 4 : 4.8) && vr > 1.2 && S.cd <= 0) { S.tr = 'brake'; S.trC = null; S.cd = cb ? 1.1 : 2; S.trP = lerp(0.42, 0.18, clamp((vr - 3.5) / 3, 0, 1)); cut = 0.15; } else if (S.a2 > 3.6 && vr > 0.5 && vr < 2.2 && S.vm < 2.6) { S.tr = 'burst'; S.trC = null; S.trP = 0.36; cut = 0.12; } }
       if (S.tr) { if (!S.trC) { S.trN = (S.trN || L.seed) + 1; var tv = TRS[S.tr]; S.trC = D.clips[tv[S.trN % tv.length]]; if (S.tr !== 'vira') S.trM = false; } S.trP += dt / S.trC.dur; if (S.tr !== 'brake') S.ph = (3 + (S.trC.fase || 0.5) + (S.trM ? 0.5 : 0) + (S.trP - 1) * 1.3) % 1; // a passada sai da arrancada já no pé certo
         if (!can || S.trP >= 1 || (S.tr === 'brake' ? S.acc > 1 || vr < 0.2 && S.trP > 0.85 : S.tr === 'vira' ? vr < 1.2 : S.a2 < -1)) { S.tr = null; cut = Math.max(cut, 0.2); } else sample(S.trC, S.trP, S.trM, P); }
       v = vr;
@@ -929,13 +946,16 @@
       var ln = clamp(-S.turn * v * 0.028, -0.34, 0.34), pt = clamp(S.acc * 0.022, -0.16, 0.2) * Math.min(1, v); S.lean += (ln - S.lean) * (1 - Math.exp(-dt * 8)); S.pitch += (pt - S.pitch) * (1 - Math.exp(-dt * 6));
       if (Math.abs(S.lean) > 0.004 || Math.abs(S.pitch) > 0.004) { preRot(P.q, 0, 0, 0, 1, S.lean); preRot(P.q, 0, 1, 0, 0, S.pitch); P.h[0] -= Math.sin(S.lean) * 0.9; P.h[2] += Math.sin(S.pitch) * 0.9; P.h[1] -= (1 - Math.cos(S.lean)) * 0.9; }
       // goleiro atento: base baixa parado e mãos prontas também andando
-      if (isGK && !p.act && !p.kick && S.rdy > 0.3 && !(m && m.ball && m.ball.held)) { sample(D.clips.ready, 0, false, T1); var rq = S.rdy * 0.85 * (1 - sm01((vr - 0.6) / 2.4)); var cq = near < 9 ? sm01((9 - near) / 4) : 0; blend(P, T1, Math.max(rq, cq * 0.34)); blend(P, T1, Math.max(S.rdy * 0.6 * (1 - sm01((vr - 4) / 2)), cq * 0.8), 1, 14); }   // no um contra um chega agachado, de braços abertos
+      if (isGK && !p.act && !p.kick && S.rdy > 0.3 && !(m && m.ball && m.ball.held)) { if (D.clips.ar_gkpronto) sample(D.clips.ar_gkpronto, S.idle * 1.4, false, T1); else sample(D.clips.ready, 0, false, T1); var rq = S.rdy * 0.85 * (1 - sm01((vr - 0.6) / 2.4)); var cq = near < 9 ? sm01((9 - near) / 4) : 0; blend(P, T1, Math.max(rq, cq * 0.34)); blend(P, T1, Math.max(S.rdy * 0.6 * (1 - sm01((vr - 4) / 2)), cq * 0.8), 1, 14); }   // no um contra um chega agachado, de braços abertos
       // parado: o peso passa devagar de uma perna para a outra, com os pés no lugar
       if (!isGK && !p.act && vr < 0.4 && !p.seat) { var sx = 0.024 * Math.sin(S.idle * 2.1 + est.f) * (1 - vr / 0.4) * (1 - S.rdy), sa = -sx / 0.93; P.h[0] += sx; preRot(P.q, 56, 0, 0, 1, sa); preRot(P.q, 72, 0, 0, 1, sa); preRot(P.q, FOOT_L * 4, 0, 0, 1, -sa); preRot(P.q, FOOT_R * 4, 0, 0, 1, -sa); preRot(P.q, SP1 * 4, 0, 0, 1, sa * 0.8); }
+      // parado com a bola há um instante: descansa a sola em cima dela (movimento gravado)
+      var so = D.clips.ar_sola && !isGK && p.hasBall && !p.act && !p.kick && !(p.prot > 0.3) && vr < 0.25 && m && m.ball && m.ball.y < 0.2 && Math.hypot(m.ball.x - p.x, m.ball.z - p.z) < 0.75; S.so = so ? (S.so || 0) + dt : 0; S.sw = (S.sw || 0) + ((S.so > 0.45 ? 1 : 0) - (S.sw || 0)) * (1 - Math.exp(-dt * (so ? 6 : 14)));
+      if (S.sw > 0.02) { sample(D.clips.ar_sola, 0.5 + 0.35 * Math.sin(S.idle * 2), false, T1); blend(P, T1, S.sw); }
       // ação
       var a = p.act, A = a && a.name && ACT[a.name];
       if (A) {
-        if (S.actN !== a.name || a.t < S.actT - 0.05) { S.actN = a.name; S.nA = (S.nA || 0) + (A.kick || a.name === 'header' ? 1 : 0); S.actClip = D.clips[a.name === 'fall' && QUEDA[a.v] || A.c[(L.seed + S.nA + Math.floor(a.dur * 97)) % A.c.length]]; if (a.name === 'fall' && (a.v === 2 || a.v === 4)) S.mc = a.dur + 5; S.actMir = A.mir ? true : (A.dom || A.mirK) && a.k && a.k.mir != null ? a.k.mir : A.kick ? foot : false; S.actPh = a.ph0 || 0; cut = A.kick ? 0.1 : a.name.indexOf('dive') === 0 ? 0.12 : A.loop || A.upper ? 0.3 : 0.16; }
+        if (S.actN !== a.name || a.t < S.actT - 0.05) { S.actN = a.name; S.nA = (S.nA || 0) + (A.kick || a.name === 'header' ? 1 : 0); S.actClip = D.clips[a.name === 'fall' && QUEDA[a.v] || A.c[(L.seed + S.nA + Math.floor(a.dur * 97)) % A.c.length]]; if (a.name === 'fall' && a.v === 2) S.mc = a.dur + 3; S.actMir = A.mir ? true : (A.dom || A.mirK) && a.k && a.k.mir != null ? a.k.mir : A.kick ? foot : false; S.actPh = a.ph0 || 0; cut = A.kick ? 0.1 : a.name.indexOf('dive') === 0 ? 0.12 : A.loop || A.upper ? 0.3 : 0.16; }
         S.actT = a.t; S.actUpper = !!A.upper || (!!A.half && v > 1.6 && !A.dom);
         S.actPh = A.upper || A.loop ? S.actPh + (A.passo ? Math.max(dt * A.rate * 0.6, vr * dt / stride * A.passo) : dt * A.rate) * (a.rt || 1) : clamp(a.t / (a.dur || 1), 0, 1); if (A.at) S.actPh = S.actPh < A.at[0] ? S.actPh / A.at[0] * A.at[1] : A.at[1] + (S.actPh - A.at[0]) / (1 - A.at[0]) * (1 - A.at[1]); S.actW = A.kick && !A.half && v > 1.5 ? 1 - sm01((S.actPh - 0.7) / 0.3) * 0.9 : A.dom ? (S.actPh < A.at[1] ? 1 : 1 - sm01((S.actPh - A.at[1]) / 0.45) * 0.92 * clamp((v - 0.8) / 2, 0, 1)) : 1; // correndo, o domínio não trava as pernas; o fim do chute já se dissolve na corrida
       } else { if (S.actN) cut = Math.max(cut, ACT[S.actN] && (ACT[S.actN].upper || ACT[S.actN].loop) ? 0.5 : 0.26); S.actN = null; S.actW = 0; }
@@ -955,7 +975,7 @@
         S.pr = (S.pr || 0) + ((p.prot > 0.3 ? 1 : 0) - (S.pr || 0)) * (1 - Math.exp(-dt * 9)); if (S.pr > 0.02) Keeper3D.protege(S, D, P, T1, sample, blend, S.pr);
         if (p.act && p.act.name === 'tropeco') Keeper3D.tropeco(P, p.act); else if (p.act && p.act.name === 'fall') Keeper3D.queda(P, p.act); else if (p.act) { S.pd = foot ? 1 : -1; Keeper3D.batida(p, m, S, L, S.yaw, P, J, D.man.par); }
       }
-      if (!isGK && (p.hasBall && !p.act && !p.kick || S.tq && S.tq.w > 0.02) && S.lod < 2 && window.Keeper3D) { S.pd = foot ? 1 : -1; Keeper3D.toque(p, m, S, L, S.yaw, P, J, D.man.par, dt); }      // condução: o pé toca a bola a cada passada
+      if (!isGK && (p.hasBall && !p.act && !p.kick || S.tq && S.tq.w > 0.02) && S.lod < 2 && window.Keeper3D) { S.pd = foot ? 1 : -1; if (S.sw > 0.02) Keeper3D.sola(p, m, S, L, S.yaw, P, J, D.man.par); Keeper3D.toque(p, m, S, L, S.yaw, P, J, D.man.par, dt); }      // condução: o pé toca a bola a cada passada
       // na curva os braços abrem para equilibrar, o de fora um pouco mais
       var tl = (S.actW > 0.5 ? 0.25 : 1) * sm01((v - 2) / 2), tb = Math.min(0.3, Math.abs(S.lean) * 0.75) * tl; if (!isGK) { S.bola += ((p.hasBall ? 0.055 : 0) - S.bola) * hk; var ej = (1 - S.actW), eb = est.abre * ej + S.bola * tl; preRot(P.q, 28, 0, 0, 1, eb); preRot(P.q, 44, 0, 0, 1, -eb); preRot(P.q, 32, 0.755, 0.656, 0, -est.cot * ej); preRot(P.q, 48, 0.755, -0.656, 0, -est.cot * ej); } if (tb > 0.01) { preRot(P.q, 28, 0, 0, 1, tb * (S.lean > 0 ? 0.7 : 1.15)); preRot(P.q, 44, 0, 0, 1, -tb * (S.lean > 0 ? 1.15 : 0.7)); }
       // pé de apoio fincado no gramado: some o deslize entre a passada e o deslocamento
@@ -1030,5 +1050,5 @@
     return { set: set, dispose: function () { dead = true; cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); if (pl) pl.dispose(); if (amb) amb.dispose(); renderer.dispose(); }, get angle() { return ang; }, set angle(v) { ang = v; } };
   }
 
-  window.Players3D = { vivos: vivos, load: load, create: create, createReferee: createReferee, createPreview: createPreview, HAIR_LABELS: ['Raspado', 'Máquina', 'Curto', 'Topete', 'Penteado para trás', 'Franja lateral', 'Black power', 'Tranças nagô', 'Rabo de cavalo', 'Longo', 'Moicano', 'Topo reto', 'Cachos com degradê', 'Twists', 'Dreads', 'Coque'], HAIR_COLORS: HAIRCOL, BOOT_COLORS: BOOTS.map(function (b) { return b[0]; }), BEARD_LABELS: ['Sem barba', 'Por fazer', 'Cavanhaque', 'Cheia', 'Bigode', 'Só no queixo', 'Contorno'], _data: function () { return D; } };
+  window.Players3D = { bolaNoPe: bolaNoPe, vivos: vivos, load: load, create: create, createReferee: createReferee, createPreview: createPreview, HAIR_LABELS: ['Raspado', 'Máquina', 'Curto', 'Topete', 'Penteado para trás', 'Franja lateral', 'Black power', 'Tranças nagô', 'Rabo de cavalo', 'Longo', 'Moicano', 'Topo reto', 'Cachos com degradê', 'Twists', 'Dreads', 'Coque'], HAIR_COLORS: HAIRCOL, BOOT_COLORS: BOOTS.map(function (b) { return b[0]; }), BEARD_LABELS: ['Sem barba', 'Por fazer', 'Cavanhaque', 'Cheia', 'Bigode', 'Só no queixo', 'Contorno'], _data: function () { return D; } };
 })();

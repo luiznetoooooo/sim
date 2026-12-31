@@ -63,6 +63,8 @@
     if (a.name === 'punch') { sample(C.gk_punch, ph, false, out); return true; }
     if (dive && k.e < 0.7) { c0 = C.gk_side; c1 = k.y < 0.7 ? C.gk_clow : C.gk_chigh; w = k.y < 0.7 ? sm((0.7 - k.y) / 0.5) * 0.5 : sm((k.y - 1.5) / 0.8) * 0.6; }
     else if (dive) { if (k.y < 1) { c0 = C.gk_low; c1 = C.gk_mid; w = sm((k.y - 0.35) / 0.6); } else { c0 = C.gk_mid; c1 = C.gk_high; w = sm((k.y - 1.1) / 0.75); } }
+    else if (C.ar_gkalto && a.name === 'save' && k.y > 1.6) { c0 = C.ar_gkalto; w = 0; }
+    else if (C.ar_gkbaixo && k.y < 0.45) { c0 = C.ar_gkbaixo; w = 0; }
     else if (k.y < 1.1) { c0 = C.gk_clow; c1 = C.gk_cmid; w = sm((k.y - 0.4) / 0.6); }
     else { c0 = C.gk_cmid; c1 = C.gk_chigh; w = sm((k.y - 1.5) / 0.7); }
     sample(c0, ph, mir, out); if (w > 0.01) { sample(c1, ph, mir, tmp); blend(out, tmp, w); }
@@ -153,6 +155,11 @@
    * bola na direção do empurrão, bate com o peito do pé (ponta para baixo) e acompanha um pouco. */
   // O alvo fica no corpo de quem corre (onde a bola estará na hora do toque) e o peso sobe e desce macio: a
   // perna sai da passada, estica até a bola sem travar o joelho e volta para a passada.
+  /* Sola em cima da bola parada, com o pé direito. */
+  function sola(p, m, S, L, yaw, P0, J, par) {
+    var b = m.ball, c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, dx = b.x - p.x, dz = b.z - p.z, x = (dx * c - dz * s) / hw, z = (dx * s + dz * c) / hw;
+    if (z < 0.05) return; pe2(P0.q, P0.h, J, par, 18, [x, 0.29, z - 0.02], S.sw, 0, -0.25 * S.sw, 0.97);
+  }
   function toque(p, m, S, L, yaw, P0, J, par, dt) {
     var b = m && m.ball, q = p.tq, u = p.tu, K = S.tq || (S.tq = { w: 0, f: 0, x: 0, z: 0, a: 0 }), alvo = 0, tx, tz, a, f = K.f, c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, dx, dz, n, d, r, vel = 11;
     if (b && b.y < 0.5 && p.hasBall && !p.act && !p.kick) {
@@ -223,5 +230,5 @@
     giro(q, 7, 0, 0, 1, (0.95 + o) * w); giro(q, 11, 0, 0, 1, (-0.95 + o) * w); giro(q, 7, 1, 0, 0, 0.5 * w); giro(q, 11, 1, 0, 0, -0.4 * w); P0.h[1] -= 0.09 * w;
     giro(q, 14, 1, 0, 0, -0.3 * w); giro(q, 15, 1, 0, 0, 0.5 * w); giro(q, 19, 1, 0, 0, 0.35 * w);
   }
-  window.Keeper3D = { queda: queda, tropeco: tropeco, batida: batida, protege: protege, toque: toque, finca: finca, pose: pose, reach: reach, phase: phase, OWN: OWN };
+  window.Keeper3D = { queda: queda, tropeco: tropeco, batida: batida, protege: protege, toque: toque, sola: sola, finca: finca, pose: pose, reach: reach, phase: phase, OWN: OWN };
 })();

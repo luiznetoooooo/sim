@@ -1915,15 +1915,21 @@ function decide(m, p) {
  * O toque é marcado uns instantes antes (p.tq: quando, que pé, para onde), para o pé chegar lá na tela, e ao acontecer
  * dá à bola a velocidade com que ela estará à frente do corpo no toque seguinte. Um toque por passada; mudar de rumo,
  * arrancar ou parar pede um toque extra na hora. p.tu guarda o último toque. players3d.js/keeper3d.js desenham o pé. */
-const GAIT_V = [0, 1.35, 3.4, 4.8, 7.4], GAIT_S = [1, 1.608, 2.6, 3.17, 4.4], GAIT_D = [.34, .4, .45, .49, .6], GAIT_D0 = [.36, .47, .54, .6, .78], LOOSE = .72;
+// GAIT_V/GAIT_S têm de ser iguais às marchas de players3d.js (GAITS): é a mesma passada, senão o pé patina
+const GAIT_V = [0, 1.35, 3.4, 4.8, 5.8, 7.5], GAIT_S = [1, 1.608, 2.6, 3.091, 2.871, 3.133], GAIT_D = [.32, .36, .4, .43, .45, .5], GAIT_D0 = [.36, .47, .54, .6, .66, .78], LOOSE = .72;
+const passo = v => gait(GAIT_S, v) * (1 + Math.max(0, v - 7.5) * .09);
 // quanto a bola está exposta ao bote, na escala de folga em que as disputas foram calibradas
 const exposed = (o, b) => { const s = hyp(b.x - o.x, b.z - o.z), v = hyp(o.vx, o.vz); const r = (s - gait(GAIT_D, v)) / LOOSE; return gait(GAIT_D0, v) + (r > 0 ? r * r / (r + .5) : r); };      // o avanço normal de cada toque não conta como bola exposta
 function gait(tab, v) {
-  let i = 0; while (i < 3 && v > GAIT_V[i + 1]) i++;
+  let i = 0; while (i < 4 && v > GAIT_V[i + 1]) i++;
   return lerp(tab[i], tab[i + 1], clamp((v - GAIT_V[i]) / (GAIT_V[i + 1] - GAIT_V[i]), 0, 1));
 }
 const angDiff = (a, c) => { const d = a - c; return Math.atan2(Math.sin(d), Math.cos(d)); };
 const footOf = p => (p.ref.foot === 'L' ? -1 : 1);
+// segundos até o próximo pé chegar à frente, a pelo menos `min` de agora: é quando a bola será tocada de novo
+function proxPasso(p, sp, min) {
+  const cyc = passo(sp) * p.height / 180 / Math.max(sp, 1.6); let t = Math.min((1.5 - p.gph) % 1, 1 - p.gph) * cyc; while (t < min) t += cyc * .5; return Math.min(t, .42);
+}
 function dribble(m, p, dx, dz, sprint, h) {
   const b = m.ball, dr = p.a.dribble, dl = hyp(dx, dz);
   const sx = b.x - p.x, sz = b.z - p.z, dist = hyp(sx, sz), sp = hyp(p.vx, p.vz);
@@ -1959,8 +1965,8 @@ function dribble(m, p, dx, dz, sprint, h) {
   if (p.tq && m.t >= p.tq.tc) { // o pé chegou: bate na bola, se ela estiver ao alcance da perna
     const q = p.tq; p.tq = null;
     if (dist < 1.05 && b.y < .5) {
-      const loose = still ? 0 : ((sprint ? .3 - dr * .16 : .04) + Math.abs(gauss(m)) * (sprint ? .14 : .04) * (1.1 - dr)) * clamp(sp / 6.5, .3, 1.15) * (userOn(m) === p ? 1 - m.assist * .4 : 1);
-      const T = q.T, D = still ? .36 : gait(GAIT_D, want) - .03 + loose, L = q.f * .1, ux = still ? p.fx : dx, uz = still ? p.fz : dz;
+      const loose = still ? 0 : ((sprint ? .2 - dr * .13 : .02) + Math.abs(gauss(m)) * (sprint ? .11 : .03) * (1.1 - dr)) * clamp(sp / 6.5, .3, 1.15) * (userOn(m) === p ? 1 - m.assist * .4 : 1);
+      const T = still || p.sk ? q.T : proxPasso(p, sp, .13), D = still ? .36 : gait(GAIT_D, want) - .03 + loose, L = q.f * (still ? .1 : -.07), ux = still ? p.fx : dx, uz = still ? p.fz : dz;
       let ax = wx - p.vx, az = wz - p.vz; const al = hyp(ax, az), tr = Math.min(T, al / 13), k = al ? Math.min(1, 13 * T / al) : 0; ax *= k; az *= k;      // onde o corpo estará no próximo toque
       const nx = p.x + p.vx * T + ax * (T - tr * .5) + ux * D - uz * L - b.x, nz = p.z + p.vz * T + az * (T - tr * .5) + uz * D + ux * L - b.z, n = hyp(nx, nz) || 1e-4;
       const v = still ? Math.sqrt(2 * SLIDE * n) : n / T + .5 * SLIDE * T, ix = nx / n * v - b.vx, iz = nz / n * v - b.vz, il = hyp(ix, iz) || 1;
@@ -1968,15 +1974,15 @@ function dribble(m, p, dx, dz, sprint, h) {
       p.tu = { t: m.t, f: q.f, x: b.x, z: b.z, nx: ix / il, nz: iz / il };
     }
   }
-  if (p.tq && !still && !p.tq.ja && p.tq.nx * dx + p.tq.nz * dz < .93 && p.tq.tc - m.t > .08) p.tq = null;      // mudou de rumo: troca o toque da passada pelo do corte
+  if (p.tq && !still && !p.tq.ja && p.tq.nx * dx + p.tq.nz * dz < .93 && p.tq.tc - m.t > .06) p.tq = null;      // mudou de rumo: troca o toque da passada pelo do corte
   if (!p.tq) {
-    const cyc = gait(GAIT_S, sp) * p.height / 180 / Math.max(sp, 1), psi = (p.gph + (foot > 0 ? .5 : 1)) % 1, left = (1 - psi) * cyc, pe = Math.abs(lat) < .1 ? foot : Math.sign(lat);
+    const cyc = passo(sp) * p.height / 180 / Math.max(sp, 1), eR = (1.5 - p.gph) % 1, eL = 1 - p.gph, prox = eR < eL ? 1 : -1, left = Math.min(eR, eL) * cyc, pe = Math.abs(lat) < .1 ? foot : Math.sign(lat);      // a cada passo, o pé que chega à frente leva a bola
     const mark = (tc, T, f) => { const l = hyp(sx, sz) || 1; p.tq = { t0: m.t, tc: m.t + tc, T, f, nx: still ? -sx / l : dx, nz: still ? -sz / l : dz }; };
     if (still) { if (since > .24 && (bs > .35 && bs > sp * .5 || hyp(sx - p.fx * .36, sz - p.fz * .36) > .2)) mark(.09, .25, pe); }
     else {
       const ahead = sx * dx + sz * dz, side = Math.abs(sx * -dz + sz * dx), cs = bs > .8 ? (b.vx * dx + b.vz * dz) / bs : 1, ag = p.sk ? .6 : 1;
-      if (since > .15 * ag && (cs < .93 || side > .3 && since > .22 || bs < want * .45 || ahead < .16)) mark(.075 * ag, p.sk ? .2 : .27, pe);
-      else if (left < .17 && since > .24) mark(Math.max(.06, left), clamp(cyc, .34, .62), foot);
+      if (since > .08 * ag && (cs < .93 || side > .3 && since > .22 || bs < want * .45 || ahead < .16)) mark(.055 * ag, p.sk ? .2 : .27, pe);
+      else if (left < .15 && since > .1) mark(Math.max(.05, left), clamp(cyc * .5, .2, .4), prox);
     }
   }
 }
@@ -2046,7 +2052,7 @@ function movePlayer(m, p, h) {
     }
     if (p.act && p.act.t >= p.act.dur) { if (p.act.name === 'slide') p.stun = .25; p.act = null; p.kick = p.kick && p.kick.done ? null : p.kick; p.tk = null; p.dive = null; }
   }
-  p.gph = (p.gph + (p.vx * p.fx + p.vz * p.fz < -.2 * sp ? -1 : 1) * sp * h / (gait(GAIT_S, sp) * p.height / 180) + 1) % 1;       // fase da passada
+  p.gph = (p.gph + (p.vx * p.fx + p.vz * p.fz < -.2 * sp ? -1 : 1) * sp * h / (passo(sp) * p.height / 180) + 1) % 1;       // fase da passada
   p.x += p.vx * h; p.z += p.vz * h;
   if (p.lt > 0) { p.lt -= h; p.x += p.lx * h; p.z += p.lz * h; }                  // passada extra para alcançar a bola no domínio
   p.x = clamp(p.x, -FX - 3, FX + 3); p.z = clamp(p.z, -FZ - 3, FZ + 3);

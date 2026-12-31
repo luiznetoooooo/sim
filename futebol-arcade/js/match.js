@@ -501,6 +501,7 @@ async function start(opts) {
     }
 
     /* ---------- Sincronização motor -> visão ---------- */
+    const embaixa = { name: 'embaixa', t: 0, dur: 99, ph0: 0, rt: 1 };                      // antes da bola rolar, seu jogador aquece com a bola
     function sync(alpha) {
       vm.players.length = 0;
       for (const p of m.players) {
@@ -595,6 +596,7 @@ async function start(opts) {
       const play = director.kind === 'jogo';
       for (const n of nets) n.o.visible = !(play && camera.position.x * n.s > 53.5 && camera.position.y < 7 && Math.abs(camera.position.z) < 9);
       const star = director.kind === 'gol' && director.cut && rig.inCinema ? camera.position.distanceTo(tmp.set(director.who.x, 1, director.who.z)) : 0;
+      const brinca = director.kind === 'abertura' && vm.userPlayer && vm.userPlayer.line !== 'G' && vm.userPlayer.onPitch !== false; if (brinca) vm.userPlayer.act = embaixa;
       for (const v of vm.players) {
         if (director.kind === 'cena' && cenas && cenas.owns(v)) continue;
         const q = ensureModel(v); if (!q) continue;
@@ -603,6 +605,7 @@ async function start(opts) {
         if (q.root.visible) q.update(v, vm, viewDt, camera);
       }
       if (referee && !(director.kind === 'cena' && cenas && cenas.juiz)) { referee.root.visible = director.kind !== 'replay' && director.kind !== 'cena' && !(play && Math.hypot(refP.x - camera.position.x, refP.z - camera.position.z) < 3.5); if (referee.root.visible && !paused) { moveReferee(viewDt); referee.update(refP, vm, viewDt, camera); } }
+      if (brinca && models.get(vm.userPlayer)) Players3D.bolaNoPe(models.get(vm.userPlayer), vm.userPlayer, vb);
       ball.update(vb, viewDt, camera);
       marks.update(vm.userPlayer, play && target, camera, real, play, vb);
       if (clima) clima.update(viewDt, camera, director.kind === 'jogo' ? m : null);
@@ -625,7 +628,7 @@ async function start(opts) {
     dbg.tick = tick; dbg.render = desenha; dbg.toPlay = toPlay; dbg.stop = () => { cancelAnimationFrame(raf); };
 
     sync(1); rig.update(0, vm);
-    rig.cinema({ kind: 'abertura', dur: 8 }); director.kind = 'abertura'; hud.setCinema('abertura');
+    rig.cinema({ kind: 'abertura', dur: 8, quem: !opts.drill && !mom && m.userPlayer && m.userPlayer.onPitch !== false && m.userPlayer.line !== 'G' && window.ASSETS.playerPack ? m.userPlayer : null }); director.kind = 'abertura'; hud.setCinema('abertura');
     hud.update(vm, 0); 
     { const amostra = [...models.values()].slice(0, 2); amostra.forEach(k => k._setLod(0)); im.aquece(scene, camera); }      // compila tudo antes da bola rolar
     { const fila = [...models.values()]; const vai = () => { if (over || !fila.length) return; fila.shift().aquece(); setTimeout(vai, 60); }; setTimeout(vai, 400); }

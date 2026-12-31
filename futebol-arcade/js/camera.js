@@ -366,6 +366,9 @@ function create(camera) {
       } else {
         pos.set(c.px, c.py, c.pz); look.set(lerp(sx * 48, o.x.v, 0.7), Math.max(0.8, o.y.v * 0.7), o.z.v * 0.8); fov = c.cam === 2 ? 27 : c.cam === 3 ? 50 : 42;
       }
+    } else if (c.kind === 'abertura' && c.quem && c.t < 4.2) {      // seu jogador fazendo embaixadinha, antes da vista do estádio
+      const u = c.quem, w = c.t / 4.2, g = Math.atan2(u.fz, u.fx) + lerp(0.75, 0.35, w), d = lerp(4.6, 3.9, w);
+      pos.set(u.x + Math.cos(g) * d, lerp(0.75, 1.05, w), u.z + Math.sin(g) * d); look.set(u.x + u.fx * 0.25, 1.02, u.z + u.fz * 0.25); fov = 36;
     } else if (c.kind === 'abertura') {
       const k = smooth(0, 1, Math.min(1, c.t / (c.dur || 8))), a = lerp(2.45, 1.75, k);
       const d = lerp(60, 34, k);

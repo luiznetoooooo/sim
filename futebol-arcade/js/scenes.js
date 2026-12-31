@@ -475,25 +475,16 @@ function forMatch(ctx) {
    * 'linha' (lado a lado, todos no mesmo gesto e no mesmo compasso), 'remo' (sentam em fila e remam).
    * rota: 'canto' (bandeirinha), 'fundo' (rente à linha de fundo), 'banco' (pela lateral até o banco), 'meio' (arco aberto de volta para o campo). abre: primeiros planos possíveis. */
   const FESTAS = [
-    { id: 'aviao', g: ['fe_aviao', 'fe_aviao'], ginga: 1.5, fim: 'grupo', rota: 'meio', abre: ['alto', 'costas', 'lateral'] },
-    { id: 'joelhos', g: ['fe_punho'], esp: 'joelho', fim: 'grupo', rota: 'canto', abre: ['frente', 'lateral', 'costas'] },
-    { id: 'escudo', g: ['fe_escudo', 'fe_escudo'], fim: 'ombro', rota: 'fundo', abre: ['frente', 'rosto', 'tele'] },
-    { id: 'orelha', g: ['fe_orelha', 'fe_orelha'], fim: 'passeio', rota: 'canto', abre: ['tele', 'costas', 'lateral'] },
-    { id: 'salto', g: ['fe_punho', 'fe_ceu'], esp: 'salto', fim: 'ombro', rota: 'canto', abre: ['baixa', 'rasante', 'frente'] },
-    { id: 'mortal', g: ['fe_punho', 'fe_ceu'], esp: 'acro', ac: ['fe_mortal', 1.08, 1.4], fim: 'grupo', rota: 'canto', abre: ['lateral', 'frente', 'tele'] },
-    { id: 'estrela', g: ['fe_aviao', 'fe_punho'], esp: 'acro', ac: ['fe_estrela', 1.7, 1.7], fim: 'ombro', rota: 'banco', abre: ['lateral', 'tele', 'alto'] },
-    { id: 'ponte', g: ['fe_chama', 'fe_ceu'], esp: 'acro', ac: ['fe_mao', 1.6, 1.7], fim: 'passeio', rota: 'fundo', abre: ['lateral', 'frente', 'tele'] },
-    { id: 'voo', g: ['fe_punho', 'fe_punho'], esp: 'acro', ac: ['fe_voo', 1.05, 4.6], fim: 'grupo', rota: 'canto', abre: ['lateral', 'rasante', 'tele'] },
-    { id: 'rodopio', g: ['fe_dedo', 'fe_ceu'], esp: 'acro', ac: ['fe_rodopio', .9, 1.6], fim: 'ombro', rota: 'fundo', abre: ['frente', 'baixa', 'tele'] },
+    { id: 'estrela', g: ['fe_ceu', 'fe_soco'], esp: 'acro', ac: ['fe_estrela', 1.7, 1.7], fim: 'ombro', rota: 'banco', abre: ['lateral', 'tele', 'alto'] },
+    { id: 'joelhos', g: ['fe_ceu', 'fe_ceu'], esp: 'joelho', fim: 'grupo', rota: 'canto', abre: ['frente', 'lateral', 'costas'] },
+    { id: 'pulo', g: ['fe_soco', 'fe_soco'], esp: 'acro', ac: ['fe_pulo', 1.53, 2.2], fim: 'grupo', rota: 'canto', abre: ['frente', 'baixa', 'tele'] },
+    { id: 'ceu', g: ['fe_ceu', 'fe_ceu'], fim: 'passeio', rota: 'banco', abre: ['rosto', 'baixa', 'tele'] },
+    { id: 'mortal', g: ['fe_ceu', 'fe_soco'], esp: 'acro', ac: ['fe_mortal', 1.08, 1.4], fim: 'grupo', rota: 'canto', abre: ['lateral', 'frente', 'tele'] },
+    { id: 'ponte', g: ['fe_soco2', 'fe_ceu'], esp: 'acro', ac: ['fe_mao', 1.6, 1.7], fim: 'passeio', rota: 'fundo', abre: ['lateral', 'frente', 'tele'] },
+    { id: 'voo', g: ['fe_ceu', 'fe_dupla'], esp: 'acro', ac: ['fe_voo', 1.05, 4.6], fim: 'grupo', rota: 'canto', abre: ['lateral', 'rasante', 'tele'] },
+    { id: 'rodopio', g: ['fe_soco2', 'fe_ceu'], esp: 'acro', ac: ['fe_rodopio', .9, 1.6], fim: 'ombro', rota: 'fundo', abre: ['frente', 'baixa', 'tele'] },
     { id: 'vibra', g: ['fe_soco', 'fe_dupla'], fim: 'grupo', rota: 'canto', abre: ['frente', 'rosto', 'tele'] },
-    { id: 'raca', g: ['fe_soco2', 'fe_soco'], fim: 'ombro', rota: 'fundo', abre: ['costas', 'baixa', 'lateral'] },
-    { id: 'ceu', g: ['fe_dedo', 'fe_ceu'], fim: 'passeio', rota: 'banco', abre: ['rosto', 'baixa', 'tele'] },
-    { id: 'maestro', g: ['fe_chama', 'fe_chama'], fim: 'grupo', rota: 'fundo', abre: ['costas', 'rasante', 'baixa'] },
-    { id: 'bracos', g: ['fe_ceu', 'fe_punho'], fim: 'ombro', rota: 'banco', abre: ['alto', 'frente', 'tele'] },
-    { id: 'giro', g: ['fe_giro', 'fe_giro'], fim: 'grupo', rota: 'banco', abre: ['lateral', 'rasante', 'tele'] },
-    { id: 'berco', g: ['fe_dedo', 'fe_berco'], fim: 'linha', junto: 'fe_berco', rota: 'canto', abre: ['tele', 'rosto', 'alto'] },
-    { id: 'danca', g: ['fe_chama', 'fe_punho'], fim: 'linha', junto: 'fe_danca', rota: 'canto', abre: ['rasante', 'lateral', 'alto'] },
-    { id: 'remo', g: ['fe_punho', 'fe_ceu'], fim: 'remo', junto: 'fe_remo', rota: 'fundo', abre: ['costas', 'baixa', 'alto'] }
+    { id: 'raca', g: ['fe_soco2', 'fe_soco'], fim: 'ombro', rota: 'fundo', abre: ['costas', 'baixa', 'lateral'] }
   ];
   /* Abraço andando: a (ao lado de b) passa o braço por cima dos ombros de b; b segura as costas de quem chegou. As mãos seguem o corpo do outro. */
   const lat = a => { const w = a.model._S.yaw || 0; return V(Math.cos(w), 0, -Math.sin(w)); }, frt = a => { const w = a.model._S.yaw || 0; return V(Math.sin(w), 0, Math.cos(w)); };
@@ -504,7 +495,7 @@ function forMatch(ctx) {
   };
   const afaga = (a, b, s) => { let t = Math.random() * 3; a.view.maos = { [s > 0 ? 'L' : 'R']: { p: () => { t += 1 / 60; return b.model.joint(5, null, [-s * 0.02, 0.2 + Math.max(0, Math.sin(t * 13)) * 0.06, -0.03]); }, n: V(0, -1, 0), d: () => frt(b), cot: [0.7, -0.4, 0], v: 7 } }; a.view.dedos = 'base'; };
   const solta = L => L.forEach(a => { delete a.view.maos; a.view.dedos = null; });
-  const VIBRA = ['fe_punho', 'fe_ceu', 'fe_aviao', 'fe_chama', 'fe_dedo'];
+  const VIBRA = ['fe_ceu', 'fe_soco', 'fe_dupla', 'fe_soco2'];
   /* As últimas usadas ficam na carreira (ctx.memoria) e valem de um jogo para o outro. */
   const memo = ctx.memoria || (window._festas = window._festas || {}), usadas = memo.festas = memo.festas || [], cams = memo.cams = memo.cams || [];
   const sorteia = (L, usados, n) => { const q = L.filter(x => !usados.includes(x)), x = rnd(q.length ? q : L); usados.push(x); while (usados.length > n) usados.shift(); return x; };
@@ -541,11 +532,11 @@ function forMatch(ctx) {
       const a = borrow('m' + i, v); ini(a); let dx = v.x + mx - U.x, dz = v.z + mz - U.z; const d = Math.hypot(dx, dz) || 1, max = 7.5 + i * 3.2, min = 3.2 + i * 1.6; let k = clamp(d, min, max) / d;
       if (dx * fx + dz * fz > -1) { dx = -fx * d - fz * (i % 2 ? -1 : 1) * d * 0.5; dz = -fz * d + fx * (i % 2 ? -1 : 1) * d * 0.5; k *= 0.9; }                 // ninguém surge na frente dele
       a.place(U.x + dx * k, U.z + dz * k, fx, fz); a.embala(fx * 5, fz * 5); a.corre('eu', { slot: atras[i], vel: 7.6 - i * 0.2, ac: 5.5, espera: i * 0.18 }); a.look('eu'); a.perto = true; grito(a, 'grito');
-      a.ent = 0.25 + i * 0.35 + Math.random() * 0.4; a.vib = VIBRA[(i * 2 + Math.floor(Math.random() * 2)) % VIBRA.length]; return a;
+      a.ent = i === 1 ? 0.5 : 99; a.vib = VIBRA[(i * 2 + Math.floor(Math.random() * 2)) % VIBRA.length]; return a;
     });
-    mates.slice(n).forEach((v, i) => { const a = borrow('r' + i, v); ini(a); a.corre('eu', { slot: [-4.5 - (i % 3) * 1.6, (i % 2 ? 1 : -1) * (1.4 + i * 0.5)], vel: 5.2 + (i % 4) * 0.5, espera: Math.random() * 1.4 }).look('eu'); if (i % 3) gesto(a, VIBRA[i % VIBRA.length], 2.5 + i * 0.6); });
+    mates.slice(n).forEach((v, i) => { const a = borrow('r' + i, v); ini(a); a.corre('eu', { slot: [-4.5 - (i % 3) * 1.6, (i % 2 ? 1 : -1) * (1.4 + i * 0.5)], vel: 5.2 + (i % 4) * 0.5, espera: Math.random() * 1.4 }).look('eu');  });
     // goleiro do time e adversários
-    all.filter(v => v.team === team && v !== who && v.ref.pos === 'GK').forEach(v => { const a = borrow('gm', v); ini(a); a.corre([v.x * 0.6, v.z], { vel: 3.2 }); gesto(a, 'fe_punho'); });
+    all.filter(v => v.team === team && v !== who && v.ref.pos === 'GK').forEach(v => { const a = borrow('gm', v); ini(a); a.corre([v.x * 0.6, v.z], { vel: 3.2 }); gesto(a, 'fe_ceu'); });
     const bola = { x: m.ball.x, y: m.ball.y, z: m.ball.z, vy: 0, vx: clamp(m.ball.vx, -3, 3), vz: clamp(m.ball.vz, -3, 3) }; let dono = null, gk = null;
     all.filter(v => v.team !== team).forEach((v, i) => {
       const a = borrow('a' + i, v); ini(a); grito(a, 'triste'); if (!a.view.act || a.view.act.name.indexOf('fe_')) { const cai = a.view.act && /fall|slide|dive/.test(a.view.act.name); if (!cai) gesto(a, 'sad', 9 + (i % 3) / 97 + 0.002, {}); }
@@ -587,7 +578,7 @@ function forMatch(ctx) {
       if (passo === 0 && t > 0.12) { passo = 1; gesto(U, F.g[0], 9, { ph0: 0, rt: 1 }); }
       if (passo === 1 && t > t1) {
         passo = 2; d.marca(true);
-        if (F.esp === 'joelho') { U.act('fe_joelho', 2.6); saltoT = t + 0.32; }
+        if (F.esp === 'joelho') { U.act('fe_joelho', 2.75); saltoT = t + 0.32; }
         else if (F.esp === 'salto') { U.ritmo(5.2); U.act('fe_salto', 1.06); saltoT = t + 1.06; }
         else if (F.esp === 'acro') { U.ritmo(F.ac[2], 12); U.act(F.ac[0], F.ac[1]); saltoT = t + F.ac[1]; M.forEach((a, i) => { if (a.mov) a.mov.slot = [-3.1 - i * 0.7, (i % 2 ? -1 : 1) * (1.7 + i * 0.35)]; }); } // os outros abrem espaço para a acrobacia
         else { U.ritmo(5.3, 3); gesto(U, F.g[1], 9, { ph0: 0, rt: 1 }); }
@@ -603,14 +594,14 @@ function forMatch(ctx) {
           U.raio = 0.25; U.corre([X, Z], { vel: 4, fr: 6 }); U.para2 = t + 0.65; const g = Math.atan2(alvo[1] - Z, alvo[0] - X) + (remo ? -dir.lado * 1.35 : 0), gx = Math.cos(g), gz = Math.sin(g); U.alvo2 = [X + gx * 30, Z + gz * 30];
           M.forEach((a, i) => { a.raio = 0.25; const s = remo ? [-0.98 * (i + 1), 0] : [-0.12 * (i > 1 ? 2 : 1), [1.02, -1.02, 2.06, -2.06][i]]; a.lug = [X + gx * s[0] - gz * s[1], Z + gz * s[0] + gx * s[1]]; a.alvo2 = [a.lug[0] + gx * 30, a.lug[1] + gz * 30]; a.corre(a.lug, { vel: 6.2, ac: 6, fr: 6 }); });
         } else if (F.fim === 'ombro' && F.esp !== 'joelho') {
-          U.ritmo(2.7, 2.2); gesto(U, rnd(['fe_dedo', 'fe_punho'])); const s = [[-0.04, 0.5], [-0.04, -0.5], [-1.25, 0.35], [-1.6, -0.8]];
+          U.ritmo(2.7, 2.2); gesto(U, rnd(['fe_soco2', 'fe_ceu'])); const s = [[-0.04, 0.5], [-0.04, -0.5], [-1.25, 0.35], [-1.6, -0.8]];
           M.forEach((a, i) => { a.corre('eu', { slot: s[i], vel: 6.5, ac: 5 }); a.lado = i; if (i < 2) a.raio = 0.1; }); U.raio = 0.1;
         } else if (F.fim === 'passeio') {
-          U.ritmo(1.5, 2); U.encara([U.x - sx * 14, sz * 50]); gesto(U, F.g[1] === 'fe_chama' ? 'fe_chama' : 'fe_escudo');
+          U.ritmo(1.5, 2); U.encara([U.x - sx * 14, sz * 50]); gesto(U, 'fe_ceu');
           M.forEach((a, i) => a.corre('eu', { slot: [[-0.7, -0.75], [0.95, -0.95], [-1.7, 0.6], [-2.2, -1.2]][i].map((q, j) => (j ? q * -sx * sz : q)), vel: 6, ac: 5 }));
         } else {
           const anda2 = () => { const v = U.view, l = Math.hypot(v.fx, v.fz) || 1, ex = clamp(U.x + v.fx / l * 4, -47, 47); U.corre([[U.x, U.z], [ex, clamp(U.z + sz * 1.6, -32.5, 32.5)], [clamp(ex - sx * 9, -46, 46), sz * 32.5]], { vel: 1.7, ac: 3 }); };
-          if (F.esp === 'joelho') { U.corre([U.x, U.z], { vel: 0.05 }).act('fe_ergue', 1.0); U.ergue = t + 1; U.anda2 = anda2; } else { U.ritmo(1.7, 3); gesto(U, 'fe_punho'); }
+          if (F.esp === 'joelho') { U.corre([U.x, U.z], { vel: 0.05 }).act('fe_ergue', 1.0); U.ergue = t + 1; U.anda2 = anda2; } else { U.ritmo(1.7, 3); gesto(U, 'fe_soco'); }
           U.raio = 0.1; M.forEach((a, i) => { a.corre('eu', { slot: [[-0.04, 0.5], [-0.04, -0.5], [-0.62, 0.12], [0.35, dir.lado * -1.25]][i], vel: 5.6, ac: 5 }); a.raio = i < 3 ? 0.1 : 0.45; });
         }
       }
@@ -626,9 +617,9 @@ function forMatch(ctx) {
           if (a.junto) return; const s = a.mov && a.mov.slot, w = U.view; if (!s) return;
           const q = Math.hypot(w.x + w.fx * s[0] - w.fz * s[1] - a.x, w.z + w.fz * s[0] + w.fx * s[1] - a.z); if (q > 0.55) return;
           a.junto = true; if (!chegou++) d.marca();
-          if (F.fim === 'ombro' && F.esp !== 'joelho') { a.mov.vel = 5; if (i < 2) { a.view.act = null; if (i === 1) U.view.act = null; enlaca(a, U, i ? -1 : 1); } else gesto(a, i % 2 ? 'fe_punho' : 'clap', 20); }
-          else if (F.fim === 'passeio') { if (i < 2) a.encara([a.x - sx * 14, sz * 50]); gesto(a, ['clap', 'fe_punho', 'fe_chama', 'fe_ceu'][i], 20); }
-          else { a.mov.vel = 2.6; if (i < 2) { a.view.act = null; if (U.view.act && U.view.act.name === 'fe_punho') U.view.act = null; enlaca(a, U, i ? -1 : 1); } else if (i === 2) { a.view.act = null; afaga(a, U, 1); } else gesto(a, 'clap', 20); }
+          if (F.fim === 'ombro' && F.esp !== 'joelho') { a.mov.vel = 5; if (i < 2) { a.view.act = null; if (i === 1) U.view.act = null; enlaca(a, U, i ? -1 : 1); } else gesto(a, VIBRA[i % VIBRA.length], 20); }
+          else if (F.fim === 'passeio') { if (i < 2) a.encara([a.x - sx * 14, sz * 50]); gesto(a, VIBRA[(i + 1) % VIBRA.length], 20); }
+          else { a.mov.vel = 2.6; if (i < 2) { a.view.act = null; if (U.view.act && U.view.act.name === 'fe_soco') U.view.act = null; enlaca(a, U, i ? -1 : 1); } else if (i === 2) { a.view.act = null; afaga(a, U, 1); } else gesto(a, 'fe_soco2', 20); }
         });
       }
     };
@@ -856,18 +847,17 @@ function forMatch(ctx) {
     const x0 = px - 0.47, x1 = px + 0.49; U.place(x0, z, 1, 0); W.place(x1, z, -1, 0); para(U, px + 90, z); para(W, px - 90, z); U.look('premio'); W.look(id); gestoFace(U, 'feliz'); gestoFace(W, 'feliz'); gesto(W, 'talk', 40); gesto(U, 'listen', 40);
     /* o troféu: peito de quem entrega > meio dos dois > peito do craque > alto */
     const kU = U.model.look.height, kW = W.model.look.height, sv = q => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); }; let T2 = 0, alto = 0; const ease = (t0, d) => sv((T2 - t0) / d);
-    const onde = () => { const a = no(W, 0, 1.08 * kW, 0.34), b = V(px + 0.02, 1.13 * (kU + kW) / 2, z), c = no(U, 0.02, 1.1 * kU, 0.34), h = no(U, 0.27, 1.955 * kU, 0.1), k = ease(1.35, 0.75), s1 = alto * alto * (3 - 2 * alto); a.lerp(b, ease(0.25, 0.6)).lerp(c, k); if (alto) { a.lerp(h, s1); a.add(eixoDe(U, 0.1 * Math.sin(Math.PI * s1), 0, 0.12 * Math.sin(Math.PI * s1))); if (T2 > 3) a.y += Math.sin((T2 - 3) * 5.2) * 0.022; } return a; };
-    W.view.maos = lados(W, onde, 0.062, 0.04, 0.12, () => 0.16 * ease(1.24, 0.3), 80); W.view.dedos = 'bola'; const mU = lados(U, onde, 0.062, 0.05, 0.12, () => 0.14 * (1 - ease(0.72, 0.35)) + 0.16 * ease(2.2, 0.25), 16), mR = apoia(U, onde, () => -0.75 + 3.0 * sv(alto), () => 0.24 * (1 - ease(0.78, 0.36)));
+    const onde = () => { const a = no(W, 0, 1.08 * kW, 0.34), b = V(px + 0.02, 1.13 * (kU + kW) / 2, z), c = no(U, 0.02, 1.1 * kU, 0.34), h = no(U, 0, 1.9 * kU, 0.2), k = ease(1.35, 0.75), s1 = alto * alto * (3 - 2 * alto); a.lerp(b, ease(0.25, 0.6)).lerp(c, k); if (alto) { a.lerp(h, s1); a.add(eixoDe(U, 0.1 * Math.sin(Math.PI * s1), 0, 0.12 * Math.sin(Math.PI * s1))); if (T2 > 3) a.y += Math.sin((T2 - 3) * 5.2) * 0.022; } return a; };
+    W.view.maos = lados(W, onde, 0.062, 0.04, 0.12, () => 0.16 * ease(1.24, 0.3), 80); W.view.dedos = 'bola'; const mU = lados(U, onde, 0.062, 0.05, 0.12, () => 0.14 * (1 - ease(0.72, 0.35)) + 0.16 * ease(2.2, 0.25), 16); for (const q of [mU.R, mU.L]) q.d = () => { const e = sv(alto); return eixoDe(U, 0, 0.15 + 0.85 * e, 1 - 0.85 * e); }; const mR = apoia(U, onde, () => -0.75 + 3.0 * sv(alto), () => 0.24 * (1 - ease(0.78, 0.36)));
     M.slice(0, 4).forEach((a, i) => { a.livre = true; a.place(px - 2.7 - i * 0.85, z + 0.1 - (i % 2) * 0.7, 1, -0.3); para(a, px, z); a.look(id); gesto(a, i % 2 ? 'clap' : 'palmas_alto', 40); });
     tarja(`<small>Melhor em campo</small><b>${esc(p.name)}</b><em>${txt}</em>`, 'craque');
     return { dur: 6.4, alvo: id, cut: [{ dur: 2.0, at: [px - 0.5, 1.5, z - 3.3], look: [px, 1.32, z], fov: 37, to: { at: [px - 0.2, 1.48, z - 3.0] }, mao: 0.8 }, { dur: 2.0, at: [px - 1.35, 1.35, z - 3.1], look: [px - 0.5, 1.62, z], fov: 29, to: { at: [px - 1.1, 1.3, z - 3.0], look: [px - 0.5, 1.84, z], fov: 31 }, mao: 0.8 }, { dur: 9, at: [px - 3.0, 1.2, z - 5.8], look: [px - 1.2, 1.32, z], fov: 42, to: { at: [px - 2.4, 1.3, z - 6.6] }, mao: 0.6 }],
       tick(_, t) {
         T2 = t; alto = clamp((t - 2.35) / 0.6, 0, 1);
-        if (passo === 0 && t > 0.42) { passo = 1; U.view.dedos = 'base'; U.view.maos = { R: mR, L: mU.L }; }
+        if (passo === 0 && t > 0.42) { passo = 1; U.view.dedos = 'base'; U.view.maos = mU; }
         if (passo === 1 && t > 1.54) { passo = 2; delete W.view.maos; W.view.dedos = null; }
         if (passo === 2 && t > 1.75) { passo = 3; gesto(U, 'trofeu', 40, { ph0: 0 }); U.look([px - 0.6, 1.5, z - 9]); U.encara([px - 0.8, z - 9]); W.look(id); W.encara([px - 1.4, z - 2.2]); gesto(W, 'clap', 40); }
-        if (passo === 3 && t > 2.35) { passo = 4; gesto(U, 'trofeu_alto', 40, { ph0: 0, rt: 1 }); gestoFace(U, 'grito'); }
-        if (passo === 4 && t > 2.46 && U.view.maos.L) delete U.view.maos.L;
+        if (passo === 3 && t > 2.35) { passo = 4; gesto(U, 'taca', 40, { ph0: 0, rt: 1 }); gestoFace(U, 'grito'); }
       },
       pos() { const o = onde(); obT.visible = true; obT.position.copy(o); obT.rotation.set(0, U.model._S.yaw || 0, 0); } };
   }
@@ -875,11 +865,11 @@ function forMatch(ctx) {
   function levanta(nomeT, U, M, poe, papel) {
     const x = 0, z = 6, tc = obj.taca(), K = m.teams[userTeam].kit || {}; const f = obj.papel([K.shirt || '#ffffff', K.shirt2 || '#ffd21f', '#ffd21f', '#ffffff'], x, z + 1, 5.5, ctx.quality === 'baixa' ? 200 : 380); poe(f);
     Object.values(dir.actors).forEach((a, i) => { if (a === U || M.includes(a)) return; a.place(x + (i % 2 ? 1 : -1) * (14 + i), -12 - i, 0, -1); a.corre([a.x, -30], { vel: 1.1 }); });
-    U.encara(null); U.place(x, z, 0, 1); para(U, x, 90); U.look([x, 7, 40]); gesto(U, 'trofeu', 40, { ph0: 0 }); M.forEach((a, i) => { const s = [[-0.95, -0.25], [0.98, -0.3], [-1.75, 0.15], [1.8, 0.1], [0.25, -1.05]][i]; a.livre = true; a.place(x + s[0], z + s[1], -s[0] * 0.35, 1); para(a, x - s[0] * 0.2, z + 8); a.look('eu'); gesto(a, ['clap', 'fe_punho', 'clap', 'fe_ceu', 'fe_punho'][i]); gestoFace(a, 'grito'); });
+    U.encara(null); U.place(x, z, 0, 1); para(U, x, 90); U.look([x, 7, 40]); gesto(U, 'trofeu', 40, { ph0: 0 }); M.forEach((a, i) => { const s = [[-0.95, -0.25], [0.98, -0.3], [-1.75, 0.15], [1.8, 0.1], [0.25, -1.05]][i]; a.livre = true; a.place(x + s[0], z + s[1], -s[0] * 0.35, 1); para(a, x - s[0] * 0.2, z + 8); a.look('eu'); gesto(a, ['fe_soco2', 'fe_soco', 'clap', 'fe_soco', 'fe_soco2'][i]); gestoFace(a, 'grito'); });
     tarja(`<small>${esc(nomeT)}</small><b>Campeão!</b><em>${esc(m.teams[userTeam].name)}</em>`, 'craque'); let subiu = false, tq = 0, alto = 0; const kU = U.model.look.height, sv = q => q * q * (3 - 2 * q), onde = () => { const s1 = sv(alto), a = no(U, 0, 0.9 * kU, 0.38).lerp(no(U, 0, 1.98 * kU, 0.16), s1); a.add(eixoDe(U, 0, 0, 0.16 * Math.sin(Math.PI * s1))); if (subiu) a.y += Math.sin((tq - 1.6) * 6) * 0.03 * s1; return a; };
     const mt = lados(U, onde, 0.1, 0.045); for (const q of [mt.R, mt.L]) q.d = () => eixoDe(U, 0, 0.15 + 0.85 * sv(alto), 1 - 0.85 * sv(alto)); U.view.maos = mt; U.view.dedos = 'bola';
     return { dur: 7.4, alvo: 'eu', cut: [{ dur: 1.9, at: [x + 0.7, 1.25, z + 4], look: [x, 1.32, z], fov: 34, to: { at: [x + 0.3, 1.15, z + 3.7] }, mao: 0.9 }, { dur: 2.4, at: [x - 1.6, 0.55, z + 4.6], look: [x, 1.6, z], fov: 42, to: { at: [x - 0.6, 0.6, z + 4.4] }, mao: 0.9 }, { dur: 9, at: [x + 4.2, 2.6, z + 7.6], look: [x, 1.35, z], fov: 34, to: { at: [x + 2, 4.2, z + 9] }, mao: 0.4 }],
-      tick(_, t) { f(Math.max(0, t - tq)); tq = t; alto = clamp((t - 1.6) / 0.55, 0, 1); if (!subiu && t > 1.6) { subiu = true; gesto(U, 'taca', 40, { ph0: 0, rt: 1 }); gestoFace(U, 'grito'); M.forEach((a, i) => gesto(a, ['fe_punho', 'fe_vibra', 'palmas_alto', 'fe_punho', 'fe_vibra'][i])); } },
+      tick(_, t) { f(Math.max(0, t - tq)); tq = t; alto = clamp((t - 1.6) / 0.55, 0, 1); if (!subiu && t > 1.6) { subiu = true; gesto(U, 'taca', 40, { ph0: 0, rt: 1 }); gestoFace(U, 'grito'); M.forEach((a, i) => gesto(a, ['fe_ceu', 'fe_dupla', 'fe_soco', 'fe_ceu', 'fe_dupla'][i])); } },
       pos() { tc.visible = true; tc.position.copy(onde()); tc.rotation.set(0, U.model._S.yaw || 0, 0); } };
   }
 

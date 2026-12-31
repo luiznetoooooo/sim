@@ -33,3 +33,6 @@ Caimento da camisa por pose (`js/assets/player-cloth.js`): simulação de tecido
 ## Movimentos novos (v26)
 - **CMU Graphics Lab Motion Capture Database** (mocap.cs.cmu.edu; conversão BVH em una-dinosauria/cmu-mocap): 26 movimentos de chute, lançamento, cabeceio, corrida, freada, arrancada, virada, marcação, queda, mancar e acrobacia. Arquivos usados incluem 74_05, 74_03, 10_06, 143_06, 118_12, 124_11, 127_23, 139_16 e 102_25. Os dados podem entrar em produtos, mas não ser revendidos como dados. Crédito pedido: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 - **FreeMotionPack1**, J-Beardmore (github.com/J-Beardmore/FreeMotionPack1), CC0 1.0: 9 gestos (`re_*`, `fe_soco`, `fe_soco2`, `fe_dupla`).
+
+## Mocap Pack 5 (Anderson Rohr)
+21 movimentos de futebol (condução, embaixadinha, lateral, chutes, pênaltis, comemorações, goleiro, marcação e cartões), https://andersonrohr.gumroad.com/l/mocap_pack5. Uso pessoal e comercial em jogos; proibida a redistribuição avulsa. Por isso `js/assets/player-pack.js` fica fora do repositório; sem ele o jogo usa os movimentos antigos.

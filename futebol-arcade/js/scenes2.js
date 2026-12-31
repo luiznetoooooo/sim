@@ -137,15 +137,15 @@ function junta(C0, ctx) {
   /* Juiz ergue o cartão para `quem`. novo = o cartão ainda não está no motor; dois = segundo amarelo, vira vermelho. */
   function erguer(J, quem, o, tick0) {
     const red = o.red && !o.dois;
-    return { dur: o.dois ? 2.7 : o.dur || 1.75, run() {
+    return { dur: o.dois ? 3.4 : o.dur || 1.75, run() {
       const s = quem.x - J.x, c = quem.z - J.z, l = Math.hypot(s, c) || 1, ux = s / l, uz = c / l; if (o.novo) Engine.advertir(m, quem.view.src || quem.view); J.verm = false; cartao.cor(red); cartao.visible = false; J.view.maos = null;
       anda(J, { alvo: null, x: quem.x - ux * 1.3, z: quem.z - uz * 1.3, vel: 1.9, ac: 7, olha: () => [quem.x, quem.z] }); J.act('jz_cartao', 1.45); J.view.act.t = 0.12; J.look(quem.id); quem.look('juiz'); quem.act('br_reclama', 30); quem.view.maos = quem.view.dedos = null; quem.perto = J.perto = true;
       if (quem.g) anda(quem, { alvo: null, x: quem.x, z: quem.z, olha: () => [J.x, J.z] }); quem.model.face({ mood: 'triste' }); J.model.face({ mood: null });
       const w = o.lado || 1; dir.cut([{ at: [quem.x + ux * 0.95 - uz * w * 0.72, 1.32, quem.z + uz * 0.95 + ux * w * 0.72], look: [quem.x - ux * 1.3, 1.72, quem.z - uz * 1.3], fov: 37, mao: 0.8, to: { fov: 33 }, dur: 9 }], 'juiz');
     }, tick(d, t) {
-      if (tick0) tick0(d, t); const f = J.view.act && J.view.act.name === 'jz_cartao' ? J.view.act.t / J.view.act.dur : 1; if (!J.view.act) J.hold('jz_cartao', 1);
-      cartao.visible = f > 0.36; if (cartao.visible) seguraCartao(J);
-      if (o.dois && t > 1.35 && !J.verm) { J.verm = true; cartao.cor(true); J.act('jz_cartao', 1.1); J.view.act.t = 0.42; }
+      if (tick0) tick0(d, t); const f = J.view.act && /^jz_(cartao|vermelho)$/.test(J.view.act.name) ? J.view.act.t / J.view.act.dur : 1; if (!J.view.act) J.hold(J.verm ? 'jz_vermelho' : 'jz_cartao', 1);
+      cartao.visible = J.verm ? f > 0.46 : f > 0.36; if (cartao.visible) seguraCartao(J);
+      if (o.dois && t > 1.5 && !J.verm) { J.verm = true; cartao.cor(true); J.act('jz_vermelho', 1.3); }
     } };
   }
 

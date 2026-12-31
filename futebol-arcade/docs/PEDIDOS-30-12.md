@@ -197,3 +197,7 @@ Fora: liga europeia, estaduais jogáveis, seleção jogável, quedas novas, come
 - Logos das competições em `img/comp/`: **fora do git, porque este repositório é público**. Ficam só no artifact privado. Tirar antes de abrir o link para outras pessoas. Estaduais seguem com emblema próprio.
 - Acervos para depois: pacote de futebol de Anderson Rohr (Gumroad, 21 clipes; não pode ser redistribuído solto, então os clipes também não podem ir para o git público), Cinevva (CC0), KinemIQ (CC0/CC BY), 100STYLE (CC BY).
 - Pendente: Início horizontal com calendário da semana e o celular.
+
+## v27: pacote de movimentos e condução
+Bola tocada a cada passada; passadas do motor iguais às da animação; corridas endireitadas; passo de lado só devagar. Pacote Rohr em `player-pack.js` (opcional, `usaPacote()` em players3d.js). Comemorações refeitas em cima de movimentos gravados; companheiros correm com o balanço natural. Troféu com as duas mãos. Sola na bola parada, embaixadinha na abertura.
+Próxima etapa pedida: melhoria gráfica completa (rostos primeiro).
