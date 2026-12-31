@@ -28,7 +28,8 @@
   var BOOTS = [
     ['#f4f5f7', '#15181d', '#e33b2e'], ['#14161a', '#f2f2f2', '#c9a24a'], ['#e8372c', '#ffffff', '#1a1a1a'], ['#d8f13a', '#111418', '#111418'],
     ['#2f7df0', '#f4f6ff', '#0b1c3a'], ['#ff6a1f', '#141414', '#fff3e6'], ['#f25fa8', '#fff', '#2b1230'], ['#21d3b8', '#0d1f22', '#ffffff'],
-    ['#d9b04a', '#1a1408', '#fff6dc'], ['#7a3ff2', '#ffffff', '#d8f13a'], ['#0b0c0e', '#0b0c0e', '#3a3d44'], ['#0d7a4a', '#ffe14a', '#ffffff']
+    ['#d9b04a', '#1a1408', '#fff6dc'], ['#7a3ff2', '#ffffff', '#d8f13a'], ['#0b0c0e', '#0b0c0e', '#3a3d44'], ['#0d7a4a', '#ffe14a', '#ffffff'],
+    ['#ffffff', '#c9a24a', '#c9a24a'], ['#0b1e4f', '#5ad1ff', '#ffffff'], ['#e6b422', '#fff6d0', '#1a1408'], ['#101014', '#ffcf3a', '#ffcf3a']      // 12 a 15: liberadas pela História
   ];
   // parâmetros por qualidade: tamanho de textura e distâncias de troca de LOD (m)
   var Q = {

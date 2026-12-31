@@ -776,6 +776,7 @@ function applyResult(C, fx, res) {
   for (const id in C.out) if (--C.out[id][1] <= 0) delete C.out[id]; if (wasSusp) u.suspended--;
   if (x) {
     x.rating = r1(clamp(+x.rating || 6.3, 0, 10)); const mf = clamp(x.minutes / 60, .3, 1), R = x.rating; rep.rating = R; C.last.push(R); if (C.last.length > 10) C.last.shift(); C.apps++;
+    if (CONT.includes(k)) C.contG = (C.contG || 0) + 1;
     S.games++; if (sel.status === 'titular') S.starts++; S.minutes += Math.round(x.minutes); S.goals += x.goals; S.assists += x.assists; S.ratingSum = r1(S.ratingSum + R); S.avg = Math.round(S.ratingSum / S.games * 100) / 100; S.yellow += +x.yellow; S.red += +x.red; S.saves += x.saves; S.passes += x.passes; S.passOk += x.passOk; S.tackles += x.tackles; S.shots += x.shots; S.sot = (S.sot || 0) + (x.sot || 0); S.dribbles = (S.dribbles || 0) + (x.dribbles || 0); if (!ga && ['GK', 'CB', 'LB', 'RB'].includes(u.pos)) S.cleanSheets++;
     const best = Math.max(0, ...(res.players || []).filter(p => p.id !== u.id && !p.isUser).map(p => p.rating || 0)); if (R >= 7 && R > best) { S.motm = (S.motm || 0) + 1; rep.motm = true; D.fans += 2; }
     // objetivos
@@ -812,6 +813,7 @@ function applyResult(C, fx, res) {
   if (x) { C.seca = x.goals ? 0 : seca0 + 1; C.parado = 0; } else if (u.injury) C.parado = 1;
   C.talks = C.talks.filter(t => C.week - t.w <= (t.k.slice(0, 2) === 'p:' || !TALKS[t.k] ? 0 : 4)); C.trainingLeft = 2; C.trainWeek = 0; C.bought = [];
   coachWatch(C, rep); refreshUser(C);
+  rep.chapters = checkChapters(C); for (const c of rep.chapters) { rep.xp = (rep.xp || 0) + c.xp; rep.points = (rep.points || 0) + ganhaXp(C, c.xp); }
   rep.achievements = checkAchievements(C); if (rep.achievements.length) { const g = rep.achievements.reduce((n, a) => n + a.xp, 0), need = 92 + Math.max(0, u.age - 22) * 6; rep.xp = (rep.xp || 0) + g; u.xp += g; while (u.xp >= need) { u.xp -= need; u.points++; rep.points = (rep.points || 0) + 1; } }
   // avanço
   const w0 = C.date, se = advance(C); if (se) { rep.seasonEnd = se; rep.news.push(...se.news); }
@@ -927,6 +929,21 @@ const CONQ = [
   ['geral', 'Evolução', 'de nota geral', [65, 74, 82, 90], (t, C) => C.user.ovr],
   ['torcida', 'Ídolo', 'de carinho da torcida', [60, 75, 88, 96], (t, C) => Math.floor(C.rel.fans)]
 ];
+/* História: capítulos da carreira, em ordem. Cada um dá XP uma vez; alguns liberam uma chuteira exclusiva (índice em BOOTS). C.cap = ids já pagos. */
+const CAPS = [
+  ['estreia', 'A estreia', 'Entre em campo pela primeira vez', 40, 0, (t) => [t.games, 1]],
+  ['gol', 'O primeiro brilho', 'Participe de um gol, ou termine sem sofrer se você defende', 50, 0, (t, C) => [t.goals + t.assists + soma(C, 'cleanSheets'), 1]],
+  ['vaga', 'A vaga é minha', 'Comece cinco jogos como titular', 70, 12, t => [t.starts, 5]],
+  ['nome', 'Um nome na boca do povo', 'Seja o craque do jogo três vezes', 80, 0, t => [t.motm, 3]],
+  ['elite', 'Entre os grandes', 'Jogue por um clube da Série A', 90, 0, (t, C) => [C.stats.some(s => s.division === 'A' && s.games > 0) ? 1 : 0, 1]],
+  ['noite', 'Noite continental', 'Dispute a Libertadores ou a Sul-Americana', 110, 13, (t, C) => [C.contG || 0, 1]],
+  ['taca', 'A primeira taça', 'Seja campeão', 130, 14, t => [t.titles, 1]],
+  ['amarela', 'A camisa amarela', 'Jogue pela seleção principal', 150, 0, t => [t.caps, 1]],
+  ['lenda', 'Lenda', 'Chegue a 88 de geral com três títulos', 250, 15, (t, C) => [Math.min(C.user.ovr / 88, t.titles / 3) * 100 | 0, 100]]
+];
+function chapters(C) { const t = careerTotals(C), pg = C.cap || []; let livre = true; return CAPS.map(c => { const [v, n] = c[5](t, C), done = pg.includes(c[0]), now = !done && livre; if (now) livre = false; return { id: c[0], name: c[1], text: c[2], xp: c[3], boots: c[4] || null, value: Math.min(+v || 0, n), target: n, done, now }; }); }
+function checkChapters(C, quieto) { const t = careerTotals(C), out = []; C.cap = C.cap || []; for (const c of CAPS) { const [v, n] = c[5](t, C); if (C.cap.includes(c[0]) || !(v >= n)) continue; C.cap.push(c[0]); if (!quieto) out.push({ name: c[1], xp: c[3], boots: c[4] || null }); } return out; }
+const bootsLocked = C => CAPS.filter(c => c[4] && !(C.cap || []).includes(c[0])).map(c => c[4]);
 function achievements(C) {
   const t = careerTotals(C);
   return CONQ.map(q => { const v = +q[4](t, C) || 0, n = Math.max((C.conq || {})[q[0]] || 0, q[3].filter(m => v >= m).length); return { id: q[0], name: q[1], what: q[2], value: v, tier: n, tierName: n ? NIVEL[n - 1] : '', next: q[3][n] || null, xp: CONQ_XP[n] || 0 }; });
@@ -990,12 +1007,12 @@ function newCareer(o) {
   C.user.num = freeNum(new Set(C.sq[cid].map(p => p[2])), pos); C.contract = { clubId: cid, until: C.season + 2, salary: C.user.salary }; refreshUser(C); C.seasonOvr = C.user.ovr; newStatRow(C); buildSeason(C); setSeasonObjectives(C);
   addNews(C, 'clube', `${name} assina com o ${db.by[cid].name}`, `O ${POS_LABEL[pos].toLowerCase()} de 17 anos é a aposta da base para ${C.season}.`); return C;
 }
-function migrate(C) { if (!C || typeof C !== 'object' || C.v !== V || !C.user || !C.comps || !C.clubs) return null; for (const id in C.clubs) if (!DB().by[id]) return null; if (!C.conq) checkAchievements(C, true); C.settings = C.settings || {}; ['talks', 'offers', 'news', 'awards', 'past', 'numAsk', 'last'].forEach(k => { C[k] = C[k] || []; }); C.out = C.out || {}; C.talkCd = C.talkCd || {}; return C; }
+function migrate(C) { if (!C || typeof C !== 'object' || C.v !== V || !C.user || !C.comps || !C.clubs) return null; for (const id in C.clubs) if (!DB().by[id]) return null; if (!C.conq) checkAchievements(C, true); if (!C.cap) checkChapters(C, true); C.settings = C.settings || {}; ['talks', 'offers', 'news', 'awards', 'past', 'numAsk', 'last'].forEach(k => { C[k] = C[k] || []; }); C.out = C.out || {}; C.talkCd = C.talkCd || {}; return C; }
 function setAppearance(C, app) { Object.assign(C.user.app, app); return { ok: true, msg: 'Aparência atualizada.' }; }
 function setSettings(C, s) { Object.assign(C.settings, s); return C.settings; }
 function setName(C, n) { n = String(n || '').trim().slice(0, 24); if (n.length < 2) return { ok: false, msg: 'Nome muito curto.' }; C.user.name = n; return { ok: true, msg: 'Nome atualizado.' }; }
 
-return { challenges, claimChallenge, clubsIn: d => (DB().div[d] || []).map(c => ({ id: c.id, name: c.name })), clubDiv: id => DIVS.find(d => DB().div[d].some(c => c.id === id)) || null, achievements, V, ATTRS, ATTR_LABEL, POSITIONS, POS_LABEL, DIV_NAME, newCareer, startOffers, migrate, leagues, clubById, squad, table, groups, knockouts, fixtures, nextFixture, roundGames, topScorers, selection, matchSpec, applyResult, simulateMatch,
+return { chapters, bootsLocked, challenges, claimChallenge, clubsIn: d => (DB().div[d] || []).map(c => ({ id: c.id, name: c.name })), clubDiv: id => DIVS.find(d => DB().div[d].some(c => c.id === id)) || null, achievements, V, ATTRS, ATTR_LABEL, POSITIONS, POS_LABEL, DIV_NAME, newCareer, startOffers, migrate, leagues, clubById, squad, table, groups, knockouts, fixtures, nextFixture, roundGames, topScorers, selection, matchSpec, applyResult, simulateMatch,
   trainingPlans, setTraining, drills, train, attrCost, spendPoint, offers, acceptOffer, rejectOffer, requestTransfer, availableNumbers, numberList, requestNumber, talk, pendingTalks, news, objectives, awards, careerTotals, seasonSummary, windowInfo, formArrow, relLabels, potentialLabel, shop, buy, setAppearance, setSettings, setName, userTrust,
   money, _reset() { DBC = null; ENG = null; } };
 })();

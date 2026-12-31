@@ -31,7 +31,7 @@ const ATTRN = Object.fromEntries(ATTR);
 const DIVN = { A: 'Série A', B: 'Série B', C: 'Série C', D: 'Série D', LIB: 'Libertadores', SUL: 'Sul-Americana' };
 const SKIN = ['#f3d3b8', '#e2b48f', '#c98f63', '#a56b42', '#7a4a2c', '#4d2e1c'];
 const HAIR = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#cfa763', '#8f8a84', '#e9e2cf', '#a3281c', '#2352c9', '#d8579f'];   // mesma ordem de players3d.js
-const BOOTS = ['#f4f5f7', '#14161a', '#e8372c', '#d8f13a', '#2f7df0', '#ff6a1f', '#f25fa8', '#21d3b8', '#d9b04a', '#7a3ff2', '#0b0c0e', '#0d7a4a'];
+const BOOTS = ['#f4f5f7', '#14161a', '#e8372c', '#d8f13a', '#2f7df0', '#ff6a1f', '#f25fa8', '#21d3b8', '#d9b04a', '#7a3ff2', '#0b0c0e', '#0d7a4a', 'linear-gradient(135deg,#fff 55%,#c9a24a 0)', 'linear-gradient(135deg,#0b1e4f 55%,#5ad1ff 0)', 'linear-gradient(135deg,#e6b422 55%,#fff6d0 0)', 'linear-gradient(135deg,#101014 55%,#ffcf3a 0)'];
 const LOOKN = { hair: 16, beard: 7, brow: 4 }, BROWS = ['Fina', 'Reta', 'Grossa', 'Marcada'], BEARDS = ['Sem barba', 'Por fazer', 'Cavanhaque', 'Cheia', 'Bigode', 'Só no queixo', 'Contorno'];
 const DIFF = ['Iniciante', 'Amador', 'Profissional', 'Craque', 'Lenda'];
 const DEFAULTS = { matchMinutes: 8, difficulty: 1, camera: '', camV: 2, quality: 'auto', sound: true, side: 'direita', buttons: 'normal', radar: true, fps: false, replay: true, scenes: 'todas', clima: 'auto' };
@@ -302,7 +302,8 @@ const seg = (a, opts, cur) => `<div class="seg" role="group">${opts.map(([v, l])
 const stepper = (a, txt, lo, hi) => `<div class="step"><button data-a="${a}" data-v="-1" aria-label="Diminuir" ${lo ? 'disabled' : ''}>${I.minus}</button><output>${txt}</output><button data-a="${a}" data-v="1" aria-label="Aumentar" ${hi ? 'disabled' : ''}>${I.plus}</button></div>`;
 
 function lookRows(A) {
-  const sw = (k, cols) => `<div class="swatches">${cols.map((c, i) => `<button class="sw" data-a="look" data-v="${k}:${i}" aria-pressed="${A[k] === i}" aria-label="${k} ${i + 1}"><i style="background:${c}"></i></button>`).join('')}</div>`;
+  const lk = S.C && S.view !== 'make' ? safe(() => mod.Career.bootsLocked(S.C), [], 'boots') : [12, 13, 14, 15];
+  const sw = (k, cols) => `<div class="swatches">${cols.map((c, i) => k === 'boots' && lk.includes(i) ? `<button class="sw trava" disabled aria-label="Chuteira bloqueada: veja História"><i style="background:${c}"></i></button>` : `<button class="sw" data-a="look" data-v="${k}:${i}" aria-pressed="${A[k] === i}" aria-label="${k} ${i + 1}"><i style="background:${c}"></i></button>`).join('')}</div>`;
   const st = (k, n, names) => stepper('look-' + k, names ? names[A[k] | 0] : ((A[k] | 0) + 1) + ' de ' + n);
   const op = (k, names) => `<div class="seg wrap">${names.map((n, i) => `<button data-a="look" data-v="${k}:${i}" aria-pressed="${(A[k] | 0) === i}">${n}</button>`).join('')}</div>`;
   return `<div class="look">
@@ -493,6 +494,14 @@ function tHome() {
     <div class="hero3d"></div><ul class="hm-l scroll" data-k="hl">${rows.join('')}</ul><div class="hm-m">${jogo}</div></div>`;
 }
 const premioTxt = x => `+${x.xp} XP${x.money ? ` e ${money(x.money)}` : ''}`;
+function cartao(C) { // carta do jogador: muda de metal conforme a nota geral
+  const u = C.user, n = u.ovr >= 85 ? ['lenda', 'Lenda'] : u.ovr >= 75 ? ['ouro', 'Ouro'] : u.ovr >= 65 ? ['prata', 'Prata'] : ['bronze', 'Bronze'], t = mod.Career.careerTotals(C);
+  return `<div class="carta ${n[0]}"><p class="ct-o">${cnt(u.ovr, 'ovr')}<small>${esc(POSN[u.pos])}</small></p>${kitSVG(kitOf(club(C.clubId)))}<p class="ct-n fit">${esc(u.name)}</p><dl>${ATTR.map(([k, l]) => `<div><dt>${esc(l)}</dt><dd>${Math.floor(u.attrs[k])}</dd></div>`).join('')}</dl><p class="ct-b">${t.games || 0} jogos, ${t.goals || 0} gols, ${t.assists || 0} assist.</p></div>`;
+}
+function pHistoria(C) {
+  const L = mod.Career.chapters(C), ok = L.filter(c => c.done).length;
+  return `<div class="hist">${cartao(C)}<div class="hist-r"><div class="pane-h"><h2 class="d2">História</h2><p class="dim">${ok} de ${L.length} capítulos</p></div><ol class="caps scroll" data-k="hist">${L.map((c, i) => `<li class="${c.done ? 'ok' : c.now ? 'now' : ''}"><b class="num">${i + 1}</b><div><p class="d3">${esc(c.name)}</p><p class="cap">${esc(c.text)}</p>${c.now && c.target > 1 ? bar(c.value / c.target, 'cp-' + c.id, 'pt') : ''}</div><span>${c.done ? 'Feito' : `+${c.xp} XP`}${c.boots ? `<small><i style="background:${BOOTS[c.boots]}"></i>chuteira</small>` : ''}</span></li>`).join('')}</ol></div></div>`;
+}
 function pDesafios(C) {
   const des = mod.Career.challenges(C), feito = des.list.every(x => x.paid);
   return `<div class="pane-h"><h2 class="d2">Desafios</h2><p class="dim">${des.left > 1 ? `Trocam em ${des.left} rodadas` : 'Trocam na próxima rodada'}</p></div><ul class="des scroll" data-k="ds">${des.list.map(x => `<li class="hm-d${x.done && !x.paid ? ' pega' : x.paid ? ' pago' : ''}"><span>${esc(x.text)}<small>${premioTxt(x)}</small></span>${x.done && !x.paid ? `<button class="btn" data-a="premio" data-v="${x.k}">Pegar</button>` : `<b>${x.paid ? 'Feito' : `${x.value}/${x.target}`}</b>`}<i style="--p:${x.value / x.target}"></i></li>`).join('')}
@@ -737,7 +746,7 @@ function tCareer() {
   if (cur === 'stats') {
     const st = Array.isArray(C.stats) ? C.stats : Object.entries(C.stats || {}).map(([k, v]) => Object.assign({ season: k }, v));
     const T = safe(() => mod.Career.careerTotals(C), {}, 'totals');
-    p = `<div class="cn">${[['Gols', T.goals, 0], ['Assistências', T.assists, 0], ['Jogos', T.games, 0], ['Nota média', T.avg, 1], ['Craque do jogo', T.motm || 0, 0]].map(x => `<div><b>${x[2] && !T.games ? '–' : cnt(x[1], 'tt-' + x[0], x[2])}</b><span>${x[0]}</span></div>`).join('')}</div><div class="scroll" data-k="st"><table><thead><tr><th class="l">Temporada</th><th></th><th class="l">Clube</th><th>Jogos</th><th>Gols</th><th>Assist.</th><th>Craque</th><th>Nota</th></tr></thead><tbody>${st.slice().reverse().map(s => { const n = pick(s, ['apps', 'games', 'matches'], 0), r = pick(s, ['avg', 'rating', 'avgRating'], s.ratingSum && n ? s.ratingSum / n : null); return `<tr><td class="l">${esc(s.season)}</td><td>${s.clubId ? kitSVG(kitOf(club(s.clubId)), '') : ''}</td><td class="l nm">${esc(s.clubId ? club(s.clubId).name : s.club || '')}</td><td>${n}</td><td>${s.goals || 0}</td><td>${s.assists || 0}</td><td>${s.motm || 0}</td><td class="pt">${n ? rat(r) : '–'}</td></tr>`; }).join('')}</tbody></table></div>`;
+    p = `<div class="cn">${[['Gols', T.goals, 0], ['Assistências', T.assists, 0], ['Jogos', T.games, 0], ['Nota média', T.avg, 1], ['Dribles', st.reduce((n, s) => n + (s.dribbles || 0), 0), 0], ['Chutes no gol', st.reduce((n, s) => n + (s.sot || 0), 0), 0]].map(x => `<div><b>${x[2] && !T.games ? '–' : cnt(x[1], 'tt-' + x[0], x[2])}</b><span>${x[0]}</span></div>`).join('')}</div><div class="scroll" data-k="st"><table><thead><tr><th class="l">Temporada</th><th></th><th class="l">Clube</th><th>Jogos</th><th>Gols</th><th>Assist.</th><th>Craque</th><th>Nota</th></tr></thead><tbody>${st.slice().reverse().map(s => { const n = pick(s, ['apps', 'games', 'matches'], 0), r = pick(s, ['avg', 'rating', 'avgRating'], s.ratingSum && n ? s.ratingSum / n : null); return `<tr><td class="l">${esc(s.season)}</td><td>${s.clubId ? kitSVG(kitOf(club(s.clubId)), '') : ''}</td><td class="l nm">${esc(s.clubId ? club(s.clubId).name : s.club || '')}</td><td>${n}</td><td>${s.goals || 0}</td><td>${s.assists || 0}</td><td>${s.motm || 0}</td><td class="pt">${n ? rat(r) : '–'}</td></tr>`; }).join('')}</tbody></table></div>`;
   }
   if (cur === 'awards') {
     const l = safe(() => mod.Career.awards(C), [], 'awards');
@@ -747,6 +756,7 @@ function tCareer() {
     const l = safe(() => mod.Career.achievements(C), [], 'conq'), feito = l.reduce((n, a) => n + a.tier, 0), num = v => Math.round(v).toLocaleString('pt-BR');
     p = `<div class="pane-h"><h2 class="d2">Conquistas</h2><p class="dim">${feito} de ${l.length * 4} níveis</p></div><ul class="conq scroll" data-k="cq">${l.map(a => `<li class="n${a.tier}"><span class="fx" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= a.tier ? 'on' : ''}"></i>`).join('')}</span><div><p class="d3">${esc(a.name)}${a.tier ? ` <em>${esc(a.tierName)}</em>` : ''}</p>${a.next ? `${bar(a.value / a.next, 'cq-' + a.id, 'pt')}<p class="cap">${num(a.value)} de ${num(a.next)} ${esc(a.what)}. Vale ${a.xp} XP</p>` : `<p class="cap">Completa: ${num(a.value)} ${esc(a.what)}</p>`}</div></li>`).join('')}</ul>`;
   }
+  if (cur === 'hist') p = safe(() => pHistoria(C), '', 'historia');
   if (cur === 'des') p = safe(() => pDesafios(C), '', 'desafios'); if (cur === 'obj') p = safe(() => pObjetivos(C), '', 'objetivos');
   if (cur === 'news' && mod.Social) p = safe(() => mod.Social.html(C), '', 'social');
   if (cur === 'news' && !p) {
@@ -754,7 +764,7 @@ function tCareer() {
     p = l.length ? `<ul class="rows scroll" data-k="nw">${l.map(n => `<li style="padding:.7rem 0"><div style="flex:1"><p class="d3" style="font-size:1.500rem">${esc(n.title || n.text || n)}</p>${n.title && n.text ? `<p class="dim">${esc(n.text)}</p>` : ''}</div><span class="cap">${n.date ? fmtDate(n.date) : ''}</span></li>`).join('')}</ul>` : '<p class="empty"><b>Ninguém falou de você</b>Jogue bem que a imprensa aparece.</p>';
   }
   if (cur === 'offers') p = (offs.length ? `<div class="scroll offl" data-k="of">${offs.map(o => offerRow(o, 'offer', o.id)).join('')}</div>` : `<div class="empty"><b>Ninguém ligou ainda</b>Seu contrato com o ${esc(club(C.clubId).name)} vai até dezembro de ${esc((C.contract || {}).until || '')}. Nota boa em jogo grande costuma mudar isso.</div>`) + '<div class="mk-foot"><button class="btn" data-a="transfer">Pedir para sair</button></div>';
-  return rail([['des', 'Desafios'], ['obj', 'Objetivos'], ['stats', 'Números'], ['offers', 'Propostas', offs.length || ''], ['news', 'Notícias'], ['conq', 'Conquistas'], ['awards', 'Prêmios']], cur) + (cur === 'news' && mod.Social ? `<div class="pane wide"><div class="scroll" data-k="sn" style="flex:1">${p}</div></div>` : `<div class="pane">${p}</div>`);
+  return rail([['hist', 'História'], ['des', 'Desafios'], ['obj', 'Objetivos'], ['stats', 'Números'], ['offers', 'Propostas', offs.length || ''], ['news', 'Notícias'], ['conq', 'Conquistas'], ['awards', 'Prêmios']], cur) + (cur === 'news' && mod.Social ? `<div class="pane wide"><div class="scroll" data-k="sn" style="flex:1">${p}</div></div>` : `<div class="pane">${p}</div>`);
 }
 act.sn = v => { const r = safe(() => mod.Social.act(S.C, v), false, 'social.act'); if (r) hub(); save(); };
 act.offer = id => {
@@ -853,8 +863,8 @@ function vPost() {
   const best = (R.players || []).filter(p => p.rating).sort((x, y) => y.rating - x.rating)[0];
   const verdict = rating == null ? 'Você não entrou em campo' : rating >= 8.5 ? 'Acabou com o jogo' : rating >= 7.5 ? 'Jogou muito' : rating >= 6.5 ? 'Fez o seu papel' : rating >= 5.5 ? 'Sumiu do jogo' : 'Dia para esquecer';
   const rd = rep.relDelta || {}, gains = Object.entries(rep.attrGains || {}).filter(e => ATTRN[e[0]] && Math.abs(e[1]) >= .05), objs = rep.objectives || [], news = rep.news || [];
-  const notes = [...(rep.achievements || []).map(a => ['good', `Conquista: ${a.name}, nível ${a.tier}. +${a.xp} XP`]), rep.injury && ['bad', 'Lesão: ' + rep.injury.name + (rep.injury.until ? ', volta em ' + fmtDate(rep.injury.until) : '')], rep.suspension && ['bad', rep.suspension], rep.calledUp && ['good', typeof rep.calledUp === 'string' ? rep.calledUp : rep.calledUp.text || rep.calledUp.title || 'Você foi convocado para a seleção'], (rep.offers || []).length && ['good', rep.offers.length > 1 ? rep.offers.length + ' clubes fizeram proposta' : 'Proposta: ' + rep.offers[0].name]].filter(Boolean);
-  const nums = played ? [['Minutos', u.minutes], ['Gols', u.goals], ['Assistências', u.assists], ['Chutes no gol', u.sot != null ? u.sot + ' de ' + u.shots : null], ['Passes certos', u.passOk != null ? u.passOk + ' de ' + u.passes : null], ['Desarmes', u.tackles], ['Interceptações e cortes', u.intercepts != null ? u.intercepts + (u.cuts || 0) : null], ['Passes decisivos', u.key]].filter(x => x[1] != null) : [];
+  const notes = [...(rep.chapters || []).map(c => ['good', `Capítulo completo: ${c.name}. +${c.xp} XP${c.boots ? ' e chuteira nova em Aparência' : ''}`]), ...(rep.achievements || []).map(a => ['good', `Conquista: ${a.name}, nível ${a.tier}. +${a.xp} XP`]), rep.injury && ['bad', 'Lesão: ' + rep.injury.name + (rep.injury.until ? ', volta em ' + fmtDate(rep.injury.until) : '')], rep.suspension && ['bad', rep.suspension], rep.calledUp && ['good', typeof rep.calledUp === 'string' ? rep.calledUp : rep.calledUp.text || rep.calledUp.title || 'Você foi convocado para a seleção'], (rep.offers || []).length && ['good', rep.offers.length > 1 ? rep.offers.length + ' clubes fizeram proposta' : 'Proposta: ' + rep.offers[0].name]].filter(Boolean);
+  const nums = played ? [['Minutos', u.minutes], ['Gols', u.goals], ['Assistências', u.assists], ['Chutes no gol', u.sot != null ? u.sot + ' de ' + u.shots : null], ['Passes certos', u.passOk != null ? u.passOk + ' de ' + u.passes : null], ['Dribles', u.dribbles], ['Desarmes', u.tackles], ['Interceptações e cortes', u.intercepts != null ? u.intercepts + (u.cuts || 0) : null], ['Passes decisivos', u.key]].filter(x => x[1] != null) : [];
   // o que pesou na nota para a posição (Rating.whyList)
   const why = played && Array.isArray(u.why) ? u.why : [];
   const whyBox = why.length ? `<h3 class="d3">Por que essa nota</h3><ul class="why">${why.slice(0, 6).map(w => `<li class="${w.delta > 0 ? 'up' : 'dn'}"><b>${plus(w.delta)}</b><span>${esc(w.text)}${w.n > 1 ? ` <em>${w.n} vezes</em>` : ''}</span></li>`).join('')}</ul>` : '';

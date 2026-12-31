@@ -391,3 +391,17 @@ svg { display: block; }
 #app .conq .fx { display: grid; gap: .28rem; } #app .conq .fx i { height: .55rem; transform: skewY(-14deg); background: rgba(244,247,238,.18); }
 #app .conq .n1 .fx .on { background: #c98a55; } #app .conq .n2 .fx .on { background: #d5dcdf; } #app .conq .n3 .fx .on { background: var(--gold); } #app .conq .n4 .fx .on { background: #fff; }
 #app .conq em { font-style: normal; color: var(--gold); } #app .conq .cap { margin-top: .3rem; }
+
+/* História e carta do jogador */
+#app .hist { display: grid; grid-template-columns: 19rem minmax(0, 1fr); gap: 2.4rem; flex: 1; min-height: 0; }
+#app .hist-r { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+#app .carta { --m: #b9794a; --m2: #6f4122; align-self: start; padding: 1.4rem 1.6rem 1.2rem; color: #14180f; background: linear-gradient(160deg, var(--m) 0 46%, var(--m2) 46.2% 47%, var(--m) 47.2%); clip-path: polygon(0 0, 100% 0, 100% 88%, 50% 100%, 0 88%); display: grid; grid-template-columns: 1fr auto; gap: .2rem .8rem; }
+#app .carta.prata { --m: #cfd6d9; --m2: #8b9599; } #app .carta.ouro { --m: #f0c033; --m2: #a87a10; } #app .carta.lenda { --m: #f6f8f0; --m2: #d3a52b; }
+#app .carta .ct-o { font-size: 4.6rem; line-height: .95; font-weight: 900; } #app .carta .ct-o small { display: block; font-size: 1.2rem; line-height: 1.3; font-weight: 700; }
+#app .carta svg { width: 5.4rem; height: 5.4rem; } #app .carta .ct-n { grid-column: 1/-1; font-size: 2rem; font-weight: 850; margin-top: .3rem; white-space: nowrap; }
+#app .carta dl { grid-column: 1/-1; display: grid; grid-template-columns: 1fr 1fr; gap: .1rem 1.2rem; margin: .3rem 0; } #app .carta dl div { display: flex; justify-content: space-between; gap: .4rem; } #app .carta dt { font-size: 1.15rem; } #app .carta dd { font-weight: 850; margin: 0; }
+#app .carta .ct-b { grid-column: 1/-1; font-size: 1.1rem; text-align: center; padding: .2rem 0 2.2rem; }
+#app .caps { flex: 1; } #app .caps li { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: .8rem 0; border-top: .1rem solid rgba(244,247,238,.2); }
+#app .caps li > b { font-size: 2.4rem; opacity: .45; } #app .caps li > span { font-weight: 750; text-align: right; } #app .caps li small { display: flex; gap: .5rem; align-items: center; justify-content: flex-end; font-weight: 500; } #app .caps li small i { width: 1.4rem; height: 1.4rem; display: inline-block; }
+#app .caps .ok > b, #app .caps .ok > span { color: var(--gold); opacity: 1; } #app .caps .now { background: rgba(255,210,31,.12); box-shadow: -1rem 0 0 rgba(255,210,31,.12); } #app .caps .now > b { opacity: 1; }
+#app .sw.trava { opacity: .32; }
