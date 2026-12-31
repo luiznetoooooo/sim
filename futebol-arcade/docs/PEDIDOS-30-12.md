@@ -159,3 +159,9 @@ Arrancada e freada (clipes `burst` e `brake`) agora também com a bola, e giro c
 - Fim de jogo: sem mãos na nuca nem abraço no ar; a cena de melhor em campo vale para qualquer jogador.
 - Goleiro: no salto, os dois braços vão na direção da bola.
 - `js/penaltis.js`: disputa de pênaltis na aba Pênaltis (amistoso, fora da temporada).
+
+## v21: Fase 3 (menu e progressão)
+- A abertura escolhe o modo: Modo Estrelato ou Pênaltis (fora da carreira, escolhe os dois times). Novos modos entram como mais um bloco.
+- Início enxuto: jogador, próximo jogo e atalhos (Desafios, Objetivos, Evoluir, Propostas, Recados). Detalhes na aba Carreira.
+- Barra de abas embaixo, visual novo em `css/menu.css`.
+- Desafios que trocam a cada quatro rodadas, com XP, dinheiro e um ponto extra por completar os três.

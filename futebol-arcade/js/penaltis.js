@@ -1,24 +1,39 @@
 /* Disputa de pênaltis: cinco cobranças para cada lado e depois alternadas. O usuário bate todas as do seu time e escolhe o lado do goleiro.
- * Penaltis.tab(C, ui) -> HTML ; Penaltis.spec(C) -> argumentos de Match.start ; resolve {fim, venceu, denovo} */
+ * Modo da tela de abertura, fora da carreira. Penaltis.abre(clubId), tab(ui) -> HTML ; spec(usuário salvo ou null) -> argumentos de Match.start ; resolve {fim, venceu, denovo} */
 const Penaltis = (() => {
 'use strict';
 const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-let sel = null;
-const pick = id => { sel = id; };
-const rivais = C => Career.clubsOf(C.clubId).filter(c => c.id !== C.clubId).sort((a, b) => a.name.localeCompare(b.name, 'pt'));
-function rival(C) { const l = rivais(C), nf = Career.nextFixture(C), prox = nf && (nf.home === C.clubId ? nf.away : nf.home); return (l.find(c => c.id === sel) || l.find(c => c.id === prox) || l[0]).id; }
-function tab(C, ui) {
-  const id = rival(C), me = ui.club(C.clubId), foe = ui.club(id), r = C.pens || { v: 0, d: 0 }, lado = c => `<div class="pk-t">${ui.kitSVG(ui.kitOf(c))}<b class="ell">${esc(c.name)}</b></div>`;
-  return `<div class="tr pk"><div class="tr-l"><h2 class="d1">Pênaltis</h2><p class="tr-n">Escolha o adversário</p><ul class="tr-list scroll" data-k="pk">${rivais(C).map(c => `<li><button data-a="psel" data-v="${c.id}" aria-pressed="${c.id === id}"><i class="pk-c" style="--a:${esc(ui.kitOf(c).shirt || '#fff')}"></i><span class="ell">${esc(c.name)}</span></button></li>`).join('')}</ul></div>
-    <div class="tr-c"><div class="pk-v">${lado(me)}<em>x</em>${lado(foe)}</div>
-      <div class="tr-i"><div><h3 class="d1">Cinco para cada lado</h3><p>Você bate todas as cobranças do seu time e comanda o goleiro nas do adversário. Empatou, vai para as alternadas.</p><p class="tr-at">${r.v + r.d ? `Seu histórico: <b>${r.v}</b> ${r.v === 1 ? 'vitória' : 'vitórias'} e <b>${r.d}</b> ${r.d === 1 ? 'derrota' : 'derrotas'}` : 'É amistoso: não gasta energia nem conta na temporada.'}</p></div>
-      <div class="tr-b"><button class="btn main" data-a="pplay">Começar disputa</button></div></div></div></div>`;
+const DIV = { A: 'Série A', B: 'Série B', C: 'Série C', D: 'Série D' }, KEY = 'rumo-pens';
+const T = { me: null, foe: null, lado: 0, div: 'A' };                 // times escolhidos, qual dos dois a lista troca e a divisão aberta
+let r = { v: 0, d: 0 }; try { r = Object.assign(r, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* sem armazenamento: vale só nesta visita */ }
+const conta = v => { r[v ? 'v' : 'd']++; try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) { /* idem */ } };
+const lista = d => Career.clubsIn(d).sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+function abre(clubId) {                                               // começa com o seu clube, se houver carreira
+  if (!T.me) T.me = clubId && Career.clubDiv(clubId) ? clubId : lista('A')[0].id;
+  if (!T.foe || T.foe === T.me) T.foe = lista(Career.clubDiv(T.me)).find(c => c.id !== T.me).id;
+  T.div = Career.clubDiv(T.lado ? T.foe : T.me);
 }
-function spec(C) {
-  const base = Career.nextFixture(C) || Career.fixtures(C, { clubId: C.clubId }).slice(-1)[0], s = Career.matchSpec(C, { ...base, id: 'pen' + Date.now(), home: C.clubId, away: rival(C), decide: null });
-  const T = s.home, lineup = T.lineup.slice();
-  if (!lineup.some(p => p.isUser)) { const u = T.bench.find(p => p.isUser) || Career.squad(C).find(p => p.isUser); let k = lineup.findIndex(p => p.pos === u.pos); if (k < 1) k = 10; lineup[k] = u; }
-  return { home: { ...T, lineup, bench: [] }, away: { ...s.away, bench: [] }, refKit: s.refKit, userTeam: 0, userSubIn: null, userOut: false, skipIntro: true, venue: { ...s.venue, time: 'noite' }, competition: 'Pênaltis', label: 'Disputa de pênaltis', drill: create() };
+function pick(v) {
+  const [k, x] = [v[0], v.slice(2)];
+  if (k === 'd') T.div = x;
+  else if (k === 'l') { T.lado = +x; T.div = Career.clubDiv(T.lado ? T.foe : T.me); }
+  else { const o = T.lado ? 'me' : 'foe', q = T.lado ? 'foe' : 'me'; if (T[o] === x) T[o] = T[q]; T[q] = x; }
+}
+function tab(ui) {
+  const at = T.lado ? T.foe : T.me, lado = (id, i) => { const c = ui.club(id); return `<button class="pk-t" data-a="psel" data-v="l:${i}" aria-pressed="${T.lado === i}"><small>${i ? 'Adversário' : 'Seu time'}</small>${ui.kitSVG(ui.kitOf(c))}<b class="ell">${esc(c.name)}</b></button>`; };
+  return `<div class="tr pk"><div class="tr-l"><p class="tr-n">${T.lado ? 'Escolha o adversário' : 'Escolha o seu time'}</p><div class="seg">${Object.keys(DIV).map(d => `<button data-a="psel" data-v="d:${d}" aria-label="${DIV[d]}" aria-pressed="${T.div === d}">${d}</button>`).join('')}</div>
+      <ul class="tr-list scroll" data-k="pk${T.lado}${T.div}">${lista(T.div).map(c => `<li><button data-a="psel" data-v="c:${c.id}" aria-pressed="${c.id === at}"><i class="pk-c" style="--a:${esc(ui.kitOf(ui.club(c.id)).shirt || '#fff')}"></i><span class="ell">${esc(c.name)}</span></button></li>`).join('')}</ul></div>
+    <div class="tr-c"><div class="pk-v">${lado(T.me, 0)}<em>x</em>${lado(T.foe, 1)}</div>
+      <div class="tr-i"><div><p>São cinco cobranças para cada lado. Você bate as do seu time e comanda o goleiro nas do adversário.</p>${r.v + r.d ? `<p class="tr-at"><b>${r.v}</b> ${r.v === 1 ? 'vitória' : 'vitórias'} e <b>${r.d}</b> ${r.d === 1 ? 'derrota' : 'derrotas'}</p>` : ''}</div>
+      <div class="tr-b"><button class="btn main" data-a="pplay">Começar</button></div></div></div></div>`;
+}
+// usa uma carreira descartável só para montar os dois times; u é o jogador salvo, se houver
+function spec(u) {
+  const C = Career.newCareer({ name: u ? u.name : 'Você', pos: u && u.pos !== 'GK' ? u.pos : 'ST', foot: u ? u.foot : 'R', height: u ? u.height : 180, app: u ? u.app : { skin: 2, hair: 1, hairColor: 0, beard: 0, boots: 1, sleeves: 'curta' }, country: 'BRA', division: Career.clubDiv(T.me), clubId: T.me, num: u ? u.num : 10 });
+  if (u) { Object.assign(C.user.attrs, u.attrs); C.user.ovr = u.ovr; }
+  const base = Career.nextFixture(C), s = Career.matchSpec(C, { ...base, id: 'pen' + Date.now(), home: T.me, away: T.foe, decide: null }), H = s.home, lineup = H.lineup.slice();
+  if (!lineup.some(p => p.isUser)) { const q = H.bench.find(p => p.isUser) || Career.squad(C).find(p => p.isUser); let k = lineup.findIndex(p => p.pos === q.pos); if (k < 1) k = 10; lineup[k] = q; }
+  return { home: { ...H, lineup, bench: [] }, away: { ...s.away, bench: [] }, refKit: s.refKit, userTeam: 0, userSubIn: null, userOut: false, skipIntro: true, venue: { ...s.venue, time: 'noite' }, competition: 'Pênaltis', label: 'Disputa de pênaltis', drill: create() };
 }
 
 function create() {
@@ -92,6 +107,6 @@ function create() {
   }
   return { id: 'penaltis', setup, intro, step, pause, state: S };
 }
-return { tab, spec, pick, create };
+return { abre, tab, spec, pick, conta, create, T };
 })();
 if (typeof window !== 'undefined') window.Penaltis = Penaltis;

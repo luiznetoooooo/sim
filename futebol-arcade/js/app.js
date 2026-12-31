@@ -283,8 +283,9 @@ function vOpen() {
   const s = S.saved, u = s && s.user, c = s && safe(() => mod.Career.clubById(s, s.clubId), null, 'saved');
   draw(`<section class="screen open"><div class="muro"></div><div class="hero3d"></div>
     <h1 class="open-title">Rumo ao<b>Estrelato</b>${DRIPS}</h1>
-    <div class="open-menu">${s ? `<button class="btn main" data-a="cont">Continuar carreira</button><button class="btn" data-a="new">Começar do zero</button>` : `<button class="btn main" data-a="new">Entrar em campo</button>`}</div>
-    ${s ? `<p class="open-save">${esc(u.name)}, ${POSN[u.pos] ? POSN[u.pos].toLowerCase() : ''} do ${esc(c ? c.name : '')}. Temporada ${esc(s.season)}</p>` : ''}
+    <div class="modos"><button class="modo est" data-a="${s ? 'cont' : 'new'}"><b>Modo Estrelato</b><span class="ell">${s ? `${esc(u.name)}, ${esc(c ? c.name : '')}` : 'Crie seu jogador e faça carreira'}</span><em>${s ? 'Continuar' : 'Começar'}</em>${NAVI.player}</button>
+      <button class="modo pen" data-a="pens"><b>Pênaltis</b><span class="ell">Escolha dois times e dispute</span><em>Jogar</em>${NAVI.pens}</button></div>
+    ${s ? '<button class="modo-novo" data-a="new">Começar nova carreira</button>' : ''}
   </section>`, 'open');
   hero.mount(u || { name: '', num: 10, height: 180, app: { skin: 3, hair: 2, hairColor: 0, beard: 1, boots: 1, sleeves: 'curta' } }, c ? kitOf(c) : DRAFT_KIT);
 }
@@ -440,24 +441,18 @@ function typeUpright(src, sync) {
 const camDefault = () => { const C = mod.CameraRig; return (C && C.MODES && C.MODES[0] && C.MODES[0].id) || 'jogador'; };
 
 /* ================= hub ================= */
-const TABS = [['home', 'Início'], ['train', 'Treino'], ['player', 'Jogador'], ['team', 'Equipe'], ['pens', 'Pênaltis'], ['comp', 'Competição'], ['career', 'Carreira'], ['opts', 'Opções']];
+const TABS = [['home', 'Início'], ['train', 'Treino'], ['player', 'Jogador'], ['team', 'Equipe'], ['comp', 'Competição'], ['career', 'Carreira'], ['opts', 'Opções']];
 function hub() {
   S.view = 'hub';
   const C = S.C, me = club(C.clubId);
   document.documentElement.style.setProperty('--club', kitOf(me).shirt || '#0e7039');
   const offs = safe(() => mod.Career.offers(C), [], 'offers');
-  const dots = { player: C.user.points > 0, career: offs.length > 0 };
-  const body = { home: tHome, train: tTrain, player: tPlayer, team: tTeam, pens: () => Penaltis.tab(S.C, { club, kitSVG, kitOf }), comp: tComp, career: tCareer, opts: tOpts }[S.tab];
+  const dots = { player: C.user.points > 0, career: offs.length > 0, home: safe(() => mod.Career.challenges(C).list.some(x => x.done && !x.paid), false, 'desafios') };
+  const body = { home: tHome, train: tTrain, player: tPlayer, team: tTeam, comp: tComp, career: tCareer, opts: tOpts }[S.tab];
   const inner = safe(body, null, 'aba ' + S.tab) || '<p class="empty">Esta seção não pôde ser aberta agora.</p>';
-  draw(`<section class="screen${S.tab === 'home' || (S.tab === 'team' && (S.sub.team || 'xi') === 'xi') ? '' : ' liso'}" style="animation:none"><nav class="top">${kitSVG(kitOf(me))}<div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-a="tab" data-v="${k}" data-l="${l}" aria-selected="${S.tab === k}">${l}${dots[k] ? '<span class="dot"></span>' : ''}</button>`).join('')}</div>
-    <div class="top-info"><span>${fmtDate(C.date)} ${esc(C.season)}</span></div></nav><div class="body">${inner}</div></section>`, 'hub-' + S.tab + '-' + (S.sub[S.tab] || ''));
+  draw(`<section class="screen${S.tab === 'home' || (S.tab === 'team' && (S.sub.team || 'xi') === 'xi') ? '' : ' liso'}" style="animation:none"><nav class="top"><div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-a="tab" data-v="${k}" data-l="${l}" aria-selected="${S.tab === k}">${NAVI[k]}<span>${l}</span>${dots[k] ? '<span class="dot"></span>' : ''}</button>`).join('')}</div></nav><div class="body">${inner}</div></section>`, 'hub-' + S.tab + '-' + (S.sub[S.tab] || ''));
   if ($('.sq-star', app())) starMount(); else if ($('.hero3d', app())) hero.mount(C.user, kitOf(me)); else hero.pause();
-  fitMore(); scrollHints();
-}
-// só linhas e blocos inteiros no início: tira de baixo para cima o que não couber
-function fitMore() {
-  const a = $('.home-list', app());
-  if (a) { const o = $$('.sobra', a); while (o.length && a.scrollHeight > a.clientHeight + 1) o.pop().remove(); }
+  scrollHints();
 }
 act.tab = v => { S.tab = v; hub(); };
 act.sub = v => { S.sub[S.tab] = v; hub(); };
@@ -470,46 +465,52 @@ const mood = (v, k) => {
 };
 const REL = [['coach', 'Técnico', 'whistle'], ['fans', 'Torcida', 'crowd'], ['mates', 'Companheiros', 'mates']];
 const relWord = (v, k) => { const L = safe(() => mod.Career.relLabels && mod.Career.relLabels(S.C)[k], '', 'rel'); return L ? L.toLowerCase() : mood(v, k); };
-const relRow = ([k, l], v) => `<li><span><b>${l}</b> ${esc(relWord(v, k))}</span><b>${cnt(v, 'rel-' + k)}</b></li>`;
 const STATUS = { titular: 'Você é titular', banco: 'Você começa no banco', fora: 'Você está fora da lista' };
 const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
 
 function tHome() {
   const C = S.C, u = C.user, nf = fx(safe(() => mod.Career.nextFixture(C), null, 'nextFixture'));
   const objs = safe(() => mod.Career.objectives(C), [], 'objectives'), talks = safe(() => mod.Career.pendingTalks(C), [], 'talks'), offs = safe(() => mod.Career.offers(C), [], 'offers');
-  let left = '<p class="empty"><b>Sem jogo</b>O calendário acabou por enquanto.</p>';
+  const des = safe(() => mod.Career.challenges(C), null, 'desafios'), me = club(C.clubId);
+  let jogo = '<div class="hm-go vago"><b class="hm-t">Sem jogo</b><p>O calendário acabou por enquanto.</p></div>';
   if (nf) {
-    const sel = selection(nf), home = isMe(nf.h), foe = club(home ? nf.a : nf.h), st = club(nf.h), day = parseDate(nf.date), pos = tablePos(foe.id);
-    left = `<p class="qd">${day ? cap1(SEM[day.getDay()]) + ', ' + fmtDate(nf.date) : ''}, ${home ? 'em casa' : 'fora de casa'}</p>
-      <h1 class="adv fit">${esc(foe.name)}</h1>
-      <div class="versus">${kitSVG(kitOf(foe))}<div style="min-width:0"><p class="ell">${esc(fullRound(nf))}, ${esc(st.stadium || st.city || '')}</p><p style="margin-top:.3rem">${pos ? `<b>${pos}º lugar</b> ` : ''}${formOf(myForm(foe.id))}</p></div></div>
-      <div class="call"><h2 class="d2">${STATUS[sel.status] || ''}${sel.status === 'banco' && sel.subInMinute ? ` e entra aos ${sel.subInMinute}` : ''}</h2>
-      <p class="quote">“${esc(sel.reason)}”</p><p class="cap">${esc(sel.coach || coachName())}, técnico</p></div>
-      ${homeMore()}<div class="acts"><button class="btn main" data-a="pre">Ir para o jogo</button></div>`;
+    const sel = selection(nf), home = isMe(nf.h), foe = club(home ? nf.a : nf.h), st = club(nf.h), day = parseDate(nf.date), pos = tablePos(foe.id), lado = c => `<span class="hm-k">${kitSVG(kitOf(c))}<b class="ell">${esc(c.name)}</b></span>`;
+    jogo = `<button class="hm-go" data-a="pre" aria-label="Jogar contra ${esc(foe.name)}"><span class="hm-h"><b class="ell">${esc(fullRound(nf))}</b><em>${day ? `${cap1(SEM[day.getDay()]).slice(0, 3)}, ${fmtDate(nf.date)}` : ''}</em></span>
+      <span class="hm-v">${lado(home ? me : foe)}<i>x</i>${lado(home ? foe : me)}</span>
+      <span class="hm-s"><b>${STATUS[sel.status] || ''}${sel.status === 'banco' && sel.subInMinute ? `, entra aos ${sel.subInMinute}` : ''}</b><em class="ell">${pos ? `${esc(foe.name)} em ${pos}º` : esc(st.stadium || '')}</em></span>
+      <span class="hm-play">Jogar</span></button>`;
   }
-  const more = talks.length - 2;      // os recados não podem empurrar os objetivos para fora da tela: os demais entram conforme estes são respondidos
-  const rows = (u.points > 0 ? [`<li><button class="msgrow av" data-a="go" data-v="player:attrs"><span>${u.points} ${u.points > 1 ? 'pontos' : 'ponto'} para gastar</span>${I.next}</button></li>`] : [])
-    .concat(offs.length ? [`<li><button class="msgrow av" data-a="go" data-v="career:offers"><span>${offs.length > 1 ? offs.length + ' clubes querem você' : 'Um clube quer você'}</span>${I.next}</button></li>`] : [])
-    .concat(talks.slice(0, 2).map(t => `<li><button class="msgrow" data-a="talk" data-v="${esc(t.id)}"><span style="min-width:0"><span class="ell" style="display:block">${esc(t.who)}</span><span class="ell dim" style="display:block;font-weight:500;font-size:1.25rem">${esc(t.text)}</span></span>${I.next}</button></li>`));
-  return `<div class="home">${AREA}<div class="hero3d"></div><div class="home-l">${left}</div>
-    <aside class="home-r"><div class="who"><div><p class="nm fit">${esc(u.name)}</p><p class="cap">${POSN[u.pos]}</p></div><span class="ov">${cnt(u.ovr, 'ovr')}</span></div><div class="risco"></div>
-      <ul class="rel">${REL.map(r => relRow(r, C.rel[r[0]])).join('')}</ul>
-      <div class="home-list scroll" data-k="hl">${rows.length ? `<ul>${rows.join('')}</ul>${more > 0 ? `<p class="cap">Mais ${more} ${more > 1 ? 'recados' : 'recado'} na fila</p>` : ''}` : ''}${objs.length ? `<h3 class="hh">O que cobram de você</h3><ul>${objs.map(objRow).join('')}</ul>` : ''}${nearTable()}${lastGames()}</div></aside></div>`;
+  // à esquerda só atalhos: o detalhe fica na página de cada um
+  const at = (go, t, sub, n, on) => `<li><button class="hm-r${on ? ' av' : ''}" data-a="${go[0]}" data-v="${esc(go[1])}"><span class="ell">${t}<small class="ell">${sub}</small></span><b>${n}</b></button></li>`;
+  const pega = des ? des.list.filter(x => x.done && !x.paid).length + (des.bonus.done && !des.bonus.paid ? 1 : 0) : 0, hoje = objs.filter(o => o.scope === 'jogo').length;
+  const rows = [des && at(['go', 'career:des'], 'Desafios', pega ? 'Prêmio para pegar' : `${des.left > 1 ? `Faltam ${des.left} rodadas` : 'Última rodada'}`, `${des.list.filter(x => x.done).length}/3`, pega),
+    at(['go', 'career:obj'], 'Objetivos', hoje ? `${hoje} para o próximo jogo` : 'Metas da temporada', I.next),
+    u.points > 0 && at(['go', 'player:attrs'], 'Evoluir', u.points > 1 ? 'Pontos para gastar' : 'Ponto para gastar', u.points, 1),
+    offs.length && at(['go', 'career:offers'], 'Propostas', offs.length > 1 ? 'Clubes querem você' : 'Um clube quer você', offs.length, 1),
+    talks.length && at(['talk', talks[0].id], 'Recados', esc(talks[0].who), talks.length)].filter(Boolean);
+  const n = xpNeed(u);
+  return `<div class="hm"><header class="hm-top"><span class="hm-ov">${cnt(u.ovr, 'ovr')}</span><div class="hm-who"><p class="ell"><b>${esc(u.name)}</b> ${POSN[u.pos]}</p><i class="hm-xp" style="--p:${clamp(u.xp / n, 0, 1)}"></i></div><p class="hm-c"><b>${money(u.money)}</b></p><p class="hm-c">${fmtDate(C.date)} ${esc(C.season)}</p></header>
+    <div class="hero3d"></div><ul class="hm-l scroll" data-k="hl">${rows.join('')}</ul><div class="hm-m">${jogo}</div></div>`;
 }
-// o que vem depois, numa frase só
-function homeMore() {
-  if (STAGE.h / STAGE.u < 455) return '';
-  const C = S.C, next = safe(() => mod.Career.fixtures(C, { clubId: C.clubId }), [], 'agenda').map(fx).filter(f => !f.played).slice(1, 3);
-  return next.length ? `<button class="depois" data-a="go" data-v="comp:cal">Depois ${next.length > 1 ? 'vêm' : 'vem'} ${next.map(f => `<b>${esc(club(isMe(f.h) ? f.a : f.h).name)}</b> ${isMe(f.h) ? 'em casa' : 'fora'}`).join(' e ')}</button>` : '';
+const premioTxt = x => `+${x.xp} XP${x.money ? ` e ${money(x.money)}` : ''}`;
+function pDesafios(C) {
+  const des = mod.Career.challenges(C), feito = des.list.every(x => x.paid);
+  return `<div class="pane-h"><h2 class="d2">Desafios</h2><p class="dim">${des.left > 1 ? `Trocam em ${des.left} rodadas` : 'Trocam na próxima rodada'}</p></div><ul class="des scroll" data-k="ds">${des.list.map(x => `<li class="hm-d${x.done && !x.paid ? ' pega' : x.paid ? ' pago' : ''}"><span>${esc(x.text)}<small>${premioTxt(x)}</small></span>${x.done && !x.paid ? `<button class="btn" data-a="premio" data-v="${x.k}">Pegar</button>` : `<b>${x.paid ? 'Feito' : `${x.value}/${x.target}`}</b>`}<i style="--p:${x.value / x.target}"></i></li>`).join('')}
+    <li class="hm-d${des.bonus.done && !des.bonus.paid ? ' pega' : des.bonus.paid ? ' pago' : ''}"><span>Completar os três<small>+1 ponto para evoluir</small></span>${des.bonus.done && !des.bonus.paid ? '<button class="btn" data-a="premio" data-v="bonus">Pegar</button>' : `<b>${des.bonus.paid ? 'Feito' : des.list.filter(x => x.done).length + '/3'}</b>`}</li></ul>`;
 }
-function nearTable() {
-  const T = tableRows(divOf()), i = T.findIndex(r => isMe(r.clubId || r.id)), a = clamp(i - 1, 0, Math.max(0, T.length - 3));
-  return i < 0 ? '' : `<div class="sobra"><button class="hh lk" data-a="go" data-v="comp:table">Tabela${I.next}</button>${T.slice(a, a + 3).map((r, k) => `<p class="hrow t ${a + k === i ? 'mine' : ''}"><b>${a + k + 1}º</b><span class="ell">${esc(club(r.clubId || r.id).name)}</span><b>${r.pts || 0} pts</b></p>`).join('')}</div>`;
+function pObjetivos(C) {
+  const objs = mod.Career.objectives(C), g = (t, l) => l.length ? `<h3 class="hm-tt">${t}</h3><ul>${l.map(objRow).join('')}</ul>` : '';
+  return `<div class="obp scroll" data-k="ob"><div>${g('Próximo jogo', objs.filter(o => o.scope === 'jogo'))}${g('Temporada', objs.filter(o => o.scope !== 'jogo'))}</div><div><h3 class="hm-tt">Sua relação com</h3>${REL.map(r => `<div class="hm-d"><span>${r[1]}<small>${esc(cap1(relWord(C.rel[r[0]], r[0])))}</small></span><b>${cnt(C.rel[r[0]], 'rel-' + r[0])}</b><i style="--p:${clamp(C.rel[r[0]] / 100, 0, 1)}"></i></div>`).join('')}</div></div>`;
 }
-function lastGames() {
-  const L = (S.C.last || []).slice(-6); if (!L.length) return '';
-  return `<div class="sobra"><h3 class="hh">Suas últimas notas</h3><button class="lastg" data-a="tab" data-v="career" aria-label="Suas últimas notas: ${L.map(rat).join('; ')}">${L.slice(-5).map(r => `<b>${rat(r)}</b>`).join('')}</button></div>`;
-}
+act.premio = k => {
+  const r = safe(() => mod.Career.claimChallenge(S.C, k), {}, 'premio'); if (!r.ok) return hub(); save(); hub();
+  toast([r.xp && `<b>+${r.xp} XP</b>`, r.money && `<b>+${money(r.money)}</b>`, r.points && `<b>+${r.points} ${r.points > 1 ? 'pontos' : 'ponto'}</b> para evoluir`].filter(Boolean).join(', '));
+};
+// ícones da barra de baixo e dos modos
+const NAVI = (() => { const w = p => `<svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${p}</svg>`; return {
+  home: w('<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>'), train: w('<path d="M9 4h6l4 16H5zM7.600 10h8.800M6.300 15h11.400M2 20h20"/>'), player: w('<path d="M8 3l4 2 4-2 6 4-3 5-2-1v10H7V11l-2 1-3-5z"/>'),
+  team: w('<rect x="3" y="3" width="18" height="18"/><path d="M3 12h18M8 3v4h8V3M8 21v-4h8v4"/><circle cx="12" cy="12" r="2.500"/>'), pens: w('<path d="M2 18V5h20v13M2 9h20M2 13h20M7 5v10M12 5v10M17 5v10"/><circle cx="12" cy="19.500" r="2.300"/>'),
+  comp: w('<path d="M7 3h10v7a5 5 0 01-10 0zM7 5H3c0 4 1.500 6 4 6M17 5h4c0 4-1.500 6-4 6M12 15v4M7 21h10"/>'), career: w('<path d="M3 21V13h4v8M10 21V8h4v13M17 21V3h4v18z"/>'), opts: w('<path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h9M18 18h3"/><circle cx="15" cy="6" r="2.500"/><circle cx="9" cy="12" r="2.500"/><circle cx="15" cy="18" r="2.500"/>') }; })();
 const objRow = o => { if (o.scope === 'jogo') return `<li class="obj"><span>${esc(o.text)}</span><b class="dim">hoje</b></li>`; const done = pick(o, ['done', 'ok', 'completed'], false), p = pick(o, ['progress', 'cur', 'value']), t = pick(o, ['target', 'goal', 'max']);
   if (o.key === 'pos') return `<li class="obj"><span>${esc(o.text)}</span><b class="${done ? 'good' : ''}">${p}º</b></li>`;
   return `<li class="obj"><span>${esc(o.text || o.name || o.label)}</span><b class="${done ? 'good' : o.failed ? 'bad' : ''}">${done ? 'Feito' : o.failed ? 'Falhou' : t != null && p != null ? `${p}/${t}` : ''}</b></li>`; };
@@ -554,15 +555,21 @@ const tTrain = () => Training.tab({ C: S.C, bar, attr: ATTRN });
 act.tsel = v => { Training.pick(v); hub(); };
 act.plan = v => { safe(() => mod.Career.setTraining(S.C, v), 0, 'setTraining'); save(); hub(); };
 act.drill = v => { const r = safe(() => mod.Career.train(S.C, v), { msg: 'Treino indisponível.' }, 'train'); save(); hub(); toast(esc(r.msg) + gainsTxt(r.gains)); };
-act.psel = v => { Penaltis.pick(v); hub(); };
-act.pplay = async () => {                 // disputa de pênaltis: amistoso, não mexe na temporada
-  if (playing) return; playing = true; let out = null, args = null;
-  try { args = Object.assign(Penaltis.spec(S.C), { settings: settings(), scenes: false }); } catch (e) { playing = false; errors.push('penaltis ' + e.message); return toast('A disputa não abriu agora. Tente de novo.'); }
+// disputa de pênaltis: modo da abertura, sem ligação com a carreira
+function vPens() {
+  S.view = 'pens'; hero.pause(); S.C = null; Penaltis.abre(S.saved && S.saved.clubId);
+  draw(`<section class="screen liso pens"><header class="mk-top"><button class="back" data-a="modos" aria-label="Voltar">${I.back}</button><h1 class="d2">Pênaltis</h1></header>${Penaltis.tab({ club, kitSVG, kitOf })}</section>`, 'pens'); scrollHints();
+}
+act.pens = vPens; act.modos = () => { S.view = 'open'; vOpen(); };
+act.psel = v => { Penaltis.pick(v); vPens(); };
+act.pplay = async () => {
+  if (playing) return; playing = true; let out = null, args = null; const sv = S.saved;
+  try { args = Object.assign(Penaltis.spec(sv && sv.user), { settings: Object.assign({}, DEFAULTS, sv && sv.settings), scenes: false }); } catch (e) { playing = false; errors.push('penaltis ' + e.message); return toast('A disputa não abriu agora. Tente de novo.'); }
   hero.drop(); app().classList.add('off'); inMatch = true; layout();
   try { out = await mod.Match.start(args); } catch (e) { errors.push('penaltis ' + (e && e.message)); if (window.console) console.error(e); }
   playing = false; inMatch = false; app().classList.remove('off'); layout();
-  if (out && out.fim) { const r = S.C.pens = S.C.pens || { v: 0, d: 0 }; r[out.venceu ? 'v' : 'd']++; save(); }
-  hub(); if (!out) toast('A disputa não abriu neste aparelho.'); else if (out.denovo) act.pplay();
+  if (out && out.fim) Penaltis.conta(out.venceu);
+  vPens(); if (!out) toast('A disputa não abriu neste aparelho.'); else if (out.denovo) act.pplay();
 };
 act.tplay = async id => {                 // exercício jogado no campo: o desempenho define a evolução
   if (playing || !Training.playable(id) || S.C.trainingLeft <= 0 || S.C.user.injury || S.C.user.energy < 25) return; playing = true;
@@ -740,13 +747,14 @@ function tCareer() {
     const l = safe(() => mod.Career.achievements(C), [], 'conq'), feito = l.reduce((n, a) => n + a.tier, 0), num = v => Math.round(v).toLocaleString('pt-BR');
     p = `<div class="pane-h"><h2 class="d2">Conquistas</h2><p class="dim">${feito} de ${l.length * 4} níveis</p></div><ul class="conq scroll" data-k="cq">${l.map(a => `<li class="n${a.tier}"><span class="fx" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= a.tier ? 'on' : ''}"></i>`).join('')}</span><div><p class="d3">${esc(a.name)}${a.tier ? ` <em>${esc(a.tierName)}</em>` : ''}</p>${a.next ? `${bar(a.value / a.next, 'cq-' + a.id, 'pt')}<p class="cap">${num(a.value)} de ${num(a.next)} ${esc(a.what)}. Vale ${a.xp} XP</p>` : `<p class="cap">Completa: ${num(a.value)} ${esc(a.what)}</p>`}</div></li>`).join('')}</ul>`;
   }
+  if (cur === 'des') p = safe(() => pDesafios(C), '', 'desafios'); if (cur === 'obj') p = safe(() => pObjetivos(C), '', 'objetivos');
   if (cur === 'news' && mod.Social) p = safe(() => mod.Social.html(C), '', 'social');
   if (cur === 'news' && !p) {
     const l = safe(() => mod.Career.news(C), [], 'news');
     p = l.length ? `<ul class="rows scroll" data-k="nw">${l.map(n => `<li style="padding:.7rem 0"><div style="flex:1"><p class="d3" style="font-size:1.500rem">${esc(n.title || n.text || n)}</p>${n.title && n.text ? `<p class="dim">${esc(n.text)}</p>` : ''}</div><span class="cap">${n.date ? fmtDate(n.date) : ''}</span></li>`).join('')}</ul>` : '<p class="empty"><b>Ninguém falou de você</b>Jogue bem que a imprensa aparece.</p>';
   }
   if (cur === 'offers') p = (offs.length ? `<div class="scroll offl" data-k="of">${offs.map(o => offerRow(o, 'offer', o.id)).join('')}</div>` : `<div class="empty"><b>Ninguém ligou ainda</b>Seu contrato com o ${esc(club(C.clubId).name)} vai até dezembro de ${esc((C.contract || {}).until || '')}. Nota boa em jogo grande costuma mudar isso.</div>`) + '<div class="mk-foot"><button class="btn" data-a="transfer">Pedir para sair</button></div>';
-  return rail([['stats', 'Números'], ['offers', 'Propostas', offs.length || ''], ['news', 'Notícias'], ['conq', 'Conquistas'], ['awards', 'Prêmios']], cur) + (cur === 'news' && mod.Social ? `<div class="pane wide"><div class="scroll" data-k="sn" style="flex:1">${p}</div></div>` : `<div class="pane">${p}</div>`);
+  return rail([['des', 'Desafios'], ['obj', 'Objetivos'], ['stats', 'Números'], ['offers', 'Propostas', offs.length || ''], ['news', 'Notícias'], ['conq', 'Conquistas'], ['awards', 'Prêmios']], cur) + (cur === 'news' && mod.Social ? `<div class="pane wide"><div class="scroll" data-k="sn" style="flex:1">${p}</div></div>` : `<div class="pane">${p}</div>`);
 }
 act.sn = v => { const r = safe(() => mod.Social.act(S.C, v), false, 'social.act'); if (r) hub(); save(); };
 act.offer = id => {
@@ -909,7 +917,7 @@ function bind() {
     if (e.key === 'Escape') { if (onEsc && $('.veil')) onEsc(); else { const b = $('.back', app()); if (b) fire(b); } }
     if (S.view === 'hub' && !$('.veil') && (e.key === 'q' || e.key === 'e')) { const i = TABS.findIndex(t => t[0] === S.tab); act.tab(TABS[(i + (e.key === 'e' ? 1 : TABS.length - 1)) % TABS.length][0]); }
   });
-  window.addEventListener('resize', () => { layout(); fitNames(); fitMore(); scrollHints(); });
+  window.addEventListener('resize', () => { layout(); fitNames(); scrollHints(); });
   document.addEventListener('focusout', () => setTimeout(layout, 250));
   // erro dentro do laço da prévia 3D: troca pela camisa desenhada, sem deixar o espaço vazio
   window.addEventListener('error', e => {

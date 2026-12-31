@@ -597,7 +597,7 @@ function setTraining(C, plan) { const id = plan && plan.id || plan; const p = PL
 function train(C, id, score) {
   use(C); const u = C.user, d = DRILLS.find(x => x.id === id || x.attr === id), g = {}; if (!d) return { ok: false, msg: 'Exercício inválido.', gains: g };
   if (u.injury) return { ok: false, msg: 'Você está lesionado e só pode fazer fisioterapia.', gains: g }; if (C.trainingLeft <= 0) return { ok: false, msg: 'Sem sessões até o próximo jogo.', gains: g }; if (u.energy < 25) return { ok: false, msg: 'Você está exausto. Descanse antes de treinar.', gains: g };
-  C.trainingLeft--; u.energy = Math.max(0, r1(u.energy - d.energy)); const played = score != null, q = played ? clamp(score, 0, 1) : clamp(.55 + gauss() * .22 + (u.energy - 60) * .003 + (C.rel.mates - 50) * .001, .1, 1), grade = q > .85 ? 'A' : q > .65 ? 'B' : q > .4 ? 'C' : 'D';
+  C.dn = C.dn || {}; C.dn.treino = (C.dn.treino || 0) + 1; C.trainingLeft--; u.energy = Math.max(0, r1(u.energy - d.energy)); const played = score != null, q = played ? clamp(score, 0, 1) : clamp(.55 + gauss() * .22 + (u.energy - 60) * .003 + (C.rel.mates - 50) * .001, .1, 1), grade = q > .85 ? 'A' : q > .65 ? 'B' : q > .4 ? 'C' : 'D';
   gainAttr(C, d.attr, .075 * growthMul(C) * (.5 + q) * (played || d.id === 'forca' ? 1 : .6), g);
   const best = C.drillBest || (C.drillBest = {}), record = played && best[d.id] != null && q > best[d.id]; if (played) best[d.id] = Math.max(best[d.id] || 0, q);
   refreshUser(C); C.trainWeek = r1((C.trainWeek || 0) + (q > .65 ? .9 : q > .4 ? .5 : .1)); const dc = q > .65 ? .4 : q < .3 ? -.5 : .1; C.rel.coach = clamp(r1(C.rel.coach + dc), 0, 100);
@@ -898,6 +898,36 @@ function achievements(C) {
   const t = careerTotals(C);
   return CONQ.map(q => { const v = +q[4](t, C) || 0, n = Math.max((C.conq || {})[q[0]] || 0, q[3].filter(m => v >= m).length); return { id: q[0], name: q[1], what: q[2], value: v, tier: n, tierName: n ? NIVEL[n - 1] : '', next: q[3][n] || null, xp: CONQ_XP[n] || 0 }; });
 }
+function ganhaXp(C, g) { const u = C.user, need = 92 + Math.max(0, u.age - 22) * 6; let n = 0; u.xp += g; while (u.xp >= need) { u.xp -= need; u.points++; n++; } return n; }
+/* Desafios: três por ciclo de quatro rodadas (C.des), medidos pela diferença dos totais da carreira. Dois saem da posição, um é de treino ou presença.
+ * challenges(C) -> {left, list:[{k,text,value,target,xp,money,done,paid}], bonus:{done,paid}} ; claimChallenge(C,k) paga; k 'bonus' vale 1 ponto de evolução */
+const soma = (C, k) => C.stats.reduce((n, s) => n + (s[k] || 0), 0);
+const DESAF = {
+  gol: [n => n > 1 ? `Marcar ${n} gols` : 'Marcar um gol', C => soma(C, 'goals')],
+  part: [n => `Participar de ${n} gols`, C => soma(C, 'goals') + soma(C, 'assists')],
+  assist: [n => n > 1 ? `Dar ${n} assistências` : 'Dar uma assistência', C => soma(C, 'assists')],
+  desarme: [n => `Fazer ${n} desarmes`, C => soma(C, 'tackles')],
+  passe: [n => `Acertar ${n} passes`, C => soma(C, 'passOk')],
+  jogos: [n => `Jogar ${n} partidas`, C => soma(C, 'games')],
+  treino: [n => `Fazer ${n} treinos`, C => (C.dn || {}).treino || 0]
+};
+function novoCiclo(C) {
+  const p = C.user.pos, r = h01('des' + C.season + C.week + C.user.name), atk = ['ST', 'LW', 'RW', 'CAM'].includes(p), def = ['CB', 'LB', 'RB', 'CDM'].includes(p);
+  const jogo = atk ? [['gol', 2], ['part', 3], ['assist', 1], ['passe', 40]] : def ? [['desarme', 5], ['passe', 50], ['part', 1]] : p === 'GK' ? [['passe', 40], ['jogos', 4]] : [['part', 2], ['passe', 50], ['desarme', 4], ['assist', 1]];
+  const i = Math.floor(r * jogo.length), extra = [['treino', 4], ['jogos', 3]][h01('x' + r) < .5 ? 0 : 1], L = [jogo[i], jogo[(i + 1) % jogo.length], extra[0] === 'jogos' && p === 'GK' ? ['treino', 4] : extra], sal = C.user.salary || 0;
+  C.des = { w: C.week, s: C.season, list: L.map(([k, n], j) => ({ k, n, base: DESAF[k][1](C), xp: j < 2 ? 30 : 20, money: Math.round(sal * (j < 2 ? .15 : .1) / 100) * 100, paid: false })), bonus: false };
+}
+function challenges(C) {
+  if (!C.des || C.des.s !== C.season || C.week - C.des.w >= 4 || C.week < C.des.w) novoCiclo(C);
+  const list = C.des.list.map(d => { const v = clamp(DESAF[d.k][1](C) - d.base, 0, d.n); return { k: d.k, text: DESAF[d.k][0](d.n), value: v, target: d.n, xp: d.xp, money: d.money, done: v >= d.n, paid: d.paid }; });
+  return { left: 4 - (C.week - C.des.w), list, bonus: { done: list.every(x => x.done), paid: C.des.bonus } };
+}
+function claimChallenge(C, k) {
+  const v = challenges(C);
+  if (k === 'bonus') { if (!v.bonus.done || v.bonus.paid) return { ok: false }; C.des.bonus = true; C.user.points++; return { ok: true, points: 1 }; }
+  const x = v.list.find(q => q.k === k); if (!x || !x.done || x.paid) return { ok: false };
+  C.des.list.find(q => q.k === k).paid = true; C.user.money += x.money; return { ok: true, xp: x.xp, money: x.money, points: ganhaXp(C, x.xp) };
+}
 function checkAchievements(C, quieto) { // devolve as que subiram de nível agora
   const old = C.conq || {}, out = [], now = {}; for (const a of achievements(C)) { now[a.id] = a.tier; for (let n = old[a.id] || 0; n < a.tier; n++) out.push({ id: a.id, name: a.name, tier: NIVEL[n], xp: CONQ_XP[n] }); }
   C.conq = now; return quieto ? [] : out;
@@ -932,7 +962,7 @@ function setAppearance(C, app) { Object.assign(C.user.app, app); return { ok: tr
 function setSettings(C, s) { Object.assign(C.settings, s); return C.settings; }
 function setName(C, n) { n = String(n || '').trim().slice(0, 24); if (n.length < 2) return { ok: false, msg: 'Nome muito curto.' }; C.user.name = n; return { ok: true, msg: 'Nome atualizado.' }; }
 
-return { clubsOf: id => { const d = DB(); return Object.values(d.div).find(l => l.some(c => c.id === id)) || []; }, achievements, V, ATTRS, ATTR_LABEL, POSITIONS, POS_LABEL, DIV_NAME, newCareer, startOffers, migrate, leagues, clubById, squad, table, groups, knockouts, fixtures, nextFixture, roundGames, topScorers, selection, matchSpec, applyResult, simulateMatch,
+return { challenges, claimChallenge, clubsIn: d => (DB().div[d] || []).map(c => ({ id: c.id, name: c.name })), clubDiv: id => DIVS.find(d => DB().div[d].some(c => c.id === id)) || null, achievements, V, ATTRS, ATTR_LABEL, POSITIONS, POS_LABEL, DIV_NAME, newCareer, startOffers, migrate, leagues, clubById, squad, table, groups, knockouts, fixtures, nextFixture, roundGames, topScorers, selection, matchSpec, applyResult, simulateMatch,
   trainingPlans, setTraining, drills, train, attrCost, spendPoint, offers, acceptOffer, rejectOffer, requestTransfer, availableNumbers, numberList, requestNumber, talk, pendingTalks, news, objectives, awards, careerTotals, seasonSummary, windowInfo, formArrow, relLabels, potentialLabel, shop, buy, setAppearance, setSettings, setName, userTrust,
   money, _reset() { DBC = null; ENG = null; } };
 })();
