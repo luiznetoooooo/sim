@@ -321,6 +321,7 @@ function vOpen() {
   draw(`<section class="screen open"><div class="muro"></div><div class="hero3d"></div>
     <h1 class="open-title">Rumo ao<b>Estrelato</b>${DRIPS}</h1>
     <div class="modos"><button class="modo est" data-a="${s ? 'cont' : 'new'}"><b>Modo Estrelato</b><span class="ell">${s ? `${esc(u.name)}, ${esc(c ? c.name : '')}` : 'Crie seu jogador e faça carreira'}</span><em>${s ? 'Continuar' : 'Começar'}</em>${NAVI.player}</button>
+      ${window.TecnicoUI ? (tk => `<button class="modo tcn" data-a="tecnico"><b>Modo Técnico</b><span class="ell">${tk ? esc(tk.nome) + ', ' + esc(tk.clube) : 'Escale, mande no banco e faça história'}</span><em>${tk ? 'Continuar' : 'Começar'}</em>${NAVI.club || NAVI.team || NAVI.comp}</button>`)(safe(() => TecnicoUI.info(), null, 'tecnico')) : ''}
       <button class="modo copa" data-a="copa"><b>Copa do Mundo</b><span class="ell">${cp ? 'Você joga pelo time: ' + esc(cp.nome) : 'Escolha a seleção e o craque'}</span><em>${cp ? 'Continuar' : 'Jogar'}</em>${NAVI.comp}</button>
       <button class="modo pen" data-a="pens"><b>Pênaltis</b><span class="ell">Escolha dois times e dispute</span><em>Jogar</em>${NAVI.pens}</button>
       <button class="modo edi" data-a="editar"><b>Editar</b><span class="ell">Jogadores, nomes e uniformes</span><em>Abrir</em>${NAVI.opts}</button></div>
@@ -657,6 +658,7 @@ act.tplay = async id => {                 // exercício jogado no campo: o desem
 /* ================= modo Copa do Mundo ================= */
 const K = { C: null, sel: 'n-bra', quem: null, tab: 'grupo', msg: null };
 const copaInfo = () => K.C && !K.C.comps.CDM.done ? { nome: mod.Career.clubById(K.C, mod.Career.natId(K.C)).name } : null;
+if (window.TecnicoUI) TecnicoUI.liga({ act, draw, esc, kitSVG, kitOf, emb, I, seg, bar, toast, sheet, ask, closeSheet, errors, fmtDate, POS, POSN, FIELD, scrollHints, $, $$, solta: () => { hero.pause(); S.C = null; S.view = 'tecnico'; } });
 const guardaCopa = () => { const sv = G('Save'); if (sv) sv.extra('copa', K.C || { nada: 1 }); };
 const titulares = id => mod.Career.elencoSel(id).filter(p => p.pos !== 'GK' && !p.fictional).sort((a, b) => b.ovr - a.ovr);
 act.copa = () => { hero.pause(); S.C = null; if (K.C) vCopa(); else vCopaNova(); };
@@ -1119,7 +1121,7 @@ async function boot() {
     try { S.saved = await sv.load(); } catch (e) { errors.push('load ' + e.message); }
     sv.onRemoteNewer = C => { S.saved = C; if (S.view === 'open') vOpen(); else if (S.view === 'hub') ask('Carreira mais recente encontrada', `Sua conta tem ${esc(C.user.name)} em ${fmtDate(C.date)} de ${esc(C.season)}, mais novo do que este aparelho.`, 'Usar a mais recente', () => { S.C = upgrade(C); S.tab = 'home'; hub(); }); };
   }
-  if (sv && sv.busca) { const pega = k => Promise.race([sv.busca(k), new Promise(r => setTimeout(() => r(null), 2500))]).catch(() => null), [ed, cp] = await Promise.all([pega('editar'), pega('copa'), ...(window.Editar && Editar.LG || []).map(k => pega('logo-' + k).then(d => Editar.poeLogo(k, d)))]); if (ed && window.Editar) Editar.poe(ed); const c = cp || sv.local('copa'); if (c && c.user && c.comps && c.comps.CDM) K.C = c; }
+  if (sv && sv.busca) { const pega = k => Promise.race([sv.busca(k), new Promise(r => setTimeout(() => r(null), 2500))]).catch(() => null), [ed, cp, tk] = await Promise.all([pega('editar'), pega('copa'), pega('tecnico'), ...(window.Editar && Editar.LG || []).map(k => pega('logo-' + k).then(d => Editar.poeLogo(k, d)))]); if (ed && window.Editar) Editar.poe(ed); const c = cp || sv.local('copa'); if (c && c.user && c.comps && c.comps.CDM) K.C = c; if (window.TecnicoUI) safe(() => { const l = sv.local('tecnico'); TecnicoUI.carrega(tk && tk.tec && (!l || !l.tec || (tk.tec.at || 0) >= (l.tec.at || 0)) ? tk : l); }, 0, 'tecnico'); }
   S.saved = S.saved && safe(() => (mod.Career.migrate ? mod.Career.migrate(S.saved) : S.saved), null, 'migrate');
   if (S.saved && !(S.saved.user && S.saved.clubId)) S.saved = null;
   if (document.fonts && document.fonts.load) await Promise.race([Promise.all([document.fonts.load('850 20px Anybody'), document.fonts.load('40px "Sedgwick Ave Display"'), document.fonts.load('40px "Mrs Saint Delafield"')]), new Promise(r => setTimeout(r, 1500))]).catch(() => {});

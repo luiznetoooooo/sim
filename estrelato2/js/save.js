@@ -116,9 +116,9 @@
     local(k) { try { return JSON.parse(localStorage.getItem('rumo-' + k) || 'null'); } catch (e) { return null; } },
     extra(k, o) {
       try { localStorage.setItem('rumo-' + k, JSON.stringify(o)); } catch (e) { /* sem armazenamento */ }
-      clearTimeout(Save['t-' + k]); Save['t-' + k] = setTimeout(() => { if (col) { const s = JSON.stringify(o); if (s.length < CHUNK) col.doc('x-' + k).set({ s }).catch(() => {}); } }, 1200);
+      clearTimeout(Save['t-' + k]); Save['t-' + k] = setTimeout(() => { if (col) { const s = JSON.stringify(o), n = Math.ceil(s.length / CHUNK), at = Date.now(); if (n <= 1) col.doc('x-' + k).set({ s }).catch(() => {}); else if (n < 9) (async () => { for (let i = 0; i < n; i++) await col.doc('x-' + k + '-' + i).set({ at, s: s.slice(i * CHUNK, (i + 1) * CHUNK) }); await col.doc('x-' + k).set({ n, at }); })().catch(() => {}); } }, 1200);
     },
-    async busca(k) { if (!col) return null; try { const d = await col.doc('x-' + k).get(); return d.exists ? JSON.parse(d.data().s) : null; } catch (e) { return null; } },
+    async busca(k) { if (!col) return null; try { const d = await col.doc('x-' + k).get(); if (!d.exists) return null; const v = d.data(); if (!v.n) return JSON.parse(v.s); const P = await Promise.all(Array.from({ length: v.n }, (_, i) => col.doc('x-' + k + '-' + i).get())); if (P.some(p => !p.exists || p.data().at !== v.at)) return null; return JSON.parse(P.map(p => p.data().s).join('')); } catch (e) { return null; } },
     clear() {
       try { localStorage.removeItem(KEY); } catch (e) { /* sem armazenamento */ }
       queue = { clear: true, at: Date.now() };

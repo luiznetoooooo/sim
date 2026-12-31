@@ -299,8 +299,15 @@ function assign(slots, cand) { // cand: [{p(posição),s(nota)}]
   for (const [v, i, j] of pairs) if (out[i] < 0 && !used.has(j)) { out[i] = j; used.add(j); val[i] = v; if (++n === slots.length) break; }
   return { out, val, sum: val.reduce((a, b) => a + (b || 0), 0) };
 }
+// modo Técnico: o onze é o que a pessoa escalou (C.tec.xi, um id por posição); quem está fora ou vazio é completado pelo melhor disponível
+function onzeTec(C) {
+  const T = C.tec, F = forms(), slots = F[T.f] || F['4-3-3'], id = C.clubId, L = C.sq[id].filter(p => !outInfo(C, p[0])), out = new Array(11).fill(null), us = new Set(); C.clubs[id].f = T.f;
+  (T.xi || []).forEach((q, i) => { const p = i < 11 && q && L.find(x => x[0] === q); if (p && !us.has(p)) { out[i] = p; us.add(p); } });
+  const vz = []; out.forEach((p, i) => { if (!p) vz.push(i); }); if (vz.length) { const rs = L.filter(p => !us.has(p)), a = assign(vz.map(i => slots[i]), rs.map(p => ({ p: posOf(p), s: p[5] + ((T.en || {})[p[0]] == null ? 0 : (T.en[p[0]] - 90) * .12) }))); vz.forEach((i, j) => { out[i] = rs[a.out[j]] || C.sq[id].find(p => !us.has(p) && !out.includes(p)); }); }
+  return { rows: out, slots, avg: out.reduce((q, p, i) => q + p[5] * ((FIT[slots[i]] || {})[posOf(p)] || .5), 0) / 11 };
+}
 function xiOf(C, id) { // onze-base de um clube (sem o usuário)
-  const r = rt(C); if (r.xi[id]) return r.xi[id];
+  const r = rt(C); if (r.xi[id]) return r.xi[id]; if (C.tec && id === C.clubId) return (r.xi[id] = onzeTec(C));
   const F = forms(), rows = C.sq[id], cl = C.clubs[id], cand = rows.map(p => ({ p: posOf(p), s: p[5] }));
   if (!cl.f || !F[cl.f]) { let b = -1; for (const f in F) { const s = assign(F[f], cand).sum + h01(id + f) * 14; if (s > b) { b = s; cl.f = f; } } }
   const a = assign(F[cl.f], cand);
@@ -517,6 +524,7 @@ function userScore(C, fx) { // nota do técnico para o usuário, na escala do ov
 const say = (list, seed) => list[hash(seed) % list.length];
 function selection(C, fx) {
   if (daSel(C, fx)) return comSel(C, fx, () => selection(C, fx));
+  if (C.tec) { const x = xiOf(C, C.clubId), B = C.sq[C.clubId].filter(p => !x.rows.includes(p) && !outInfo(C, p[0])).sort((a, b) => b[5] - a[5]), g = B.filter(p => p[3] === 0).slice(0, 1); return { status: 'fora', reason: '', coach: C.tec.nome, competition: [], subInMinute: null, formation: C.tec.f, lineup: x.rows.map(p => refOf(C, p)), bench: g.concat(B.filter(p => p[3] !== 0).slice(0, 11)).map(p => refOf(C, p)), slotPos: C.user.pos, gap: 0, factors: {} }; }
   fx = fx || nextFixture(C); const u = C.user, id = C.clubId, cl = C.clubs[id], F = forms(), base = xiOf(C, id), slots = base.slots, key = C.season + (fx ? fx.id : '');
   const nm = coachName(C, id), US = userScore(C, fx);
   const cand = C.sq[id].filter(p => !outInfo(C, p[0])).map(p => ({ id: p[0], p: posOf(p), row: p, s: p[5] + (h01(p[0] + key) - .5) * 5 + (fx && fx.importance > .8 && p[4] > 28 ? .8 : 0) }));
@@ -870,7 +878,7 @@ function applyResult(C, fx, res) {
   { const sg = dec0 ? gf - ga + dec0.vantagem : 0, tit = !!dec0 && (sg > 0 || !sg && dec0.empate), fin = !!(dec0 && dec0.penaltis); if (!se || tit || fin) press(C, { x, R: rep.rating, gf, ga, w: Math.sign(gf - ga), opn, opp, motm: rep.motm, lesao: rep.injury, pa: res.penAsk, banco: sel.status === 'banco', seca0, volta, titulo: tit, pen: tit && fin && !sg, finalperd: fin && !tit, fim: !!se }); }
   refreshUser(C); rep.next = nx; return rep;
 }
-function coachWatch(C, rep) { // técnico pode cair
+function coachWatch(C, rep) { if (C.tec) return; // técnico pode cair
   const l = fixtures(C, { played: true }).filter(f => f.comp !== 'CUP' && f.comp !== 'UF').slice(-6); if (l.length < 6 || (C.coachSince || 0) > C.week - 8) return;
   const pts = l.reduce((s, f) => { const d = f.userHome ? f.score[0] - f.score[1] : f.score[1] - f.score[0]; return s + (d > 0 ? 3 : d === 0 ? 1 : 0); }, 0);
   if (pts <= 3 && rand() < .35) { const old = coachName(C, C.clubId), nw = nomeDe(DB().by[C.clubId].pais); C.clubs[C.clubId].coach = nw; C.clubs[C.clubId].f = null; dirty(C, C.clubId); C.coachSince = C.week; C.rel.coach = r1(50 + (C.rel.coach - 50) * .25); C.role = null; addNews(C, 'clube', `${nw} assume o ${DB().by[C.clubId].name}`, `${old} deixou o cargo após a má fase. Todos começam do zero com o novo técnico.`, rep.news); }
@@ -1019,8 +1027,8 @@ function evolveClubs(C, me) {
   dirty(C); for (const id of ids) for (const p of C.sq[id]) (pool[posOf(p)] = pool[posOf(p)] || []).push([p, id]);
   const order = ids.slice().sort((a, b) => C.clubs[b].lv - C.clubs[a].lv);
   for (const id of order) { const c = C.clubs[id], rows = C.sq[id]; fillSquad(C, rows, id, c.lv - 1); dirty(C, id);
-    for (let t = 0; t < 5; t++) { const x = xiOf(C, id); if (x.avg >= c.lv - .4) break; let w = 0; x.rows.forEach((p, i) => { if (p[5] < x.rows[w][5]) w = i; }); const pos = posOf(x.rows[w]), min = x.rows[w][5] + 2;
-      let hit = null; const L = pool[pos] || []; for (let q = 0; q < 25 && L.length; q++) { const z = L[Math.floor(rand() * L.length)]; if (z[1] !== id && grupoDe(C.clubs[z[1]].div) === grupoDe(c.div) && z[0][5] >= min && z[0][5] <= c.lv + 7 && C.clubs[z[1]].lv < c.lv - 1 && C.sq[z[1]].length > 21) { hit = z; break; } }
+    for (let t = 0; t < (C.tec && id === me ? 0 : 5); t++) { const x = xiOf(C, id); if (x.avg >= c.lv - .4) break; let w = 0; x.rows.forEach((p, i) => { if (p[5] < x.rows[w][5]) w = i; }); const pos = posOf(x.rows[w]), min = x.rows[w][5] + 2;
+      let hit = null; const L = pool[pos] || []; for (let q = 0; q < 25 && L.length; q++) { const z = L[Math.floor(rand() * L.length)]; if (z[1] !== id && !(C.tec && z[1] === me) && grupoDe(C.clubs[z[1]].div) === grupoDe(c.div) && z[0][5] >= min && z[0][5] <= c.lv + 7 && C.clubs[z[1]].lv < c.lv - 1 && C.sq[z[1]].length > 21) { hit = z; break; } }
       const used = new Set(rows.map(p => p[2])); if (id === me) used.add(C.user.num);
       if (hit) { const o = hit[1]; C.sq[o] = C.sq[o].filter(p => p !== hit[0]); dirty(C, o); hit[1] = id; hit[0][2] = freeNum(used, pos, hit[0][2]); rows.push(hit[0]); } else rows.push(genPlayer('g' + (C.uid++), pos, Math.max(min, c.lv + 1 + gauss() * 2), ri(21, 28), freeNum(used, pos)));
       dirty(C, id); }
@@ -1153,6 +1161,7 @@ function setName(C, n) { n = String(n || '').trim().slice(0, 24); if (n.length <
 
 return { selFixture, natId, novaCopa, andaCopa, elencoSel: id => DB().by[id].players, selecoes: () => DB().sel.map(k => ({ id: k.id, pais: k.pais, name: k.name, rep: k.rep, cont: k.cont, kit: k.kits[0] })), elenco: id => (DB().by[id].players || []).filter(p => !p.fictional), timesDe: d => (d === 'SEL' ? DB().sel : DB().div[d] || []).map(k => ({ id: k.id, name: k.name })),
   ficha: (id, n) => { const L = DB().by[id].players, i = L.findIndex(p => p.name === n), p = L[i]; return refOf(null, [id + ':' + i, p.name, p.num || PREF_NUM[POSITIONS.includes(p.pos) ? p.pos : 'CM'][0], Math.max(0, POSITIONS.indexOf(p.pos)), p.age || 25, p.ovr || 60, p.ovr || 60, p.foot === 'L' ? 1 : 0, p.height || HGT[p.pos] || 180, p.skin >= 0 ? p.skin : hash(id + i) % 6, p.nat || 0, 0]); },
+  valor: (o, a) => valueOf(o, a, 50, 6.6), windowInfoDe: windowInfo, encaixe: (sl, pos) => (FIT[sl] || {})[pos] || .3, formas: forms, tecTime: (C, id) => { const x = xiOf(C, id); return { avg: x.avg, slots: x.slots, rows: x.rows, refs: x.rows.map(p => refOf(C, p)) }; }, tecMuda: (C, id) => { use(C); moveUser(C, id); C.contract = { clubId: id, until: 2999, salary: 0 }; dirty(C); }, sujou: C => dirty(C), refDe: refOf,
   editou: (C, n, o) => { for (const id in C.sq) for (const r of C.sq[id]) if (r[1] === n) { r[5] = o; r[6] = Math.max(r[6], o); } dirty(C); }, natNome: c => (DB().by['n-' + String(c).toLowerCase()] || {}).name || '', chapters, bootsLocked, challenges, claimChallenge, clubsIn: d => (DB().div[d] || []).map(c => ({ id: c.id, name: c.name })), clubDiv: id => TODAS.find(d => DB().div[d].some(c => c.id === id)) || null, achievements, V, ATTRS, ATTR_LABEL, POSITIONS, POS_LABEL, DIV_NAME, newCareer, startOffers, migrate, leagues, clubById, squad, table, groups, knockouts, fixtures, nextFixture, roundGames, topScorers, selection, matchSpec, applyResult, simulateMatch,
   trainingPlans, setTraining, drills, train, attrCost, spendPoint, offers, acceptOffer, rejectOffer, requestTransfer, availableNumbers, numberList, requestNumber, talk, pendingTalks, news, objectives, awards, careerTotals, seasonSummary, windowInfo, formArrow, relLabels, potentialLabel, shop, buy, setAppearance, setSettings, setName, userTrust,
   money, _reset() { DBC = null; ENG = null; } };
