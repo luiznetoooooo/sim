@@ -290,10 +290,10 @@
   // o pano chega um pouco depois do corpo: pesos com atraso, manga e barra com mola
   function panoMola(M, st, dt) {
     if (M.length < (CB + 3) * 16) return; var o = CB * 16, i, j, k = 1 - Math.exp(-dt * 22), b = o + 32; if (!st.w) { st.w = M.slice(o, o + 32); st.p = new Float32Array(9); st.v = new Float32Array(9); st.a = new Float32Array(9); st.ok = false; }
-    for (i = 0; i < 32; i++) M[o + i] = st.w[i] += (M[o + i] - st.w[i]) * k;
+    for (i = 0; i < 32; i++) { var mv = M[o + i], sw = st.w[i]; if (sw !== sw) sw = mv; M[o + i] = st.w[i] = mv === mv ? sw + (mv - sw) * k : sw; }
     for (j = 0; j < 3; j++) { var h = [8, 12, 0][j], q = [112, 176, 0][j], c = [0, 0, 0]; for (i = 0; i < 3; i++) c[i] = GP[h * 3 + i] - (j < 2 ? GP[9 + i] : 0);
       var d = [0, 0, 0]; if (st.ok && dt > 0 && dt < 0.06) for (i = 0; i < 3; i++) d[i] = clamp(-(c[i] - st.a[j * 3 + i]) / dt * (j < 2 ? 0.006 : 0.012), -0.014, 0.014);
-      for (i = 0; i < 3; i++) { st.a[j * 3 + i] = c[i]; var n = j * 3 + i, s = Math.min(dt, 0.033); st.v[n] += ((d[i] - st.p[n]) * 260 - st.v[n] * 17) * s; st.p[n] = clamp(st.p[n] + st.v[n] * s, -0.018, 0.018); }
+      for (i = 0; i < 3; i++) { st.a[j * 3 + i] = c[i]; var n = j * 3 + i, s = Math.min(dt, 0.033); st.v[n] += ((d[i] - st.p[n]) * 260 - st.v[n] * 17) * s; st.p[n] = clamp(st.p[n] + st.v[n] * s, -0.018, 0.018); if (st.p[n] !== st.p[n] || st.v[n] !== st.v[n]) st.p[n] = st.v[n] = 0; }
       for (i = 0; i < 3; i++) M[b + j * 4 + i] = M[q + i * 4] * st.p[j * 3] + M[q + i * 4 + 1] * st.p[j * 3 + 1] + M[q + i * 4 + 2] * st.p[j * 3 + 2]; }
     st.ok = true;
   }
@@ -759,7 +759,7 @@
     celebrate: { c: ['fe_ceu', 'fe_escudo', 'fe_ceu'], upper: 1, rate: 0.6 },
     // comemorações: braços por cima da corrida (upper) ou corpo inteiro (loop); joelho segue a duração da ação
     fe_aviao: { c: ['fe_aviao'], upper: 1, rate: 0.6, solto: 1 }, fe_ceu: { c: ['fe_ceu'], upper: 1, rate: 0.5, solto: 1 }, fe_escudo: { c: ['fe_escudo'], upper: 1, rate: 0.55, solto: 1 }, fe_abraco: { c: ['fe_abraco'], loop: 1, rate: 1.1 },
-    fe_vibra: { c: ['fe_vibra'], loop: 1, rate: 0.62 }, fe_soco: { c: ['fe_soco'], loop: 1, rate: 0.74 }, fe_joelho: { c: ['fe_joelho'] }, sad: { c: ['sad1', 'sad2', 'sad3'], upper: 1, rate: 0.3 },
+    fe_vibra: { c: ['fe_vibra'], loop: 1, rate: 0.62 }, fe_soco: { c: ['fe_soco'], loop: 1, rate: 0.74 }, fe_joelho: { c: ['fe_joelho'] }, sad: { c: ['sad1', 'sad2', 'maos_cintura'], upper: 1, rate: 0.3 },
     // solto: o tronco continua com o balanço da corrida por baixo do gesto; passo: ciclos do gesto por passada
     fe_punho: { c: ['fe_punho'], upper: 1, rate: 1.1, passo: 0.75, solto: 1 }, fe_dedo: { c: ['fe_dedo'], upper: 1, rate: 0.5, solto: 1 }, fe_orelha: { c: ['fe_orelha'], upper: 1, rate: 0.5, solto: 1 }, fe_chama: { c: ['fe_chama'], upper: 1, rate: 0.85, solto: 1 },
     fe_berco: { c: ['fe_berco'], upper: 1, rate: 0.55, solto: 1 }, fe_giro: { c: ['fe_giro'], upper: 1, rate: 1.5, solto: 1 }, fe_danca: { c: ['fe_danca'], loop: 1, rate: 0.52 }, fe_remo: { c: ['fe_remo'], loop: 1, rate: 0.62 }, fe_senta: { c: ['fe_senta'] },
@@ -776,7 +776,7 @@
     // cenas de jogo: objetos nas mãos (placa, troféu, taça, bola), cumprimentos e reações
     placa: { c: ['placa'], upper: 1, rate: 0.3 }, trofeu: { c: ['trofeu'], upper: 1, rate: 0.35 }, trofeu_alto: { c: ['trofeu_alto'], upper: 1, rate: 0.8 }, taca: { c: ['taca'], upper: 1, rate: 1.2 }, entrega: { c: ['entrega'], half: 1 }, recebe: { c: ['recebe'], half: 1 },
     bate_mao: { c: ['bate_mao'], half: 1 }, abraco: { c: ['abraco'] }, bola_vamos: { c: ['bola_vamos'], upper: 1, rate: 0.95, solto: 1 }, vamos: { c: ['vamos'], upper: 1, rate: 1.05, solto: 1 }, palmas_alto: { c: ['palmas_alto'], upper: 1, rate: 1.9 },
-    maos_cabeca: { c: ['maos_cabeca'], upper: 1, rate: 0.32 }, maos_joelho: { c: ['maos_joelho'], loop: 1, rate: 0.55 }, maos_cintura: { c: ['maos_cintura'], upper: 1, rate: 0.25 }, senta_chao: { c: ['senta_chao'], loop: 1, rate: 0.2 }, reclama: { c: ['reclama'], upper: 1, rate: 0.42 }, aquece: { c: ['aquece'], loop: 1, rate: 1.25 }
+    maos_cabeca: { c: ['maos_cabeca'], upper: 1, rate: 0.32 }, maos_joelho: { c: ['maos_cintura'], upper: 1, rate: 0.25 }, maos_cintura: { c: ['maos_cintura'], upper: 1, rate: 0.25 }, senta_chao: { c: ['senta_chao'], loop: 1, rate: 0.2 }, reclama: { c: ['reclama'], upper: 1, rate: 0.42 }, aquece: { c: ['aquece'], loop: 1, rate: 1.25 }
   };
 
   // ---------- jogador ----------

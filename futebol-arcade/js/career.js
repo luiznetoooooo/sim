@@ -932,7 +932,7 @@ function setAppearance(C, app) { Object.assign(C.user.app, app); return { ok: tr
 function setSettings(C, s) { Object.assign(C.settings, s); return C.settings; }
 function setName(C, n) { n = String(n || '').trim().slice(0, 24); if (n.length < 2) return { ok: false, msg: 'Nome muito curto.' }; C.user.name = n; return { ok: true, msg: 'Nome atualizado.' }; }
 
-return { achievements, V, ATTRS, ATTR_LABEL, POSITIONS, POS_LABEL, DIV_NAME, newCareer, startOffers, migrate, leagues, clubById, squad, table, groups, knockouts, fixtures, nextFixture, roundGames, topScorers, selection, matchSpec, applyResult, simulateMatch,
+return { clubsOf: id => { const d = DB(); return Object.values(d.div).find(l => l.some(c => c.id === id)) || []; }, achievements, V, ATTRS, ATTR_LABEL, POSITIONS, POS_LABEL, DIV_NAME, newCareer, startOffers, migrate, leagues, clubById, squad, table, groups, knockouts, fixtures, nextFixture, roundGames, topScorers, selection, matchSpec, applyResult, simulateMatch,
   trainingPlans, setTraining, drills, train, attrCost, spendPoint, offers, acceptOffer, rejectOffer, requestTransfer, availableNumbers, numberList, requestNumber, talk, pendingTalks, news, objectives, awards, careerTotals, seasonSummary, windowInfo, formArrow, relLabels, potentialLabel, shop, buy, setAppearance, setSettings, setName, userTrust,
   money, _reset() { DBC = null; ENG = null; } };
 })();

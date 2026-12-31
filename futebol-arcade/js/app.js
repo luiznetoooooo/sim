@@ -440,14 +440,14 @@ function typeUpright(src, sync) {
 const camDefault = () => { const C = mod.CameraRig; return (C && C.MODES && C.MODES[0] && C.MODES[0].id) || 'jogador'; };
 
 /* ================= hub ================= */
-const TABS = [['home', 'Início'], ['train', 'Treino'], ['player', 'Jogador'], ['team', 'Equipe'], ['comp', 'Competição'], ['career', 'Carreira'], ['opts', 'Opções']];
+const TABS = [['home', 'Início'], ['train', 'Treino'], ['player', 'Jogador'], ['team', 'Equipe'], ['pens', 'Pênaltis'], ['comp', 'Competição'], ['career', 'Carreira'], ['opts', 'Opções']];
 function hub() {
   S.view = 'hub';
   const C = S.C, me = club(C.clubId);
   document.documentElement.style.setProperty('--club', kitOf(me).shirt || '#0e7039');
   const offs = safe(() => mod.Career.offers(C), [], 'offers');
   const dots = { player: C.user.points > 0, career: offs.length > 0 };
-  const body = { home: tHome, train: tTrain, player: tPlayer, team: tTeam, comp: tComp, career: tCareer, opts: tOpts }[S.tab];
+  const body = { home: tHome, train: tTrain, player: tPlayer, team: tTeam, pens: () => Penaltis.tab(S.C, { club, kitSVG, kitOf }), comp: tComp, career: tCareer, opts: tOpts }[S.tab];
   const inner = safe(body, null, 'aba ' + S.tab) || '<p class="empty">Esta seção não pôde ser aberta agora.</p>';
   draw(`<section class="screen${S.tab === 'home' || (S.tab === 'team' && (S.sub.team || 'xi') === 'xi') ? '' : ' liso'}" style="animation:none"><nav class="top">${kitSVG(kitOf(me))}<div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-a="tab" data-v="${k}" data-l="${l}" aria-selected="${S.tab === k}">${l}${dots[k] ? '<span class="dot"></span>' : ''}</button>`).join('')}</div>
     <div class="top-info"><span>${fmtDate(C.date)} ${esc(C.season)}</span></div></nav><div class="body">${inner}</div></section>`, 'hub-' + S.tab + '-' + (S.sub[S.tab] || ''));
@@ -554,6 +554,16 @@ const tTrain = () => Training.tab({ C: S.C, bar, attr: ATTRN });
 act.tsel = v => { Training.pick(v); hub(); };
 act.plan = v => { safe(() => mod.Career.setTraining(S.C, v), 0, 'setTraining'); save(); hub(); };
 act.drill = v => { const r = safe(() => mod.Career.train(S.C, v), { msg: 'Treino indisponível.' }, 'train'); save(); hub(); toast(esc(r.msg) + gainsTxt(r.gains)); };
+act.psel = v => { Penaltis.pick(v); hub(); };
+act.pplay = async () => {                 // disputa de pênaltis: amistoso, não mexe na temporada
+  if (playing) return; playing = true; let out = null, args = null;
+  try { args = Object.assign(Penaltis.spec(S.C), { settings: settings(), scenes: false }); } catch (e) { playing = false; errors.push('penaltis ' + e.message); return toast('A disputa não abriu agora. Tente de novo.'); }
+  hero.drop(); app().classList.add('off'); inMatch = true; layout();
+  try { out = await mod.Match.start(args); } catch (e) { errors.push('penaltis ' + (e && e.message)); if (window.console) console.error(e); }
+  playing = false; inMatch = false; app().classList.remove('off'); layout();
+  if (out && out.fim) { const r = S.C.pens = S.C.pens || { v: 0, d: 0 }; r[out.venceu ? 'v' : 'd']++; save(); }
+  hub(); if (!out) toast('A disputa não abriu neste aparelho.'); else if (out.denovo) act.pplay();
+};
 act.tplay = async id => {                 // exercício jogado no campo: o desempenho define a evolução
   if (playing || !Training.playable(id) || S.C.trainingLeft <= 0 || S.C.user.injury || S.C.user.energy < 25) return; playing = true;
   let out = null, args = null;

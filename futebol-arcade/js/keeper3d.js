@@ -95,7 +95,7 @@
       var U = [S[0] - E[0], S[1] - E[1], S[2] - E[2]], F = [(W[0] - E[0]) * 1.32, (W[1] - E[1]) * 1.32, (W[2] - E[2]) * 1.32], L1 = len(U), L2 = len(F);
       // cada mão fica do seu lado da bola; no mergulho, uma acima da outra
       var T = [tx + sg * 0.1 * (1 - side), ty + sg * 0.09 * side, tz - 0.05]; if (um && !fora) T = [tx, ty, tz - 0.04];
-      if (fora) T = [P[9] * 0.6 + P[0] * 0.4 + sg * 0.12, P[10] * 0.6 + P[1] * 0.4, P[11] * 0.6 + P[2] * 0.4 + 0.3];      // a outra mão fica perto do corpo
+      if (fora) { var fx = tx - S[0], fy = ty - S[1], fz = tz - S[2], fl = Math.sqrt(fx * fx + fy * fy + fz * fz) || 1, fr = (L1 + L2) * 0.8; T = [S[0] + fx / fl * fr, S[1] + fy / fl * fr - 0.06, S[2] + fz / fl * fr + 0.1]; }      // a outra mão acompanha, mais curta
       var R = [T[0] - S[0], T[1] - S[1], T[2] - S[2]], d = clamp(len(R), 0.2, L1 + L2 - 0.004);
       var c0 = clamp((U[0] * F[0] + U[1] * F[1] + U[2] * F[2]) / (L1 * L2 || 1), -1, 1), c1 = clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1), da = Math.acos(c0) - Math.acos(c1);
       var n = [F[1] * U[2] - F[2] * U[1], F[2] * U[0] - F[0] * U[2], F[0] * U[1] - F[1] * U[0]], nl = len(n); if (nl < 1e-5) { n = [1, 0, 0]; nl = 1; }
@@ -118,7 +118,7 @@
     var c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, lx = (dx * c - dz * s) / hw, ly = b.y / L.height, lz = (dx * s + dz * c) / hw;
     if (!held) { // o alvo é o ponto que o motor escolheu; só cola na bola se ela passar mesmo ali
       if (own) { var kk = a.k || D0, sg = a.name === 'dive_r' ? -1 : a.name === 'dive_l' ? 1 : perna ? kk.l : 0; S.gx = sg * kk.e / hw; S.gy = kk.y / L.height; }
-      var ex = S.gx || 0, ey = S.gy || 1, q = sm((0.46 - Math.hypot(lx - ex, ly - ey)) / 0.16) * sm((0.9 - Math.abs(lz)) / 0.5) * sm((lz + 0.35) / 0.3);
+      var ex = S.gx || 0, ey = S.gy || 1, q = sm(((own ? 0.95 : 0.46) - Math.hypot(lx - ex, ly - ey)) / 0.3) * sm((0.9 - Math.abs(lz)) / 0.5) * sm((lz + 0.35) / 0.3);
       lx = ex + (lx - ex) * q; ly = ey + (ly - ey) * q; lz = 0.22 + (lz - 0.22) * q;
     }
     hands(P0.q, P0.h, J, par, clav, lx, ly, lz, S.gkw, side, solta ? 2 : perna ? (a.k.l > 0 ? 1 : 2) : own && a.k && a.k.um ? (a.name === 'dive_l') === (a.k.y > 1.2) ? 2 : 1 : 0);
@@ -154,7 +154,7 @@
     var b = m && m.ball, q = p.tq, u = p.tu, K = S.tq || (S.tq = { w: 0, f: 0, x: 0, z: 0, a: 0 }), alvo = 0, tx, tz, a, f = K.f, c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, dx, dz, n, d, r, vel = 11;
     if (b && b.y < 0.5 && p.hasBall && !p.act && !p.kick) {
       if (q) { r = Math.max(0, q.tc - m.t); n = q; f = q.f; d = -0.25 - Math.min(0.2, r * 1.6); dx = b.x + (b.vx - p.vx) * r + n.nx * d - p.x; dz = b.z + (b.vz - p.vz) * r + n.nz * d - p.z; alvo = 1; vel = Math.max(15, 2.6 / Math.max(0.03, q.tc - q.t0)); }
-      else if (u && m.t - u.t < 0.06) { r = m.t - u.t; n = u; f = u.f; dx = K.wx + n.nx * r * 1.6; dz = K.wz + n.nz * r * 1.6; alvo = 1; vel = 15; }
+      else if (u && m.t - u.t < 0.06 && K.wx != null && K.w > 0.02) { r = m.t - u.t; n = u; f = u.f; dx = K.wx + n.nx * r * 1.6; dz = K.wz + n.nz * r * 1.6; alvo = 1; vel = 15; }
     }
     if (alvo && f !== K.f && K.w > 0.12) { alvo = 0; vel = 22; }      // troca de pé: solta um antes de pegar o outro
     else if (alvo) {

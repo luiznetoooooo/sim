@@ -19,6 +19,7 @@ function core(m) {
     if (m.phase === 'deadball' && m.restart && m.restart.placed) {
       const r = m.restart, mine = r.team === u.team, tk = r.taker === u;
       if (mine && r.kind === 'penalty' && tk) return { q: 9, kind: 'penalti', side: 'ataque', text: `Pênalti! ${name} vai para a cobrança`, tip: 'Escolha o canto e solte o chute' };
+      if (mine && r.kind === 'penalty' && Engine.setTaker(m, u)) return { q: 9, kind: 'penalti', side: 'ataque', text: `Pênalti! ${name} pega a bola`, tip: 'Escolha o canto e solte o chute' };
       if (mine && r.kind === 'penalty') return { q: 9, kind: 'penalti', side: 'ataque', text: `Pênalti para o time de ${name}!`, tip: 'Peça para bater' };
       if (mine && r.kind === 'freekick' && tk && bu > 18) return { q: 1.1, kind: 'falta', side: 'ataque', text: `Falta perigosa. ${name} ajeita a bola`, tip: 'Bata direto ou levante na área' };
       if (mine && r.kind === 'corner' && !tk && uu > 34 && A * (u.ref.height || 178) > 60) return { q: .62, kind: 'escanteio', side: 'ataque', text: `Escanteio. ${name} se posiciona na área`, tip: 'Ataque a bola e segure o chute para cabecear' };
@@ -126,7 +127,9 @@ function core(m) {
     const d = m.tm[u.team].dir, bu = b.x * d, o = b.owner;
     if (o === u || b.last === u) s.touched = true;
     if (m.phase === 'deadball') {
-      const r = m.restart, keep = r && r.team === u.team && (r.kind === 'penalty' || r.taker === u && bu > 16 || r.kind === 'corner' && u.x * d > 20) || s.kind === 'defesa' && r && r.team !== u.team && r.kind === 'penalty';
+      const r = m.restart; if (r && r.team === u.team && r.kind === 'penalty' && r.taker !== u && !r.pedido) { r.pedido = 1; Engine.setTaker(m, u); }      // pênalti no lance: a bola é do usuário
+      if (r && r.taker === u && !r.visto) { r.visto = 1; s.t = Math.min(s.t, 6); s.side = 'ataque'; s.lost = 0; }
+      const keep = r && r.team === u.team && (r.kind === 'penalty' || r.taker === u && (bu > 16 || r.vitima === u) || r.kind === 'corner' && u.x * d > 20) || s.kind === 'defesa' && r && r.team !== u.team && r.kind === 'penalty';
       if (keep && s.t < 45) { s.dead = 0; return false; }
       s.dead = (s.dead || 0) + dt; return s.dead > 1;
     }

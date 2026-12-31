@@ -152,3 +152,10 @@ Conquistas: 12 metas com quatro níveis (`CONQ` em `career.js`), XP ao subir, av
 
 ## v19: Fase 2 concluída
 Arrancada e freada (clipes `burst` e `brake`) agora também com a bola, e giro com apoio na perna de fora (`S.gw` em `players3d.js`).
+
+## v20: correções dos prints das 22:52 e modo Pênaltis
+- Camisa invisível: índice de osso indefinido em `keeper3d.js` virava NaN e apagava a roupa (corrigido, e `panoMola` se recupera).
+- Falta ou pênalti sofrido por quem joga em Melhores momentos: a cobrança fica com quem sofreu.
+- Fim de jogo: sem mãos na nuca nem abraço no ar; a cena de melhor em campo vale para qualquer jogador.
+- Goleiro: no salto, os dois braços vão na direção da bola.
+- `js/penaltis.js`: disputa de pênaltis na aba Pênaltis (amistoso, fora da temporada).

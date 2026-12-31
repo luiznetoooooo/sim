@@ -1152,8 +1152,8 @@ function foul(m, p, q, sev) {
   if (r < (sev > .9 ? .07 : sev > .6 && promising ? .05 : 0)) card(m, p, true);
   else if (r < yel) card(m, p, false);
   m.pass = null;
-  if (pen) startRestart(m, 'penalty', q.team, d * (FX - 11), 0);
-  else startRestart(m, 'freekick', q.team, clamp(q.x, -FX + 2, FX - 2), clamp(q.z, -FZ + 1, FZ - 1));
+  if (pen) startRestart(m, 'penalty', q.team, d * (FX - 11), 0, { vitima: q });
+  else startRestart(m, 'freekick', q.team, clamp(q.x, -FX + 2, FX - 2), clamp(q.z, -FZ + 1, FZ - 1), { vitima: q });
 }
 function card(m, p, red) {
   if (!red) {
@@ -1227,10 +1227,11 @@ function chooseTaker(m) {
     if (u && u.team === r.team && u !== n && /[LR][BM]|LW|RW/.test(u.pos) && hyp(u.x - r.x, u.z - r.z) < 12) return u;
     return n;
   }
-  if (r.kind === 'freekick' && !r.danger) {
+  if (r.kind === 'freekick' && !r.danger && !(u && r.vitima === u && d * r.x > 0)) {
     const n = nearestTo(m, r.team, r.x, r.z, d * r.x > -30);
     return n;
   }
+  if (u && r.vitima === u && (r.kind === 'penalty' || r.kind === 'freekick')) return u;      // quem sofreu a falta é o usuário: ele cobra
   const skill = r.kind === 'penalty' ? (p => p.a.shoot) : r.kind === 'corner' ? (p => p.a.pass) : (p => p.a.shoot * .5 + p.a.pass * .5);
   let best = null, bs = -1;
   for (const p of on) {
@@ -2237,6 +2238,7 @@ function keeper(m, p, h) {
         p.ez = gauss(m) * er; p.ey = gauss(m) * er * .7;
         p.guess = pen && m.rng() < .5;                 // pênalti: escolhe um canto antes de ler a batida
         if (pen) p.ez *= 1.7;
+        p.eu = pen && m.gkEu && m.gkEu.team === p.team ? m.gkEu : null; if (p.eu) { p.guess = false; p.ez = p.ey = 0; p.euOk = m.rng() < .95; }      // disputa de pênaltis: quem joga escolhe o lado
       }
       // cruzamento da trajetória com o plano do goleiro
       const P = m.pred, i0 = predIdx(m, 0); let hit = -1;
@@ -2244,7 +2246,7 @@ function keeper(m, p, h) {
       let goalB = false;
       for (let i = i0; i < PN; i++) if (d * P.x[i] < -FX) { goalB = Math.abs(P.z[i]) < GH + .9 && P.y[i] < GBAR + .6; break; }
       if (hit >= 0 && goalB) {
-        const tl = (hit - i0) * PH, cr = clamp(tl * 2.6, .5, 1), tz = (p.guess ? -1 : 1) * P.z[hit] + p.ez * cr * (pen ? 1 : clamp(.25 + Math.abs(P.z[hit] - p.z) * .55, .25, 1.35)), ty = clamp(P.y[hit] + p.ey * cr, .12, 2.6), dz = tz - p.z, ad = Math.abs(dz);
+        const tl = (hit - i0) * PH, cr = clamp(tl * 2.6, .5, 1), tz = (p.guess ? -1 : 1) * P.z[hit] + p.ez * cr * (pen ? 1 : clamp(.25 + Math.abs(P.z[hit] - p.z) * .55, .25, 1.35)), ty = clamp(P.y[hit] + p.ey * cr, .12, 2.6), certo = !p.eu || (p.eu.z ? p.eu.z * P.z[hit] > .45 : Math.abs(P.z[hit]) < 1.1), dz = (certo ? tz : p.eu.z * 2.2) - p.z, ad = Math.abs(dz);
         const vd = (2.9 + p.a.defend * 1.9 + p.a.physical * .5) * (.85 + lv.gk * .15);     // velocidade do mergulho
         const side = Math.sign(dz) || 1, read = m.t - t0 > rt, av = tl + m.t - t0 - rt;      // av: tempo útil depois de ler a bola
         // cada salto tem seu tempo de voo; até lá ele se ajeita com passos laterais
@@ -2255,7 +2257,8 @@ function keeper(m, p, h) {
           else if (tl < .3 && !p.act) p.act = { name: 'save', t: 0, dur: tl + .4, k: { at: Math.max(.1, tl), y: ty, e: 0 } };
         } else if (tl > lead) { if (read && ad > .8) accel(p, 0, side * GK_STEP, h, 1); else accel(p, 0, 0, h, 1); }
         else { // mergulho: a mão chega ao ponto junto com a bola (at)
-          const at = Math.max(.12, tl); let ext = 1.25 * clamp(av / GK_EXT, .3, 1); const go = clamp(ad - ext * .92, 0, Math.min(vd, 5.5) * Math.max(.05, Math.min(av, at)));
+          const at = Math.max(.12, tl); let ext = 1.25 * clamp(av / GK_EXT, .3, 1); let go = clamp(ad - ext * .92, 0, Math.min(vd, 5.5) * Math.max(.05, Math.min(av, at)));
+          if (p.eu && certo) { ext = p.euOk ? 1.25 : .75; go = clamp(ad - (p.euOk ? 1.12 : 1.3), 0, 2.4); }      // acertou o canto: já saltou antes, chega na maioria
           const yr = P.y[hit], sd = sh ? hyp(sh.p.x - p.x, sh.p.z - p.z) : 99, chao = !pen && yr < .6;      // rasteira perto do meio é com a perna, de qualquer distância
           const es = !pen && (sd < ESQ_D && yr < 1.25 && ad < (yr < .95 ? 1.2 : .9) || chao && ad < .85), pe = chao && !es && ad < 1.6;
           if (es || pe) ext = Math.max(ext, 1.2 * clamp(av / PERNA_T, .3 + .22 * lv.gk, 1));
@@ -2993,7 +2996,7 @@ function result(m) {
 }
 
 return { FORMS, LINE, ATTRS, FX, FZ, DT, GH, GBAR, R_BALL: R, NET, W_ROLE, LEVELS, ACT, overallOf, vmaxOf,
-  createMatch, setTaker, advertir, step, setInput, shotPreview, passPreview, setLive, stage, passeEm, afina, promete, offsideU, bestPass, encontro: (m, p) => meet(m, p, 0, 1.6), result, simulateToEnd };
+  createMatch, penalti: (m, team, quem) => { m.phase = 'play'; startRestart(m, 'penalty', team, m.tm[team].dir * (FX - 11), 0); if (quem) setTaker(m, quem); return m.restart; }, setTaker, advertir, step, setInput, shotPreview, passPreview, setLive, stage, passeEm, afina, promete, offsideU, bestPass, encontro: (m, p) => meet(m, p, 0, 1.6), result, simulateToEnd };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
