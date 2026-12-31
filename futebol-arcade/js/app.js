@@ -34,7 +34,7 @@ const HAIR = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#cfa763', '#8f8a84', 
 const BOOTS = ['#f4f5f7', '#14161a', '#e8372c', '#d8f13a', '#2f7df0', '#ff6a1f', '#f25fa8', '#21d3b8', '#d9b04a', '#7a3ff2', '#0b0c0e', '#0d7a4a'];
 const LOOKN = { hair: 16, beard: 7, brow: 4 }, BROWS = ['Fina', 'Reta', 'Grossa', 'Marcada'], BEARDS = ['Sem barba', 'Por fazer', 'Cavanhaque', 'Cheia', 'Bigode', 'Só no queixo', 'Contorno'];
 const DIFF = ['Iniciante', 'Amador', 'Profissional', 'Craque', 'Lenda'];
-const DEFAULTS = { matchMinutes: 8, difficulty: 1, camera: '', camV: 2, quality: 'auto', sound: true, side: 'direita', buttons: 'normal', radar: true, fps: false, replay: true, scenes: 'todas' };
+const DEFAULTS = { matchMinutes: 8, difficulty: 1, camera: '', camV: 2, quality: 'auto', sound: true, side: 'direita', buttons: 'normal', radar: true, fps: false, replay: true, scenes: 'todas', clima: 'auto' };
 
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const SEM = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -784,6 +784,7 @@ function tOpts() {
     ${row('Tempo de partida', 'no relógio de verdade', stepper('minutes', s.matchMinutes + ' min', s.matchMinutes <= 4, s.matchMinutes >= 20))}
     ${row('Imagem', '', seg('set', [['quality:auto', 'Automática'], ['quality:baixa', 'Baixa'], ['quality:media', 'Média'], ['quality:alta', 'Alta'], ['quality:ultra', 'Ultra']], 'quality:' + s.quality))}
     ${cams.length ? row('Câmera', '', cams.length > 4 ? stepper('cam', esc((cams.find(c => c.id === s.camera) || cams[0]).label)) : seg('set', cams.map(c => ['camera:' + c.id, esc(c.label)]), 'camera:' + (s.camera || cams[0].id))) : ''}
+    ${row('Clima', 'chuva em algumas partidas', seg('set', [['clima:auto', 'Automático'], ['clima:chuva', 'Chuva'], ['clima:seco', 'Seco']], 'clima:' + (['chuva', 'seco'].includes(s.clima) ? s.clima : 'auto')))}
     ${row('Cenas', 'um toque pula', seg('set', [['scenes:todas', 'Todas'], ['scenes:gols', 'Só gols'], ['scenes:nenhuma', 'Nenhuma']], 'scenes:' + (['gols', 'nenhuma'].includes(s.scenes) ? s.scenes : 'todas')))}
     ${row('Passe e chute ficam na', '', seg('set', [['side:esquerda', 'Esquerda'], ['side:direita', 'Direita']], 'side:' + s.side))}
     ${row('Radar', '', seg('set', [['radar:true', 'Mostrar'], ['radar:false', 'Esconder']], 'radar:' + s.radar))}

@@ -240,12 +240,14 @@ async function start(opts) {
     onForward: () => (forward = !forward)
   });
 
+  let clima = null;
   function cleanup() {
     over = true; cancelAnimationFrame(raf); if (ro) ro.disconnect();
     document.removeEventListener('visibilitychange', onHide);
     if (dbg.cenas) dbg.cenas.dispose();
     hud.destroy(); audio.close();
     for (const k of models.values()) { try { k.dispose(); } catch (e) { console.warn(e); } }
+    try { clima && clima.dispose(); } catch (e) { console.warn(e); }
     try { stadium && stadium.dispose(); referee && referee.dispose && referee.dispose(); } catch (e) { console.warn(e); }
     if (sombras) sombras.dispose(); if (im) im.dispose();
     if (renderer) { renderer.dispose(); renderer.forceContextLoss(); }
@@ -281,6 +283,7 @@ async function start(opts) {
     const nets = [];
     scene.traverse(o => { if (o.isMesh && o.renderOrder === 5 && o.material.transparent) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; if (b.min.x > 52 || b.max.x < -52) nets.push({ o, s: Math.sign(b.min.x) }); } });
     const ball = createBall(scene, st.quality), marks = createMarks(scene);
+    if (window.Clima) clima = Clima.cria(scene, { quality: st.quality, chuva: Clima.chove(opts, st) });
     if (Players3D.createReferee && !opts.drill) { referee = Players3D.createReferee({ quality: st.quality, kit: opts.refKit }); if (referee) scene.add(referee.root); }
     const refP = { ref: { id: 'arb', name: 'Árbitro', height: 182 }, x: 4, z: 9, vx: 0, vz: 0, fx: -1, fz: 0, onPitch: true, act: null, energy: 100, team: -1 };
 
@@ -573,6 +576,7 @@ async function start(opts) {
       if (referee && !(director.kind === 'cena' && cenas && cenas.juiz)) { referee.root.visible = director.kind !== 'replay' && director.kind !== 'cena' && !(play && Math.hypot(refP.x - camera.position.x, refP.z - camera.position.z) < 3.5); if (referee.root.visible && !paused) { moveReferee(viewDt); referee.update(refP, vm, viewDt, camera); } }
       ball.update(vb, viewDt, camera);
       marks.update(vm.userPlayer, play && target, camera, real, play, vb);
+      if (clima) clima.update(viewDt, camera, director.kind === 'jogo' ? m : null);
       if (stadium.update) stadium.update(viewDt, vm); mira(director.kind === 'cena' || director.kind === 'replay' || director.kind === 'gol' && director.cut);
       if (stadium.setShadowFocus && cenas && cenas.foco && renderer.shadowMap.enabled) stadium.setShadowFocus(clamp(cenas.foco.x, -50, 50), clamp(cenas.foco.z, -30, 30), foco ? (foco < 6 ? 7 : foco < 14 ? 14 : 30) : 30);
       if (sombras) sombras.update(ball.mesh);
