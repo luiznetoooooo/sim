@@ -1896,7 +1896,7 @@ function decide(m, p) {
   let sv = -9;
   if (gd < 33 && !P) {
     const face = clamp(.6 + .5 * (p.fx * (d * FX - p.x) - p.fz * p.z) / (gd || 1), .3, 1);
-    sv = xG(pu, pw) * shotBlock(m, p) * face * (.72 + p.a.shoot * .5) * 3.5 * m.tempo - (gd > 22 ? (gd - 22) * .005 : 0);
+    sv = xG(pu, pw) * shotBlock(m, p) * face * (.72 + p.a.shoot * .5) * 2.9 * m.tempo - (gd > 22 ? (gd - 22) * .005 : 0);
     if (p.line === 'D') sv *= .8;
   }
   const dif = m.score[p.team] - m.score[1 - p.team], fim = clamp((m.minute - 68) / 20, 0, 1), calma = fim * clamp(dif, -1, 1);      // ganhando no fim, segura; perdendo, arrisca
@@ -2084,6 +2084,11 @@ function playerThink(m, p, h) {
 
   if (b.owner === p) {
     if (b.held) return;
+    if (p.sk) { if (m.t > p.sk.fim || p.kick && !p.kick.done) p.sk = null; else { conduzFinta(m, p, h); return; } }
+    if (p.a.dribble > .68 && p.stun <= 0 && !p.act && !(p.kick && !p.kick.done) && m.t > (p.skIA || 0) && T.dir * p.x > -5) { // os habilidosos do computador também driblam
+      p.skIA = m.t + .3; let q = null, bd = 2.3; for (const o of m.tm[1 - p.team].on) { const e = hyp(o.x - p.x, o.z - p.z); if (o.line !== 'G' && e < bd) { bd = e; q = o; } }
+      if (q && q !== u && m.rng() < (p.a.dribble - .6) * .45) { p.skIA = m.t + 4; const s = (q.x - p.x) * p.fz - (q.z - p.z) * p.fx > 0 ? -1 : 1, c = T.dir * .75, z = p.fz * .3 + s * p.fx * .9; startSkill(m, p, { mx: 0, mz: 0, sdir: { x: c, z: Math.abs(p.z + z * 3) > FZ - 2 ? -z : z } }); return; }
+    }
     p.holdT += h; p.thinkT -= h; if (p.thinkT <= 0 && hyp(b.x - p.x, b.z - p.z) > 1.12) p.thinkT = .01;
     if (!(p.kick && !p.kick.done) && p.thinkT <= 0) decide(m, p);
     dribble(m, p, p.wx || T.dir, p.wz || 0, p.wsp, h);
@@ -2571,6 +2576,7 @@ function callBall(m) {
  * v = fração da velocidade de condução, k = resposta do corpo, dur = duração, f = fôlego gasto, tonto = tempo que o marcador batido leva para voltar */
 const SKILL = {
   arrancada: { v: 1.12, k: 2.1, dur: .55, f: .13, tonto: .5 }, corte: { v: .92, k: 2.6, dur: .36, f: .08, tonto: .5 },
+  elastico: { v: 1.02, k: 3, dur: .4, f: .08, tonto: 1.1 }, carretilha: { v: 1, k: 1.8, dur: .5, f: .1, tonto: 1.2 }, roleta: { v: .8, k: 2.2, dur: .6, f: .08, tonto: .9 },
   puxada: { v: .8, k: 2.4, dur: .46, f: .07, tonto: .8 }, pedalada: { v: 0, k: 1.4, dur: .5, f: .05, tonto: 1 }
 };
 function skillKind(p, i) {
@@ -2589,11 +2595,20 @@ function skillOdds(m, p, q, kind, soon) {
   return clamp(w - soon * .3 - (p.stam < .12 ? .2 : 0), .06, .94);
 }
 function startSkill(m, p, i) {
-  if (m.t < (p.skCd || 0)) return;
-  const [kind, dx, dz] = skillKind(p, i), K = SKILL[kind], soon = m.t - (p.skT || -9) < 1.6 ? 1 : 0;
+  let [kind, dx, dz] = skillKind(p, i);
+  // dois puxões seguidos, um contra o outro: corte e volta = elástico; puxada para trás e para a frente = carretilha
+  const u0 = p.skU, volta = i.sdir && u0 && m.t - u0.t < .6 && dx * u0.dx + dz * u0.dz < -.6 && !p.kick;
+  if (volta && u0.kind === 'corte') kind = 'elastico'; else if (volta && u0.kind === 'puxada') kind = 'carretilha'; else if (m.t < (p.skCd || 0)) return;
+  if (kind === 'corte' && hyp(p.vx, p.vz) < 6.6) for (const o of m.tm[1 - p.team].on) { const ox = o.x - p.x, oz = o.z - p.z, d = hyp(ox, oz); if (d < 1.5 && (ox * p.fx + oz * p.fz) / (d || 1) > .4) kind = 'roleta'; }      // marcador colado na frente: gira por cima da bola
+  const K = SKILL[kind], soon = !volta && m.t - (p.skT || -9) < 1.6 ? 1 : 0;
+  p.skU = volta ? null : { kind, dx, dz, t: m.t };
   p.skT = m.t; p.skCd = m.t + K.dur + .25;
   p.stam = Math.max(0, p.stam - K.f); p.energy = Math.max(12, p.energy - .2);
   p.sk = { kind, dx, dz, v: K.v * (p.stam < .06 ? .8 : 1), k: K.k, fim: m.t + K.dur };
+  if (kind === 'roleta') { p.sk.a0 = Math.atan2(p.fx, p.fz); let e = Math.atan2(dx, dz) - p.sk.a0; e = Math.atan2(Math.sin(e), Math.cos(e)); p.sk.giro = e - Math.sign(e || 1) * 6.2832; }
+  if (kind === 'carretilha' && m.ball.owner === p) { // a bola sobe por trás e passa por cima do marcador
+    const b = m.ball, v = clamp(hyp(p.vx, p.vz) + 1.4, 4.4, 6.6); setOwner(m, null); b.x = p.x - dx * .25; b.z = p.z - dz * .25; b.y = .35; b.vx = dx * v; b.vz = dz * v; b.vy = 5.5; b.sx = b.sy = b.sz = 0; b.last = p; b.kick = null; b.target = p; p.kickCd = .55; m.pred.dirty = true; p.fx = dx; p.fz = dz;
+  }
   if (kind !== 'arrancada') p.act = { name: kind, t: 0, dur: kind === 'pedalada' ? .3 : K.dur, k: { mir: dx * p.fz - dz * p.fx < 0 } };
   let q = null, bd = 3;
   for (const o of m.tm[1 - p.team].on) { const d = hyp(o.x - p.x, o.z - p.z); if (o.line !== 'G' && d < bd) { bd = d; q = o; } }
@@ -2607,6 +2622,14 @@ function startSkill(m, p, i) {
   } else if (bd < 2) { p.skBad = m.t + .6; p.sk.v *= .75; q.tackleCd = Math.min(q.tackleCd, .05); }        // leu a finta: a bola fica à mostra
 }
 
+function conduzFinta(m, p, h) {
+  const k = p.sk;
+  if (k.kind === 'pedalada' && !k.v2 && m.t > k.fim - .25) { k.v2 = 1; p.act = { name: 'pedalada', t: 0, dur: .3, k: { mir: !k.mir } }; }      // passa um pé, depois o outro
+  dribble(m, p, k.dx, k.dz, k.kind === 'arrancada', h);
+  if (k.kind === 'roleta') { const f = clamp(1 - (k.fim - m.t) / SKILL.roleta.dur, 0, 1), a = k.a0 + k.giro * f * f * (3 - 2 * f); p.fx = Math.sin(a); p.fz = Math.cos(a); }
+  else if (k.dx || k.dz) turnBody(p, k.dx, k.dz, 22, h);
+  p.holdT += h;
+}
 const JOG = .8;                                   // usuário sem Corrida: fração da velocidade máxima
 function userControl(m, p, h) {
   const b = m.ball, T = m.tm[p.team], i = m.input || { mx: 0, mz: 0 };
@@ -2620,14 +2643,9 @@ function userControl(m, p, h) {
     const [dx, dz] = m.uq.dir, l = hyp(dx, dz) || 1;
     dribble(m, p, dx / l * .3, dz / l * .3, false, h); turnBody(p, dx, dz, 13, h); p.holdT += h; return;
   }
-  if (has && !busy && m.usk > m.t && p.stun <= 0) { m.usk = 0; startSkill(m, p, m.uskD ? Object.assign({}, i, { sdir: m.uskD }) : i); m.uskD = null; }
+  if (has && !busy && m.usk > m.t && p.stun <= 0) { m.usk = 0; startSkill(m, p, m.uskD ? Object.assign({}, i, { sdir: m.uskD }) : i); m.uskD = null; if (b.owner !== p) return; }
   if (p.sk && (!has || busy || m.t > p.sk.fim)) p.sk = null;
-  if (has && p.sk) {
-    const k = p.sk;
-    if (k.kind === 'pedalada' && !k.v2 && m.t > k.fim - .25) { k.v2 = 1; p.act = { name: 'pedalada', t: 0, dur: .3, k: { mir: !k.mir } }; }      // passa um pé, depois o outro
-    dribble(m, p, k.dx, k.dz, k.kind === 'arrancada', h); if (k.dx || k.dz) turnBody(p, k.dx, k.dz, 22, h);
-    p.holdT += h; return;
-  }
+  if (has && p.sk) { conduzFinta(m, p, h); return; }
   // parado com marcador em cima: protege a bola, de costas para ele
   let mk = null, md = 2.1; if (has && !busy && ml < .15 && !p.act && !i.shootHeld) for (const q of m.tm[1 - p.team].on) { const l = hyp(q.x - p.x, q.z - p.z); if (l < md && q.line !== 'G') { md = l; mk = q; } }
   p.prot = mk ? (p.prot || 0) + h : 0;

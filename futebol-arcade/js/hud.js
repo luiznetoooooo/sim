@@ -160,7 +160,7 @@ function mount(root, ctx) {
       const now = performance.now() / 1000; if (context !== 'mine') { p.x0 = q.x; p.y0 = q.y; p.t0 = now; return; }
       if (now - p.t0 > FLICK_T) { p.x0 = p.lx; p.y0 = p.ly; p.t0 = now; }
       p.lx = q.x; p.ly = q.y; const dx = q.x - p.x0, dy = q.y - p.y0;
-      if (Math.hypot(dx, dy) > lim && now > (p.cd || 0)) { skillA = Math.atan2(-dy, dx); edge.skill = true; p.cd = now + 0.35; p.x0 = q.x; p.y0 = q.y; p.t0 = now; buzz(12); }
+      if (Math.hypot(dx, dy) > lim && now > (p.cd || 0)) { skillA = Math.atan2(-dy, dx); edge.skill = true; p.cd = now + 0.1; p.x0 = q.x; p.y0 = q.y; p.t0 = now; buzz(12); }
       return;
     }
     const G = GESTO[act]; if (!G || act !== (tiro || passAct) && act !== passAct) return;
@@ -502,6 +502,7 @@ function mount(root, ctx) {
       case 'sub': lowerThird('sub', e.in || nm || e.text || 'Substituição', e.out ? `Entra no lugar de ${e.out}  ·  ${mn}` : `Substituição  ·  ${mn}`, t); break;
       case 'penalty': lowerThird('pen', 'Pênalti', t ? t.name : '', t, 2600); break;
       case 'foul': say('Falta'); break;
+      case 'vantagem': say('Vantagem'); break;
       case 'corner': say('Escanteio'); break;
       case 'post': say('Na trave'); break;
       default: break;

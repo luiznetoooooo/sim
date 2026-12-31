@@ -130,7 +130,7 @@ function createMarks(scene) {
 
 /* ---------- Áudio sintetizado ---------- */
 function createAudio(on) {
-  let ac = null, master, crowd, crowdF, high, enabled = on, heat = 0, noise, drumT = 0, beat = 0, drums = 0;
+  let ac = null, master, crowd, crowdF, high, enabled = on, heat = 0, palmaT = 12, posseV = 0, noise, drumT = 0, beat = 0, drums = 0;
   function init() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
@@ -177,8 +177,17 @@ function createAudio(on) {
     net() { burst(0.35, 5200, 2200, 0.35, 'highpass'); },
     post() { tone(620, 540, 0.5, 0.3, 0, 'triangle'); tone(1410, 1300, 0.3, 0.12); },
     roar(big) { heat = Math.max(heat, big ? 1.5 : 0.9); burst(big ? 5 : 1.8, big ? 520 : 700, big ? 900 : 380, big ? 0.9 : 0.42, 'bandpass', 0.6); if (big) burst(3.5, 1500, 1100, 0.3, 'bandpass', 0.8); },
+    // torcida: lamento no quase gol, vaia e palmas ritmadas
+    uuh() { heat = Math.max(heat, 1); for (const [f, v] of [[430, .5], [820, .2]]) burst(1.5, f, f * .62, v, 'bandpass', 3.2); },
+    vaia(v = 1) { burst(2.4, 300, 235, .34 * v, 'bandpass', 5); burst(2.2, 620, 480, .12 * v, 'bandpass', 5, .1); },
+    palmas() { [0, .5, 1, 1.25, 1.5, 2, 2.25, 2.5, 2.75, 3].forEach(t => burst(.07, 1500, 1100, .17, 'bandpass', 1.1, t)); },
     update(m, dt, paused) {
       if (!ac) return;
+      if (!paused && m.phase === 'play') { // clima do jogo: fim apertado esquenta, time da casa atrás é empurrado e a posse longa do visitante é vaiada
+        const dif = m.score[0] - m.score[1], fim = clamp((m.minute - 75) / 15, 0, 1); if (Math.abs(dif) < 2) heat = Math.max(heat, fim * .55);
+        palmaT -= dt; if (palmaT <= 0) { palmaT = 14 + Math.random() * 12; if (dif <= 0 && dif > -3 && m.minute > 55 && m.poss === 0) this.palmas(); }
+        posseV = m.poss === 1 ? posseV + dt : 0; if (posseV > 16) { posseV = 0; this.vaia(.6); }
+      }
       const b = m.ball, near = (clamp((Math.abs(b.x) - 18) / 32, 0, 1) * (1 - 0.4 * Math.abs(b.z) / FZ)) || 0;
       heat = Math.max(near * 0.55, heat - dt * 0.28);
       const k = paused ? 0.4 : 1, t = ac.currentTime;
@@ -401,20 +410,31 @@ async function start(opts) {
       if (director.kind === 'gol' && director.t > 1.2) { startReplay(); return true; }
       return director.kind === 'replay' || (director.kind === 'gol' && director.cut);
     };
+    let quaseT = null;
+    // gol que vale mais: virada, empate ou vitória no fim ganham festa e legenda próprias
+    function drama(e) {
+      const s = m.score, t = e.team, d = s[t] - s[1 - t], tarde = m.minute >= 85; let txt = '';
+      const atras = m.log.filter(x => x.type === 'goal').slice(0, -1).reduce((a, x) => { a.p[x.team]++; a.v = a.v || a.p[1 - t] > a.p[t]; return a; }, { p: [0, 0], v: false }).v;
+      if (d === 1 && atras) txt = tarde ? 'Virada no fim!' : 'Virou o jogo!'; else if (d === 1 && tarde) txt = 'Gol da vitória no fim!'; else if (!d && tarde) txt = 'Empate no fim!';
+      if (!txt) return; hud.say && hud.say(txt); if (t === 0 && stadium.festa) stadium.festa({ papel: 10, sinalizador: 14, bandeirao: 14 });
+    }
     function events() {
+      if (quaseT && m.phase !== 'goal' && simT - quaseT.t > 0.5) { const b = m.ball; if (simT - quaseT.t > 2.2) quaseT = null; else if (Math.abs(b.x) > FX && Math.abs(b.z) < 6.5 && b.y < 4.4) { quaseT = null; audio.uuh(); } }      // passou raspando
       for (; logI < m.log.length; logI++) {
         const e = m.log[logI];
         if (cenas) cenas.event(e);
         hud.event(e); if (stadium.onEvent) stadium.onEvent({ ...e, ball: { x: m.ball.x, y: m.ball.y, z: m.ball.z } });
         switch (e.type) {
-          case 'shot': lastShotT = simT; break;
+          case 'shot': lastShotT = simT; quaseT = { t: simT, team: e.team }; break;
           case 'goal':
-            audio.net(); audio.roar(true); audio.whistle([0.5]);
+            quaseT = null; audio.net(); if (e.team === 1) audio.vaia(.8); else audio.roar(true); audio.whistle([0.5]); drama(e);
             if (!forward) Object.assign(director, { kind: 'gol', t: 0, ev: e, goalT: simT, cut: false, side: Math.sign(m.ball.x) || 1 });
             break;
-          case 'save': case 'chance': audio.roar(false); break;
-          case 'post': audio.post(); audio.roar(false); break;
-          case 'foul': case 'penalty': case 'offside': audio.whistle([0.32]); break;
+          case 'save': quaseT = null; audio.roar(false); if (e.team === 1) audio.uuh(); break;
+          case 'chance': audio.roar(false); break;
+          case 'post': quaseT = null; audio.post(); audio.uuh(); break;
+          case 'foul': if (e.team === 1) audio.vaia(); audio.whistle([0.32]); break;
+          case 'penalty': case 'offside': audio.whistle([0.32]); break;
           case 'yellow': case 'red': audio.whistle([0.2, 0.3]); break;
           case 'halftime': audio.whistle([0.35, 0.6]); break;
           case 'fulltime': audio.whistle([0.3, 0.3, 0.8]); break;
