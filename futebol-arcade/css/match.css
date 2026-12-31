@@ -183,3 +183,10 @@
 /* golpe escolhido arrastando o dedo no botão */
 .m-abtn.gesto, .m-abtn.gesto.down { background: var(--ink); color: var(--goldhi); box-shadow: inset 0 0 0 calc(2.5 * var(--u)) var(--goldhi); transform: scale(1.06); }
 .m-fps { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); padding: 2px 8px; font: 600 12px/1.3 ui-monospace, monospace; color: #fff; background: rgba(0, 0, 0, .55); pointer-events: none; z-index: 9; }
+/* setinhas: para onde dá para arrastar a partir do botão (dentro da borda, para não encostar no vizinho) */
+.m-abtn .m-seta { display: none; position: absolute; width: calc(12 * var(--u)); height: calc(7 * var(--u)); fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; opacity: .6; pointer-events: none; }
+.m-seta.cima { top: calc(4 * var(--u)); left: calc(50% - 6 * var(--u)); } .m-seta.baixo { bottom: calc(4 * var(--u)); left: calc(50% - 6 * var(--u)); transform: rotate(180deg); }
+.m-seta.esq { left: calc(1 * var(--u)); top: calc(50% - 3.5 * var(--u)); transform: rotate(-90deg); } .m-seta.dir { right: calc(1 * var(--u)); top: calc(50% - 3.5 * var(--u)); transform: rotate(90deg); }
+.m-abtn[data-setas=shoot] .m-seta:not(.cima), .m-abtn[data-setas=pass] .m-seta, .m-abtn[data-setas=sprint] .m-seta { display: block; }
+.m-abtn[data-dir=cima] .cima, .m-abtn[data-dir=baixo] .baixo, .m-abtn[data-dir=esq] .esq, .m-abtn[data-dir=dir] .dir { opacity: 1; stroke-width: 5; }
+.m-abtn[data-setas=pass] .m-ab-i svg { width: calc(21 * var(--u)); } .m-abtn[data-setas=pass] em { font-size: calc(10.5 * var(--u)); } .m-abtn[data-setas=sprint] .m-ab-i svg { width: calc(24 * var(--u)); }

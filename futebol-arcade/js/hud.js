@@ -126,7 +126,7 @@ function mount(root, ctx) {
   const knob = stickEl.firstChild;
   const btns = {};
   for (const k in LAYOUT) {
-    const b = el('m-abtn m-ab-' + k, `<svg class="m-ab-p" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg><span class="m-ab-i"></span><em></em>`);
+    const b = el('m-abtn m-ab-' + k, `<svg class="m-ab-p" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg><span class="m-ab-i"></span><em></em>` + ['cima', 'baixo', 'esq', 'dir'].map(s => `<svg class="m-seta ${s}" viewBox="0 0 20 12" aria-hidden="true"><path d="M3 10 10 3l7 7"/></svg>`).join(''));
     pad.appendChild(b); btns[k] = { e: b, icon: b.querySelector('.m-ab-i'), lab: b.querySelector('em'), ring: b.querySelector('circle'), act: '', old: '', oldT: -9, x: 0, y: 0, r: 0 };
   }
   const held = {};                                   // ação -> nº de dedos/teclas
@@ -166,10 +166,10 @@ function mount(root, ctx) {
     const G = GESTO[act]; if (!G || act !== (tiro || passAct) && act !== passAct) return;
     const dx = q.x - p.x0, dy = q.y - p.y0, d = Math.hypot(dx, dy), k = d < (gest ? lim * 0.75 : lim) ? '' : Math.abs(dx) > Math.abs(dy) ? 'lado' : dy > 0 ? 'baixo' : 'cima', g = G[k];
     const novo = g ? g[0] : ''; if (novo === gest) return;
-    gest = novo; if (g) buzz(7); const b = p.btn; b.e.classList.toggle('gesto', !!g);
+    gest = novo; if (g) buzz(7); const b = p.btn; b.e.classList.toggle('gesto', !!g); b.e.dataset.dir = g ? (k === 'lado' ? (dx < 0 ? 'esq' : 'dir') : k) : '';
     b.icon.innerHTML = ICON[g ? g[0] : act]; b.lab.textContent = g ? g[1] : p.nome;
   }
-  function desfaz(p) { const b = p.btn, k = Object.keys(btns).find(x => btns[x] === b), d = (SETS[context] || {})[k]; b.e.classList.remove('gesto'); if (d) { b.icon.innerHTML = ICON[d[0]]; b.lab.textContent = d[1]; } }
+  function desfaz(p) { const b = p.btn, k = Object.keys(btns).find(x => btns[x] === b), d = (SETS[context] || {})[k]; b.e.classList.remove('gesto'); b.e.dataset.dir = ''; if (d) { b.icon.innerHTML = ICON[d[0]]; b.lab.textContent = d[1]; } }
   function releaseAll() {
     if (cam.id !== null) { cam.id = cam.id2 = null; ctx.orbitEnd && ctx.orbitEnd(); }
     for (const k in held) held[k] = 0;
@@ -204,7 +204,7 @@ function mount(root, ctx) {
       const b = btns[k], d = SETS[c][k], a = d ? d[0] : '';
       if (a !== b.act) { b.old = b.act; b.oldT = clk; b.e.classList.remove('down'); }      // dedo que ficou no botão: solta a ação antiga ao levantar, sem disparar a nova
       b.e.classList.toggle('off', !d);
-      b.act = a;
+      b.act = a; b.e.dataset.setas = c === 'mine' && (GESTO[a] || a === 'sprint') ? a : c === 'solta' && GESTO[a] ? a : '';
       if (d) { b.icon.innerHTML = ICON[d[0]]; b.lab.textContent = d[1]; b.e.dataset.act = d[0]; }
     }
   }
