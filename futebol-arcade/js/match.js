@@ -449,11 +449,12 @@ async function start(opts) {
       const i = hud.input(); rig.stick(i.mag, i.ang);
       for (const k of ['pass', 'through', 'lob', 'slide', 'call', 'skill']) if (i[k]) pending[k] = true;
       if (i.shootPower !== null) { pending.shootPower = i.shootPower; pending.shootTipo = i.shootTipo; }
+      if (i.cross) pending.cross = true; if (i.skill && i.skillA != null) { const B = rig.basis(), c = Math.cos(i.skillA), s = Math.sin(i.skillA); pending.skillDir = { x: B.right.x * c + B.fwd.x * s, z: B.right.z * c + B.fwd.z * s }; }      // gesto na tela vira direção no campo
       if (i.pass || i.through || i.lob) { pending.passPower = i.passPower; pending.passHold = i.passHold; }
       const b = rig.basis();
       return { mx: b.right.x * i.sx + b.fwd.x * i.sy, mz: b.right.z * i.sx + b.fwd.z * i.sy, sprint: i.sprint, shootHeld: i.shootHeld, tackle: i.tackle, passKind: i.passKind, passLoad: i.passLoad };
     }
-    const flush = () => { pending.pass = pending.through = pending.lob = pending.slide = pending.call = pending.skill = false; pending.shootPower = pending.passPower = null; pending.passHold = 0; };
+    const flush = () => { pending.cross = false; pending.skillDir = null; pending.pass = pending.through = pending.lob = pending.slide = pending.call = pending.skill = false; pending.shootPower = pending.passPower = null; pending.passHold = 0; };
     function pickTarget(i) {
       const u = vm.userPlayer; if (!u || !u.hasBall) return null;
       if ('passHint' in m) return m.passHint ? ensureView(m.passHint) : null;            // o motor já diz quem recebe
@@ -513,12 +514,14 @@ async function start(opts) {
     }
 
     /* ---------- Laço ---------- */
-    let last = performance.now(), acc = 0;
+    let last = performance.now(), acc = 0, fpsEl = null, fN = 0, fT = 0, fP = 0;
+    if (opts.settings && opts.settings.fps) { fpsEl = document.createElement('div'); fpsEl.className = 'm-fps'; root.appendChild(fpsEl); }
     function frame(now) {
       if (over) return;
       raf = requestAnimationFrame(frame);
       const ms = now - last; last = now; if (ms <= 0) return;
       const real = Math.min(ms / 1000, 0.1); if (opts.adaptive !== false && director.kind !== 'avanco' && director.t > 1) perf.passo(ms, real);
+      if (fpsEl) { fN++; fT += ms; if (ms > fP) fP = ms; if (fT > 500) { fpsEl.textContent = Math.round(fN * 1000 / fT) + ' fps, pior ' + Math.round(fP) + ' ms, ' + st.quality; fN = fT = fP = 0; } }
       tick(real);
       if (director.kind !== 'avanco') desenha();
     }

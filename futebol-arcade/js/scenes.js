@@ -104,10 +104,17 @@ function director({ scene, camera, host }) {
         const t = typeof eyes === 'string' && actors[eyes] ? [actors[eyes].x, 1.62, actors[eyes].z] : Array.isArray(eyes) ? eyes : [v.x + v.fx * 9, 1.5, v.z + v.fz * 9];
         eye.ball.x = t[0]; eye.ball.y = t[1]; eye.ball.z = t[2];
         model.root.visible = vis;
-        if (vis) { const keep = v.onPitch; v.onPitch = true; model.update(v, eye, dt, camera); v.onPitch = keep; model.root.visible = true; }
+        if (vis) { const keep = v.onPitch; v.onPitch = true; model.update(v, eye, dt, camera); v.onPitch = keep; model.root.visible = true; if (a.firme) prende(dt); }
       },
       dispose() { delete actors[id]; v.closeup = false; if (own) model.dispose(); else if (model.face) model.face({ talk: null, mood: undefined }); }
     };
+    // Pé de apoio preso ao chão: o que ele escorregou neste quadro volta para a posição do corpo
+    let apoio = -1; const pe0 = V(0, 0, 0), pe1 = V(0, 0, 0), pe2 = V(0, 0, 0);
+    function prende(dt) {
+      if (!model.joint || dt <= 0) return; model.joint(17, pe1); model.joint(21, pe2); const k = pe1.y < pe2.y ? 0 : 1, c = k ? pe2 : pe1;
+      if (k === apoio && c.y < 0.1) { let x = c.x - pe0.x, z = c.z - pe0.z; const d = Math.hypot(x, z), m = 3 * dt; if (d > m) { x *= m / d; z *= m / d; } x *= 0.85; z *= 0.85; v.x -= x; v.z -= z; model.root.position.x -= x; model.root.position.z -= z; c.x -= x; c.z -= z; }
+      apoio = c.y < 0.1 ? k : -1; pe0.copy(c);
+    }
     function anda(dt) {
       if (dt <= 0) return; let sp = Math.hypot(v.vx, v.vz), h = sp > 0.3 ? Math.atan2(v.vz, v.vx) : Math.atan2(v.fz, v.fx);
       if (mov.atrito) sp = Math.max(0, sp - mov.atrito * dt);
@@ -494,7 +501,7 @@ function forMatch(ctx) {
     const eu = vm.userPlayer, longa = who === eu, team = who.team, sx = m.tm[team].dir; let sz = Math.abs(who.z) > 2.5 ? Math.sign(who.z) : (who.vz || Math.random() - 0.5) >= 0 ? 1 : -1;
     const qual = o.festa || sorteia(FESTAS.filter(f => longa || !f.junto).map(f => f.id), usadas, 7), F = FESTAS.find(f => f.id === qual) || FESTAS[0], fila2 = F.fim === 'linha' || F.fim === 'remo', t1 = longa ? (fila2 ? 2.1 : 2.5) : 1.7, t2 = longa ? (fila2 ? 3.9 : 4.9) : 3.3, fimT = longa ? (F.fim === 'remo' ? 9.8 : 8.2) : 5.2;
     const all = vm.players.filter(v => v.onPitch !== false), U = borrow('eu', who); U.peso = 4;
-    const ini = a => { const v = a.view; v.act = v.act ? { ...v.act } : null; v.gph = null; v.fx = v.fx || 1; };
+    const ini = a => { a.firme = true; const v = a.view; v.act = v.act ? { ...v.act } : null; v.gph = null; v.fx = v.fx || 1; };
     ini(U);
     if (F.rota === 'banco') sz = 1;                                   // os bancos ficam na lateral z > 0
     // caminho: sai do lugar real e faz a rota da comemoração; chave = ponto em que ela tem de estar no auge

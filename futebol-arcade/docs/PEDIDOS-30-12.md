@@ -123,3 +123,8 @@ Retorno: rodou bem liso no iPad, com uma travada que fechou o jogo. Comemoraçã
 ## Entrega 3 publicada (v10)
 Feito: memória, listras, uniformes, pontinhos, cutscenes, comemorações, entrevistas, menu, melhores momentos, passe descrito, drible, três chutes e botões.
 Pendente: lançamentos e cruzamentos, rosto dos reservas, deslize dos companheiros na comemoração, teste em iPad real.
+
+## Fase 1 da evolução (v11)
+Feito: gestos no Chute, Passe e Corrida; cruzamento na área; ponto de queda do lançamento; domínio de bola alta; pé de apoio preso nas comemorações; medidor de quadros em Opções.
+Próximas, só com aprovação: Fase 2 (animações e goleiro), Fase 3 (menu e progressão), Fase 4 (acabamento gráfico).
+Medir lançamentos: `JSR=$PWD/js/ node tests/lancamentos.js <cruza|lanca> <dificuldade 0-4> <gesto|x>`

@@ -43,19 +43,25 @@ const ICON = {
 
 /* Botões por contexto; ação = campo do input. O chute fica sempre em b, o botão grande; 'solta' é a bola sem dono que o usuário pode alcançar */
 const SETS = {
-  mine: { a: ['pass', 'Passe'], b: ['shoot', 'Chute'], c: ['lob', 'Lançar'], d: ['through', 'Enfiada'], e: ['sprint', 'Corrida'], f: ['skill', 'Drible'], g: ['placed', 'Colocado'], h: ['low', 'Rasteiro'] },
+  mine: { a: ['pass', 'Passe'], b: ['shoot', 'Chute'], c: ['lob', 'Lançar'], d: ['through', 'Enfiada'], e: ['sprint', 'Corrida'], f: ['skill', 'Drible'] },
   solta: { a: ['pass', 'Passe'], b: ['shoot', 'Chute'], c: ['lob', 'Lançar'], d: ['slide', 'Carrinho'], e: ['sprint', 'Corrida'] },
   ours: { a: ['call', 'Pedir'], b: ['shoot', 'De primeira'], e: ['sprint', 'Corrida'] },
   theirs: { a: ['slide', 'Carrinho'], b: ['press', 'Pressão'], e: ['sprint', 'Corrida'] }
 };
 /* Centros a partir do canto inferior da mão que joga: [x, y, tamanho] em unidades de 390 px de altura */
 // Corrida grande no canto, onde o polegar descansa; Chute logo acima, com as duas variações coladas nele; Passe ao lado
-const LAYOUT = { a: [142, 46, 66], b: [62, 150, 86], c: [208, 150, 58], d: [212, 82, 58], e: [58, 54, 76], f: [142, 118, 60], g: [138, 186, 50], h: [92, 222, 50] };
+// Gestos: o dedo começa no botão e arrasta. baixo/lado/cima -> [golpe, nome]; voltar ao centro desfaz
+const GESTO = {
+  shoot: { baixo: ['placed', 'Colocado'], lado: ['low', 'Rasteiro'] },
+  pass: { cima: ['lob', 'Lançar'], lado: ['cross', 'Cruzar'], baixo: ['through', 'Enfiada'] }
+};
+const LAYOUT = { a: [142, 46, 66], b: [62, 150, 86], c: [208, 150, 58], d: [212, 82, 58], e: [58, 54, 76], f: [142, 118, 60] };
 const TIRO = { shoot: 'normal', placed: 'colocado', low: 'rasteiro' };            // os três chutes dividem a mesma força segurada
 const KEYS = { KeyJ: 'pass', KeyK: 'shoot', KeyL: 'lob', KeyI: 'through', KeyU: 'slide', KeyH: 'skill', KeyO: 'placed', KeyN: 'low' };
 const SHOOT_T = 0.85;
 const TAP_T = 0.18, PASS_T = 0.62;                 // passe: toque rápido é automático; segurar enche a barra em mais 0,62 s
 const isPass = a => a === 'pass' || a === 'through' || a === 'lob';
+const FLICK_T = 0.18;                              // gesto na Corrida: só um puxão rápido vira drible; o dedo escorregando devagar não
 
 function mount(root, ctx) {
   const { home, away, settings } = ctx;
@@ -129,28 +135,46 @@ function mount(root, ctx) {
   const keys = new Set();
   const cam = { id: null, x: 0, y: 0, id2: null, x2: 0, y2: 0 };       // dedo(s) movendo a câmera
   const stick = { id: null, bx: 0, by: 0, x: 0, y: 0, mag: 0, ang: 0, sprint: false };
-  let passAct = '', passT0 = 0, passOut = null;      // passe sendo carregado e a última força solta
+  let gest = '', skillA = null, passAct = '', passT0 = 0, passOut = null;      // passe sendo carregado e a última força solta
   let shootT = 0, shootRelease = null, tiro = '', context = '', ctxT = 0, clk = 0, touchUsed = false;
   const buzz = n => { try { if (navigator.vibrate && touchUsed) navigator.vibrate(n); } catch (e) { /* sem vibração */ } };
 
   function press(act) {
     held[act] = (held[act] || 0) + 1;
-    if (TIRO[act]) { if (!tiro) { tiro = act; shootT = 0; } }
-    else if (isPass(act)) { if (held[act] === 1) { if (passAct) sendPass(); passAct = act; passT0 = performance.now(); } }
+    if (TIRO[act]) { if (!tiro) { tiro = act; shootT = 0; gest = ''; } }
+    else if (isPass(act)) { if (held[act] === 1) { if (passAct) sendPass(); passAct = act; gest = ''; passT0 = performance.now(); } }
     else if (act !== 'sprint') edge[act] = true;
   }
   const passLoad = () => { const t = (performance.now() - passT0) / 1000; return t < TAP_T ? null : clamp((t - TAP_T) / PASS_T, 0, 1); };
-  function sendPass() { edge[passAct] = true; passOut = { power: passLoad(), hold: (performance.now() - passT0) / 1000 }; passAct = ''; }
+  function sendPass() { if (gest === 'cross') edge.lob = edge.cross = true; else edge[passAct === 'pass' && gest || passAct] = true; passOut = { power: passLoad(), hold: (performance.now() - passT0) / 1000 }; passAct = ''; }
   function release(act, cancel) {
     if (!held[act]) return;
     held[act]--;
     if (act === passAct && !held[act]) { if (cancel) passAct = ''; else sendPass(); }
-    if (act === tiro && !held[act]) { if (!cancel) shootRelease = { k: clamp(shootT / SHOOT_T, 0.12, 1), tipo: TIRO[act] }; shootT = 0; tiro = ''; }
+    if (act === tiro && !held[act]) { if (!cancel) shootRelease = { k: clamp(shootT / SHOOT_T, 0.12, 1), tipo: TIRO[gest] || TIRO[act] }; shootT = 0; tiro = ''; }
   }
+  // Dedo arrastando a partir de um botão
+  function arrasta(p, q) {
+    const act = p.act, lim = 24 * u;
+    if (act === 'sprint') {
+      const now = performance.now() / 1000; if (context !== 'mine') { p.x0 = q.x; p.y0 = q.y; p.t0 = now; return; }
+      if (now - p.t0 > FLICK_T) { p.x0 = p.lx; p.y0 = p.ly; p.t0 = now; }
+      p.lx = q.x; p.ly = q.y; const dx = q.x - p.x0, dy = q.y - p.y0;
+      if (Math.hypot(dx, dy) > lim && now > (p.cd || 0)) { skillA = Math.atan2(-dy, dx); edge.skill = true; p.cd = now + 0.35; p.x0 = q.x; p.y0 = q.y; p.t0 = now; buzz(12); }
+      return;
+    }
+    const G = GESTO[act]; if (!G || act !== (tiro || passAct) && act !== passAct) return;
+    const dx = q.x - p.x0, dy = q.y - p.y0, d = Math.hypot(dx, dy), k = d < (gest ? lim * 0.75 : lim) ? '' : Math.abs(dx) > Math.abs(dy) ? 'lado' : dy > 0 ? 'baixo' : 'cima', g = G[k];
+    const novo = g ? g[0] : ''; if (novo === gest) return;
+    gest = novo; if (g) buzz(7); const b = p.btn; b.e.classList.toggle('gesto', !!g);
+    b.icon.innerHTML = ICON[g ? g[0] : act]; b.lab.textContent = g ? g[1] : p.nome;
+  }
+  function desfaz(p) { const b = p.btn, k = Object.keys(btns).find(x => btns[x] === b), d = (SETS[context] || {})[k]; b.e.classList.remove('gesto'); if (d) { b.icon.innerHTML = ICON[d[0]]; b.lab.textContent = d[1]; } }
   function releaseAll() {
     if (cam.id !== null) { cam.id = cam.id2 = null; ctx.orbitEnd && ctx.orbitEnd(); }
     for (const k in held) held[k] = 0;
-    for (const k in btns) btns[k].e.classList.remove('down');
+    for (const k in btns) btns[k].e.classList.remove('down', 'gesto');
+    for (const p of pointers.values()) if (p.btn) desfaz(p); gest = ''; skillA = null;
     pointers.clear(); keys.clear(); shootT = 0; shootRelease = null; tiro = ''; passAct = ''; passOut = null; stick.id = null; stick.mag = 0; stick.sprint = false;
     for (const k in edge) delete edge[k];
     drawStick();
@@ -224,7 +248,7 @@ function mount(root, ctx) {
       if (d < 1.38 && d < bd) { bd = d; best = b; }
     }
     if (best) {
-      const act = actOf(best); pointers.set(e.pointerId, { btn: best, act });
+      const act = actOf(best); pointers.set(e.pointerId, { btn: best, act, nome: best.lab.textContent, x0: p.x, y0: p.y, lx: p.x, ly: p.y, t0: performance.now() / 1000 });
       best.e.classList.add('down'); press(act); buzz(act === 'sprint' ? 5 : 9);
     } else if (stick.id === null && (leftHand() ? p.x > W * 0.46 : p.x < W * 0.54) && p.y > H * (ctx.getFree && ctx.getFree() ? 0.45 : 0.2)) {      // câmera solta: a metade de cima inteira serve para girar e aproximar
       stick.id = e.pointerId; pointers.set(e.pointerId, { stick: true });
@@ -236,6 +260,7 @@ function mount(root, ctx) {
   }
   function onMove(e) {
     if (e.pointerId === stick.id) { const p = ctx.toLocal(e.clientX, e.clientY); moveStick(p.x, p.y); return; }
+    const P = pointers.get(e.pointerId); if (P && P.btn) { arrasta(P, ctx.toLocal(e.clientX, e.clientY)); return; }
     if (e.pointerId !== cam.id && e.pointerId !== cam.id2) return;
     const p = ctx.toLocal(e.clientX, e.clientY), k = 3.4 / Math.max(H, W * 0.55);
     if (cam.id2 !== null && cam.id !== null) {                      // dois dedos: aproxima e afasta
@@ -253,7 +278,7 @@ function mount(root, ctx) {
       if (e.pointerId === cam.id) { cam.id = cam.id2; cam.x = cam.x2; cam.y = cam.y2; } cam.id2 = null;
       if (cam.id === null && ctx.orbitEnd) ctx.orbitEnd();
     } else if (p.stick) { stick.id = null; stick.mag = 0; stick.sprint = false; drawStick(); }
-    else { p.btn.e.classList.remove('down'); release(p.act, e.type === 'pointercancel'); }
+    else { p.btn.e.classList.remove('down'); release(p.act, e.type === 'pointercancel'); if (GESTO[p.act]) desfaz(p); }
   }
   pad.addEventListener('pointerdown', onDown);
   const wins = [['wheel', onWheel], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp], ['blur', releaseAll]];
@@ -293,12 +318,12 @@ function mount(root, ctx) {
     const out = {
       sx, sy, mag, ang: Math.atan2(sy, sx),
       sprint: !!held.sprint || stick.sprint || keys.has('ShiftLeft') || keys.has('ShiftRight'),
-      pass: !!edge.pass, through: !!edge.through, lob: !!edge.lob, slide: !!edge.slide, call: !!edge.call, skill: !!edge.skill,
-      tackle: !!held.press || !!edge.press, shootHeld: !!tiro, shootPower: shootRelease ? shootRelease.k : null, shootTipo: shootRelease ? shootRelease.tipo : null,
-      passPower: passOut ? passOut.power : null, passHold: passOut ? passOut.hold : 0, passKind: passAct || null, passLoad: passAct ? passLoad() : null
+      pass: !!edge.pass, through: !!edge.through, lob: !!edge.lob, slide: !!edge.slide, call: !!edge.call, skill: !!edge.skill, skillA: edge.skill ? skillA : null, cross: !!edge.cross,
+      tackle: !!held.press || !!edge.press, shootHeld: !!tiro, shootPower: shootRelease ? shootRelease.k : null, shootTipo: shootRelease ? shootRelease.tipo : null, tipoAgora: tiro ? TIRO[gest] || TIRO[tiro] : null,
+      passPower: passOut ? passOut.power : null, passHold: passOut ? passOut.hold : 0, passKind: passAct ? gest === 'cross' ? 'lob' : passAct === 'pass' && gest || passAct : null, passLoad: passAct ? passLoad() : null
     };
     for (const k in edge) delete edge[k];
-    shootRelease = null; passOut = null;
+    shootRelease = null; passOut = null; skillA = null;
     return out;
   }
 
@@ -366,7 +391,7 @@ function mount(root, ctx) {
     if (tiro) shootT += dt;
     const pk = passAct && !tiro ? passLoad() || 0 : 0, k = tiro ? clamp(shootT / SHOOT_T, 0, 1) : pk;
     for (const n of ['c', 'd']) btns[n].ring.style.strokeDashoffset = 295 * (1 - (btns[n].act === passAct ? pk : 0));
-    for (const n of ['b', 'g', 'h']) btns[n].ring.style.strokeDashoffset = 295 * (1 - (btns[n].act && btns[n].act === tiro ? k : 0));
+    for (const n of ['b']) btns[n].ring.style.strokeDashoffset = 295 * (1 - (btns[n].act && btns[n].act === tiro ? k : 0));
     btns.a.ring.style.strokeDashoffset = 295 * (1 - (btns.a.act === 'call' ? clamp((m.callT || 0) / 2.6, 0, 1) : btns.a.act === passAct ? pk : 0));      // pedido de bola ainda valendo
     btns.e.ring.style.strokeDashoffset = p && p.stam != null && p.stam < 0.98 ? 295 * (1 - clamp(p.stam, 0, 1)) : 295;
     btns.e.e.classList.toggle('low', !!p && p.stam != null && p.stam < 0.25);
@@ -384,7 +409,7 @@ function mount(root, ctx) {
 
   /* Mira do chute: traço no gramado na direção da bola e ponto no gol, só enquanto o botão está apertado */
   function drawAim(m, p, k, pk) {
-    const a = k > 0 && p && ctx.aim ? (pk ? ctx.aimPass && ctx.aimPass(passAct, pk) : ctx.aim(k, TIRO[tiro])) : null;
+    const a = k > 0 && p && ctx.aim ? (pk ? ctx.aimPass && ctx.aimPass(passAct === 'pass' && gest || passAct, pk) : ctx.aim(k, TIRO[gest] || TIRO[tiro])) : null;
     let line = false, dot = false;
     if (a) {
       const dx = a.x - a.bx, dz = a.z - a.bz, l = Math.hypot(dx, dz) || 1, at = d => ctx.project(a.bx + dx / l * d, 0.02, a.bz + dz / l * d);
@@ -534,7 +559,7 @@ function mount(root, ctx) {
       for (;;) {
         const side = {
           camera: `<h3>Câmera</h3><div class="m-opts">${ctx.cameras.map(c => `<button data-v="cam:${c.id}" aria-pressed="${c.id === ctx.getCamera()}">${esc(c.label)}</button>`).join('')}</div>`,
-          controles: `<h3>Controles</h3><dl class="m-keys"><dt>Analógico / WASD</dt><dd>Mover. Empurre além do aro para correr.</dd><dt>Passe · J</dt><dd>Vai para o companheiro mais perto da sua mira, marcado com o aro branco.</dd><dt>Chute · K</dt><dd>Segure para dar força e solte.</dd><dt>Colocado · O</dt><dd>Menos força, mais curva e precisão para o canto.</dd><dt>Rasteiro · N</dt><dd>Baixo e rápido, bom de perto.</dd><dt>Drible · H</dt><dd>Para o lado corta, para trás puxa, para a frente arranca, parado pedala. Use quando o marcador chegar a uns 2 metros. Gasta fôlego.</dd><dt>Lançar · L</dt><dd>Bola pelo alto.</dd><dt>Enfiada · I</dt><dd>Passe no espaço à frente.</dd><dt>Pedir ou pressão · Espaço</dt><dd>Sem a bola, pede o passe ou aperta a marcação.</dd><dt>Carrinho · U</dt><dd>Desarma longe, com risco de falta.</dd><dt>Câmera · C</dt><dd>Solta e prende. Solta: arraste a tela para girar e use dois dedos para aproximar.</dd></dl>`,
+          controles: `<h3>Controles</h3><dl class="m-keys"><dt>Analógico / WASD</dt><dd>Mover. Empurre além do aro para correr.</dd><dt>Passe · J</dt><dd>Vai para o companheiro mais perto da sua mira, marcado com o aro branco.</dd><dt>Chute · K</dt><dd>Segure para dar força e solte.</dd><dt>Chute arrastado · O e N</dt><dd>Segure e arraste para baixo: colocado. Para o lado: rasteiro. Volte ao centro para desfazer.</dd><dt>Passe arrastado</dt><dd>Para cima: lança. Para o lado: cruza na área. Para baixo: enfiada.</dd><dt>Corrida com puxão</dt><dd>Segure e dê um puxão rápido: dribla para esse lado.</dd><dt>Drible · H</dt><dd>Para o lado corta, para trás puxa, para a frente arranca, parado pedala. Use quando o marcador chegar a uns 2 metros. Gasta fôlego.</dd><dt>Lançar · L</dt><dd>Bola pelo alto.</dd><dt>Enfiada · I</dt><dd>Passe no espaço à frente.</dd><dt>Pedir ou pressão · Espaço</dt><dd>Sem a bola, pede o passe ou aperta a marcação.</dd><dt>Carrinho · U</dt><dd>Desarma longe, com risco de falta.</dd><dt>Câmera · C</dt><dd>Solta e prende. Solta: arraste a tela para girar e use dois dedos para aproximar.</dd></dl>`,
           sair: `<h3>Sair da partida?</h3><p>O resto do jogo é simulado e o resultado vale. Sua nota fica com o que você fez até aqui mais o que a simulação decidir.</p><div class="m-row l"><button class="m-pbtn danger" data-v="quit">Simular e sair</button></div>`
         }[tab];
         const v = await open('pause' + (panelsOnce ? ' still' : ''), `<div class="m-card wide"><nav><div class="m-ps">${abbr(home)} ${m.score[0]} <i></i> ${m.score[1]} ${abbr(away)}</div><em class="m-pst">${shown.clock}</em>` +
