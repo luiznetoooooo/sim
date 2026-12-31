@@ -1030,7 +1030,7 @@ act.play = async extra => {
   let out = null, err = null;
   try { out = await mod.Match.start(args); } catch (e) { err = e; errors.push('match ' + (e && e.message)); if (window.console) console.error(e); }
   playing = false; inMatch = false; app().classList.remove('off'); app().dataset.view = ''; layout();
-  if (err) { vPre(); return toast('A partida não abriu neste aparelho. Você pode simular o resultado.'); }
+  if (err) { vPre(); return toast(`A partida não abriu. Tente de novo ou pule para o resultado. <small>Erro: ${esc(String(err.message || err).slice(0, 90))}</small>`); }
   if (!out || out.aborted || !out.result) return vPre();
   finish(out.result);
 };

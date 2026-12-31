@@ -312,9 +312,10 @@ async function start(opts) {
       const app = { ...ref.app }; for (const k in APP) if (typeof app[k] === 'number') app[k] = ((Math.round(app[k]) % APP[k]) + APP[k]) % APP[k];
       return { ...ref, app };
     };
+    // aparência com defeito não pode impedir a partida: cai no rosto padrão
     const ensureModel = v => {
       let k = models.get(v);
-      if (!k && v.onPitch !== false) { k = Players3D.create({ ref: cleanRef(v.ref), kit: kitOf(v), isGK: v.ref.pos === 'GK', quality: st.quality, team: v.team }); models.set(v, k); scene.add(k.root); }
+      if (!k && v.onPitch !== false) { const cria = ref => Players3D.create({ ref, kit: kitOf(v), isGK: v.ref.pos === 'GK', quality: st.quality, team: v.team }); try { k = cria(cleanRef(v.ref)); } catch (e) { console.warn('aparência', v.ref.name, e); k = cria({ ...v.ref, app: undefined }); } models.set(v, k); scene.add(k.root); }
       return k;
     };
     m.players.forEach(p => ensureModel(ensureView(p)));

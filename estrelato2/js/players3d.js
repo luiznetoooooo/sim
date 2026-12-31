@@ -723,6 +723,7 @@
   /* Formato do rosto de cada um: largura, comprimento, queixo, nariz e boca saem dos mesmos 8 modelos de cabeça, deformados
    * no shader em torno de pontos do próprio modelo (ponta do nariz e pescoço). Cabelo e boca recebem a mesma conta. */
   function rosto(f, r) {
+    f = String(f);
     var g = function () { return (r() + r() - 1); }, t = function (c) { return f.indexOf(c) >= 0 ? 1 : 0; };
     return { a: [g() * 0.05 - 0.045 * t('L') + 0.055 * t('R'), g() * 0.07 + 0.075 * t('L') - 0.05 * t('R'), g() * 0.09 + 0.12 * t('J') - 0.03 * t('L'), g() * 0.006],   // largura, comprimento, queixo, testa
       b: [g() * 0.0035 + 0.0055 * t('N'), g() * 0.14 + 0.24 * t('n') + 0.08 * t('N'), g() * 0.003, g() * 0.004] };                          // nariz p/ frente, nariz largo, lábios, bochecha

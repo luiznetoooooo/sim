@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   const NOME = 'Caíque Montenegro', ID = 'riv', W = typeof window !== 'undefined' ? window : globalThis;
-  (W.APARENCIA = W.APARENCIA || {})[NOME] = [1, 5, 0, 1, 2];
+  (W.APARENCIA = W.APARENCIA || {})[NOME] = [1, 5, 0, 1, 'J'];
   const K = () => W.Career, POS = () => K().POSITIONS;
   const acha = C => { for (const id in C.sq) for (const r of C.sq[id]) if (r[0] === ID) return [r, id]; return null; };
   const sujo = C => { if (K().editou) K().editou(C, '\u0000', 0); };

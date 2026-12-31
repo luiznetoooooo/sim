@@ -55,3 +55,6 @@ Referências do usuário: condução/passe/chute (Rumo ao Estrelato) e cobrança
 - Listras: `band()` com cantos redondos (os fiapos eram a junção em ponta). Cena da camisa refeita (pose `mostra`, plano final).
 - Medido: falta curva por fora 42/33/28% (dif 0/2/4), meio até 6%; 70x70 1,3 x 1,8 (antes 1,2 x 2,1).
 - Tentado e descartado: empurrar mais o calção para dentro da camisa (abre furos no calção). A barra ainda serrilha com a coxa muito alta; a listra da manga ainda não é perfeita.
+
+## Correção: partida não abria contra o clube do rival (31/12, 17:01)
+`rival.js` gravava a forma do rosto como número (2) e `rosto()` espera texto ('J'): `f.indexOf is not a function` em qualquer jogo contra o clube do Caíque Montenegro. Corrigido; `match.js` agora cai no rosto padrão se uma aparência falhar, e a mensagem de erro mostra a causa. Os testes de partida completa nunca enfrentavam o rival: incluir esse caso sempre.
