@@ -112,6 +112,13 @@
       schedule();
       return writeLocal(snap, at);
     },
+    // dados soltos, fora da carreira: modo Editar e modo Copa
+    local(k) { try { return JSON.parse(localStorage.getItem('rumo-' + k) || 'null'); } catch (e) { return null; } },
+    extra(k, o) {
+      try { localStorage.setItem('rumo-' + k, JSON.stringify(o)); } catch (e) { /* sem armazenamento */ }
+      clearTimeout(Save['t-' + k]); Save['t-' + k] = setTimeout(() => { if (col) { const s = JSON.stringify(o); if (s.length < CHUNK) col.doc('x-' + k).set({ s }).catch(() => {}); } }, 1200);
+    },
+    async busca(k) { if (!col) return null; try { const d = await col.doc('x-' + k).get(); return d.exists ? JSON.parse(d.data().s) : null; } catch (e) { return null; } },
     clear() {
       try { localStorage.removeItem(KEY); } catch (e) { /* sem armazenamento */ }
       queue = { clear: true, at: Date.now() };

@@ -171,3 +171,11 @@ Pênaltis; recepção, desmarques, vantagem; dribles (elástico, carretilha, rol
 Pedido de última hora: carta do jogador retirada, camisa mais curta (HEMY .915), cabeça completa até a distância média (LOD).
 Patrocínio na camisa foi testado e retirado: o texto entorta no peito. As marcas ficam em `js/data/patrocinios.js`.
 Fora: liga europeia, estaduais jogáveis, seleção jogável, quedas novas, comemorações sem deslize. Testes em `testes/` (caminhos do ambiente de trabalho).
+
+## v24 (31/12): Europa real, seleções, Copa, Editar, rostos e deslize
+- Elencos reais de Premier League, Championship, La Liga e LaLiga 2, com acesso e rebaixamento. Fonte: retrato do Transfermarkt de setembro de 2025 (repositório público salimt/football-datasets); notas são estimativas nossas.
+- 61 seleções; Copa do Mundo na carreira (2026, 2030...) e como modo próprio na abertura. Poucos jogadores inventados onde faltava gente na fonte.
+- Modo Editar (js/editar.js): nome, nota e aparência dos jogadores, nome e uniforme dos clubes. Guardado em rumo-editar e na nuvem (x-editar).
+- Rostos: tabela de aparência maior e formato do rosto por jogador no shader (rosto/rostoGL em players3d.js).
+- Pé de apoio preso ao gramado (finca em keeper3d.js): deslize nas comemorações, com a sola no chão, de 0,50 para 0,14 m/s.
+- Falta: clubes estrangeiros da Libertadores e Sul-Americana com jogadores reais, Euro e Copa América.

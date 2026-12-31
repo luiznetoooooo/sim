@@ -12,6 +12,9 @@ window.Temas = (() => {
     SUL: { nome: 'Sul-Americana', de: '', c: ['#04122e', '#0a3470', '#0f76a8', '#030c20'], pn: '4,16,40', o: ['#a8f0ff', '#48c6e8'], t: '#c0dcee' },
     ING: { nome: 'Premier League', de: 'Inglaterra', c: ['#1f0a30', '#431463', '#7c2094', '#160722'], pn: '27,8,42', o: ['#8dffc4', '#2fe08f'], t: '#dccbe8' },
     ESP: { nome: 'La Liga', de: 'Espanha', c: ['#2d0a12', '#7d1420', '#d2402b', '#1f060c'], pn: '40,8,14', o: ['#ffe9a3', '#ffc93d'], t: '#f5d0c8' },
+    ING2: { nome: 'Championship', de: 'Inglaterra, 2ª divisão', c: ['#0a1a33', '#12386b', '#2a63a6', '#061225'], pn: '6,18,38', o: ['#ffe28f', '#f2b632'], t: '#c8d6ea' },
+    ESP2: { nome: 'LaLiga 2', de: 'Espanha, 2ª divisão', c: ['#0c2430', '#0f4b5c', '#1a8a92', '#071820'], pn: '6,28,36', o: ['#ffd0a0', '#ff9c4a'], t: '#c5e0e4' },
+    CDM: { nome: 'Copa do Mundo', de: '', c: ['#170a35', '#3b1470', '#a11f6a', '#0f0724'], pn: '20,8,44', o: ['#ffe9a0', '#ffc83a'], t: '#e2d3ee' },
     SEL: { nome: 'Seleção', de: '', c: ['#06235c', '#0b5a53', '#1a9a4a', '#041840'], pn: '4,26,58', o: ['#ffe94d', '#ffce00'], t: '#d2ead9' }
   };
   const bola = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/><path d="M${x - r} ${y}h${2 * r}M${x} ${y - r}v${2 * r}M${x - r * .7} ${y - r * .7}q${r * .7} ${r * .7} 0 ${r * 1.4}M${x + r * .7} ${y - r * .7}q${-r * .7} ${r * .7} 0 ${r * 1.4}"/>`;
@@ -29,6 +32,9 @@ window.Temas = (() => {
     SUL: () => `<g fill="none" stroke="#fff" stroke-width="22">${[0, 1, 2, 3, 4, 5].map(i => `<path d="M300 ${760 - i * 70}q150-150 330-60t320-90 330-90" opacity="${(.12 - i * .016).toFixed(3)}"/>`).join('')}</g><g fill="#a8f0ff" opacity=".16">${estrela(1030, 150, 46)}${estrela(930, 215, 20)}${estrela(1120, 245, 20)}</g>`,
     ING: () => `<g fill="none" stroke="#fff" stroke-width="30">${[110, 190, 270, 350, 430].map((r, i) => `<path d="M${960 - r} 730a${r} ${r} 0 0 1 ${2 * r} 0" opacity="${(.11 - i * .016).toFixed(3)}"/>`).join('')}</g><path d="M1180 0v260L920 0z" fill="#2fe08f" opacity=".2"/><path d="M1180 330v90L760 0h90z" fill="#ff3d8a" opacity=".22"/>`,
     ESP: () => `<g transform="translate(930 400)" fill="#fff">${Array.from({ length: 16 }, (_, i) => `<path d="M0-90L34-420H-34z" transform="rotate(${i * 22.5})" opacity="${i % 2 ? .035 : .075}"/>`).join('')}<circle r="70" opacity=".12"/></g>`,
+    ING2: () => `<g fill="none" stroke="#fff" stroke-width="26">${[0, 1, 2, 3].map(i => `<path d="M${520 + i * 150} 730V${560 - i * 120}h150" opacity="${(.05 + i * .02).toFixed(2)}"/>`).join('')}</g><g fill="#ffe28f" opacity=".14">${estrela(1070, 110, 52)}</g>`,
+    ESP2: () => `<g transform="translate(980 730)" fill="none" stroke="#fff" stroke-width="18">${[130, 220, 310, 400, 490].map((r, i) => `<circle r="${r}" stroke-dasharray="${40 + i * 12} ${26 + i * 6}" opacity="${(.13 - i * .02).toFixed(2)}"/>`).join('')}</g><path d="M0 0h420L0 250z" fill="#ff9c4a" opacity=".1"/>`,
+    CDM: () => `<g fill="none" stroke="#fff" stroke-width="4" opacity=".16"><circle cx="880" cy="390" r="300"/><ellipse cx="880" cy="390" rx="120" ry="300"/><ellipse cx="880" cy="390" rx="230" ry="300"/><path d="M580 390h600M625 240h510M625 540h510"/></g><g fill="#ffe9a0" opacity=".14">${taca(880, 370, 2)}</g><path d="M0 730h360L0 470z" fill="#19c3a6" opacity=".2"/><path d="M1180 0v220L930 0z" fill="#ff7a3a" opacity=".24"/>`,
     SEL: () => `<g fill="#ffe94d" opacity=".16">${[0, 1, 2, 3, 4].map(i => estrela(700 + i * 105, 170 - Math.sin(i / 4 * Math.PI) * 60, 38)).join('')}</g><path d="M500 730q170-330 680-380v130Q800 520 640 730zM760 730q110-150 420-190v190z" fill="#fff" opacity=".07"/>`
   };
   // emblema: escudo próprio com um símbolo por torneio
@@ -38,6 +44,8 @@ window.Temas = (() => {
     CUP: `<g fill="var(--e1)">${taca(32, 37, .26).replace('#fff', 'var(--e1)')}</g>`, EST: '<path d="M12 44a20 20 0 0 1 40 0z" fill="var(--e1)"/><path d="M32 12v8M14 19l5 6M50 19l-5 6" stroke="var(--e1)" stroke-width="4"/>',
     LIB: `<path d="M8 47L24 25 31 34 41 20 56 47z" fill="var(--e1)"/><g fill="var(--e1)">${estrela(22, 14, 5)}</g>`, SUL: `<g fill="none" stroke="var(--e1)" stroke-width="5"><path d="M9 36q11-10 23 0t23 0M12 47q10-9 20 0t20 0"/></g><g fill="var(--e1)">${estrela(32, 19, 9)}</g>`,
     ING: `<g fill="none" stroke="var(--e1)" stroke-width="3">${bola(32, 31, 15)}</g>`, ESP: `<g fill="var(--e1)"><circle cx="32" cy="31" r="8"/>${Array.from({ length: 8 }, (_, i) => `<path d="M32 9l4 9h-8z" transform="rotate(${i * 45} 32 31)"/>`).join('')}</g>`, SEL: `<g fill="var(--e1)">${estrela(32, 30, 17)}</g>`
+    , ING2: `<g fill="var(--e1)"><path d="M15 46V34h9v12zM27.500 46V26h9v20zM40 46V18h9v28z"/></g>`, ESP2: `<g fill="none" stroke="var(--e1)" stroke-width="4"><circle cx="32" cy="31" r="15" stroke-dasharray="9 5"/></g><circle cx="32" cy="31" r="6" fill="var(--e1)"/>`,
+    CDM: `<g fill="none" stroke="var(--e1)" stroke-width="3"><circle cx="32" cy="31" r="16"/><ellipse cx="32" cy="31" rx="7" ry="16"/><path d="M16 31h32"/></g>`
   };
   const uri = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`, memo = {};
   const arte = k => memo[k] || (memo[k] = uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 730" width="1180" height="730" preserveAspectRatio="xMidYMid slice">${ARTE[k]()}</svg>`));
@@ -46,6 +54,6 @@ window.Temas = (() => {
   let agora = null;
   function aplica(el, k) { if (!T[k]) k = null; if (k === agora) return; const tira = agora || 'A'; for (const p in css(tira)) el.style.removeProperty(p); agora = k; if (k) { const c = css(k); for (const p in c) el.style.setProperty(p, c[p]); } el.dataset.tema = k || ''; }
   const emblema = (k, cls) => T[k] ? `<svg class="emb ${cls || ''}" viewBox="0 0 64 64" aria-hidden="true" style="--e1:${T[k].o[1]};--e2:${T[k].c[1]}"><path d="M6 4h52v32c0 13-11 20-26 25C17 56 6 49 6 36z" fill="${T[k].c[0]}" stroke="${T[k].o[1]}" stroke-width="3"/>${SIMB[k]}</svg>` : '';
-  const de = s => { s = String(s || ''); return /Série ([ABCD])/.test(s) ? RegExp.$1 : /Copa do Brasil/.test(s) ? 'CUP' : /Libertadores/.test(s) ? 'LIB' : /Sul-Americana/.test(s) ? 'SUL' : /Premier/.test(s) ? 'ING' : /La Liga/.test(s) ? 'ESP' : /Seleç|Eliminat|Amistoso da/.test(s) ? 'SEL' : s ? 'EST' : null; };
+  const de = s => { s = String(s || ''); return /Série ([ABCD])/.test(s) ? RegExp.$1 : /Copa do Mundo/.test(s) ? 'CDM' : /Championship/.test(s) ? 'ING2' : /LaLiga 2/.test(s) ? 'ESP2' : /Copa do Brasil/.test(s) ? 'CUP' : /Libertadores/.test(s) ? 'LIB' : /Sul-Americana/.test(s) ? 'SUL' : /Premier/.test(s) ? 'ING' : /La Liga/.test(s) ? 'ESP' : /Seleç|Eliminat|Amistoso da/.test(s) ? 'SEL' : s ? 'EST' : null; };
   return { T, aplica, emblema, de };
 })();

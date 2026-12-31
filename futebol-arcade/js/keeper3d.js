@@ -125,7 +125,7 @@
   }
   // ---------- pé na bola: leva o tornozelo até o alvo (espaço do corpo) sem mudar o plano do joelho ----------
   var CL = [0, 14, 15, 16, 18, 19, 20];
-  function pe2(pq, ph, J, par, A, T, w, yaw, ponta, estica) {
+  function pe2(pq, ph, J, par, A, T, w, yaw, ponta, estica, soPerna) {
     var i, j, p, k;
     for (i = 0; i < CL.length; i++) {
       j = CL[i]; p = par[j]; k = j * 4; get(q1, pq, j);
@@ -143,6 +143,7 @@
     mul(a1, q2, get(f1, G, A)); mul(q1, q2, q1); mul(f1, q1, get([0, 0, 0, 1], G, A + 1));
     setLocal(pq, A, get([0, 0, 0, 1], G, par[A]), a1, 1); setLocal(pq, A + 1, a1, f1, 1);
     // o pé: vira de peito ou de lado e levanta a ponta, sem herdar o giro da canela
+    if (soPerna) { setLocal(pq, A + 2, f1, get([0, 0, 0, 1], G, A + 2), 1); return; }      // sola como estava
     var y = yaw / 2, c = ponta / 2, g = mul([0, 0, 0, 1], [0, Math.sin(y), 0, Math.cos(y)], [Math.sin(c), 0, 0, Math.cos(c)]);
     setLocal(pq, A + 2, f1, g, w * 0.85);
   }
@@ -163,6 +164,26 @@
     }
     K.w += (alvo - K.w) * (1 - Math.exp(-dt * vel)); if (K.w < 0.02) return;
     pe2(P0.q, P0.h, J, par, K.f < 0 ? 14 : 18, [K.x, 0.19, K.z], K.w, K.a, 0.5 * K.w, 0.955);
+  }
+  /* Pé de apoio: enquanto a sola está embaixo, o pé fica preso ao ponto do gramado em que pisou (até 17 cm de correção);
+   * quando sobe, a correção se desfaz aos poucos. par de estados em S.fn: ponto preso, erro e peso de cada pé. */
+  var fk = new Float32Array(90);
+  function peDe(pq, ph, J, par, A, o) { // tornozelo e ponta do pé no corpo
+    var L = [0, A, A + 1, A + 2, A + 3], i, j, k, p;
+    for (i = 0; i < 5; i++) { j = L[i]; k = j * 4; p = i ? L[i - 1] : -1; get(q1, pq, j); if (p < 0) { G.set(q1, 0); fk[0] = ph[0]; fk[1] = J[0][1] + ph[1]; fk[2] = J[0][2] + ph[2]; continue; } get(q2, G, p); mul(q3, q2, q1); G.set(q3, k); tv[0] = J[j][0] - J[p][0]; tv[1] = J[j][1] - J[p][1]; tv[2] = J[j][2] - J[p][2]; rot(q2, tv, ov); fk[j * 3] = fk[p * 3] + ov[0]; fk[j * 3 + 1] = fk[p * 3 + 1] + ov[1]; fk[j * 3 + 2] = fk[p * 3 + 2] + ov[2]; }
+    for (i = 0; i < 3; i++) { o[i] = fk[(A + 2) * 3 + i]; o[i + 3] = fk[(A + 3) * 3 + i]; } return o;
+  }
+  var pa = [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]];
+  function finca(p, S, L, P0, J, par, dt, vale) {
+    var F = S.fn || (S.fn = [{ on: 0, x: 0, z: 0, ex: 0, ez: 0 }, { on: 0, x: 0, z: 0, ex: 0, ez: 0 }]), hw = L.height * L.width, c = Math.cos(S.yaw), s = Math.sin(S.yaw), i, f, a;
+    if (!vale && !F[0].ex && !F[0].ez && !F[1].ex && !F[1].ez) { F[0].on = F[1].on = 0; return; }
+    for (i = 0; i < 2; i++) peDe(P0.q, P0.h, J, par, i ? 18 : 14, pa[i]);
+    for (i = 0; i < 2; i++) {
+      f = F[i]; a = pa[i]; var wx = p.x + (a[3] * c + a[5] * s) * hw, wz = p.z + (-a[3] * s + a[5] * c) * hw, solo = vale && a[4] < 0.085 && a[4] <= pa[1 - i][4] + (f.on ? 0.03 : 0.004);
+      if (solo) { if (!f.on) { f.on = 1; f.x = wx + f.ex; f.z = wz + f.ez; } var ex = f.x - wx, ez = f.z - wz, e = Math.sqrt(ex * ex + ez * ez); if (e > 0.17) { ex *= 0.17 / e; ez *= 0.17 / e; f.x = wx + ex; f.z = wz + ez; if (e > 0.6) { ex = ez = 0; f.on = 0; } } f.ex = ex; f.ez = ez; }
+      else { f.on = 0; var g = Math.exp(-dt * 13); f.ex *= g; f.ez *= g; if (Math.abs(f.ex) + Math.abs(f.ez) < 0.002) f.ex = f.ez = 0; }
+      if (f.ex || f.ez) pe2(P0.q, P0.h, J, par, i ? 18 : 14, [a[0] + (f.ex * c - f.ez * s) / hw, a[1], a[2] + (f.ex * s + f.ez * c) / hw], 1, 0, 0, 0.995, 1);
+    }
   }
   // Batida: o pé encontra a bola onde ela está. Bola no alto vira voleio: o corpo tomba e a perna sobe.
   var TC = { shoot: 0.252, pass: 0.144, lob: 0.225 };
@@ -200,5 +221,5 @@
     giro(q, 7, 0, 0, 1, (0.95 + o) * w); giro(q, 11, 0, 0, 1, (-0.95 + o) * w); giro(q, 7, 1, 0, 0, 0.5 * w); giro(q, 11, 1, 0, 0, -0.4 * w); P0.h[1] -= 0.09 * w;
     giro(q, 14, 1, 0, 0, -0.3 * w); giro(q, 15, 1, 0, 0, 0.5 * w); giro(q, 19, 1, 0, 0, 0.35 * w);
   }
-  window.Keeper3D = { queda: queda, tropeco: tropeco, batida: batida, protege: protege, toque: toque, pose: pose, reach: reach, phase: phase, OWN: OWN };
+  window.Keeper3D = { queda: queda, tropeco: tropeco, batida: batida, protege: protege, toque: toque, finca: finca, pose: pose, reach: reach, phase: phase, OWN: OWN };
 })();

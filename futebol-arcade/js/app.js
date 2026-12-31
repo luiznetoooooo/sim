@@ -28,7 +28,8 @@ const POS = { GK: 'GOL', CB: 'ZAG', LB: 'LE', RB: 'LD', CDM: 'VOL', CM: 'MC', CA
 const POSN = { GK: 'Goleiro', CB: 'Zagueiro', LB: 'Lateral-esquerdo', RB: 'Lateral-direito', CDM: 'Volante', CM: 'Meia central', CAM: 'Meia-atacante', LM: 'Meia-esquerda', RM: 'Meia-direita', LW: 'Ponta-esquerda', RW: 'Ponta-direita', ST: 'Centroavante' };
 const ATTR = [['pace', 'Velocidade'], ['shoot', 'Finalização'], ['pass', 'Passe'], ['dribble', 'Drible'], ['defend', 'Marcação'], ['physical', 'Físico']];
 const ATTRN = Object.fromEntries(ATTR);
-const DIVN = { A: 'Série A', B: 'Série B', C: 'Série C', D: 'Série D', LIB: 'Libertadores', SUL: 'Sul-Americana', CUP: 'Copa do Brasil', UF: 'Estadual', ING: 'Premier League', ESP: 'La Liga', SEL: 'Seleção' };
+const DIVN = { A: 'Série A', B: 'Série B', C: 'Série C', D: 'Série D', LIB: 'Libertadores', SUL: 'Sul-Americana', CUP: 'Copa do Brasil', UF: 'Estadual', ING: 'Premier League', ING2: 'Championship', ESP: 'La Liga', ESP2: 'LaLiga 2', SEL: 'Seleção', CDM: 'Copa do Mundo' };
+const LIGAS = [['BR', 'Brasil', ['A', 'B', 'C', 'D']], ['EN', 'Inglaterra', ['ING', 'ING2']], ['ES', 'Espanha', ['ESP', 'ESP2']]];
 const SKIN = ['#f3d3b8', '#e2b48f', '#c98f63', '#a56b42', '#7a4a2c', '#4d2e1c'];
 const HAIR = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#a98750', '#8f8a84', '#e9e2cf', '#a3281c', '#2352c9', '#d8579f'];   // mesma ordem de players3d.js
 const BOOTS = ['#f4f5f7', '#14161a', '#e8372c', '#d8f13a', '#2f7df0', '#ff6a1f', '#f25fa8', '#21d3b8', '#d9b04a', '#7a3ff2', '#0b0c0e', '#0d7a4a', 'linear-gradient(135deg,#fff 55%,#c9a24a 0)', 'linear-gradient(135deg,#0b1e4f 55%,#5ad1ff 0)', 'linear-gradient(135deg,#e6b422 55%,#fff6d0 0)', 'linear-gradient(135deg,#101014 55%,#ffcf3a 0)'];
@@ -107,19 +108,7 @@ function kitSVG(kit, num) {
 }
 const kitOf = club => (club && club.kits && club.kits[0]) || (club && club.kit) || {};
 
-const FLAGS = {
-  BRA: '<path fill="#1f8a4c" d="M0 0h30v20H0z"/><path fill="#f4cf3a" d="M15 2.500L27 10 15 17.500 3 10z"/><circle cx="15" cy="10" r="4" fill="#26407c"/>',
-  ARG: '<path fill="#86bce6" d="M0 0h30v20H0z"/><path fill="#fff" d="M0 6.700h30v6.600H0z"/><circle cx="15" cy="10" r="2" fill="#e4b033"/>',
-  POR: '<path fill="#c9283a" d="M0 0h30v20H0z"/><path fill="#1d6b43" d="M0 0h12v20H0z"/><circle cx="12" cy="10" r="3.500" fill="#f1cf3f"/>',
-  ESP: '<path fill="#c32b32" d="M0 0h30v20H0z"/><path fill="#f1c132" d="M0 5h30v10H0z"/>',
-  ENG: '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#c9283a" d="M13 0h4v20h-4zM0 8h30v4H0z"/>',
-  ITA: '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#1f8a4c" d="M0 0h10v20H0z"/><path fill="#c9283a" d="M20 0h10v20H20z"/>',
-  GER: '<path fill="#222" d="M0 0h30v7H0z"/><path fill="#c9283a" d="M0 6.700h30v6.600H0z"/><path fill="#eebc3a" d="M0 13.300h30V20H0z"/>'
-};
-const flag = c => `<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${FLAGS[c]}<path d="M.5.5h29v19H.5z" fill="none" stroke="#1d1710" stroke-opacity=".25"/></svg>`;
 const DRAFT_KIT = { shirt: '#ffd21f', shirt2: '#0e7039', pattern: 'solid', shorts: '#1f4fc4', socks: '#f4f7ee', num: '#0b6131' };
-const PAISDIV = { BRA: 'D', ENG: 'ING', ESP: 'ESP' };
-const COUNTRIES = [['BRA', 'Brasil'], ['ARG', 'Argentina'], ['POR', 'Portugal'], ['ESP', 'Espanha'], ['ENG', 'Inglaterra'], ['ITA', 'Itália'], ['GER', 'Alemanha']];
 
 // campo deitado, em metros, com folga em volta: a tela é o gramado
 const L1 = 'stroke="url(#cal) #f6f8f0"';
@@ -214,6 +203,7 @@ let kb = false;
 
 // competição que veste a tela: a da tabela aberta, a do jogo encerrado ou a do próximo jogo
 function temaDe(v) {
+  if (v === 'copa') return 'CDM';
   if (!S.C) return null;
   if (v === 'post') return S.post && S.post.f.raw.comp;
   if (v === 'pre') return S.fix && S.fix.raw.comp;
@@ -283,7 +273,7 @@ function fx(f) {
   const score = pick(f, ['score', 'result'], null), sc = Array.isArray(score) ? score : score && Array.isArray(score.score) ? score.score : null;
   return { raw: f, h: h && h.id ? h.id : h, a: a && a.id ? a.id : a, date: f.date, round: pick(f, ['round', 'week', 'r']), comp: pick(f, ['stageName', 'phaseName', 'competition', 'comp', 'label']), score: sc, pens: f.pens, played: f.played != null ? !!f.played : !!sc };
 }
-const isMe = id => id === S.C.clubId || id === 'n-bra';
+const isMe = id => id === S.C.clubId || id === mod.Career.natId(S.C);
 // a seleção passa na frente do clube quando há convocação
 const proxJogo = C => safe(() => mod.Career.selFixture(C), null, 'selFixture') || mod.Career.nextFixture(C);
 const roundName = f => f.raw.label || 'Rodada ' + f.round;
@@ -293,11 +283,13 @@ const fullRound = f => [compName(f), roundName(f)].filter(Boolean).join(', ');
 /* ================= abertura ================= */
 const DRIPS = `<svg class="drips" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M46 0v34M128 0v18M246 0v46M338 0v26"/><path class="w" d="M182 0v12"/></svg>`;
 function vOpen() {
-  const s = S.saved, u = s && s.user, c = s && safe(() => mod.Career.clubById(s, s.clubId), null, 'saved');
+  S.C = null; const cp = copaInfo(); const s = S.saved, u = s && s.user, c = s && safe(() => mod.Career.clubById(s, s.clubId), null, 'saved');
   draw(`<section class="screen open"><div class="muro"></div><div class="hero3d"></div>
     <h1 class="open-title">Rumo ao<b>Estrelato</b>${DRIPS}</h1>
     <div class="modos"><button class="modo est" data-a="${s ? 'cont' : 'new'}"><b>Modo Estrelato</b><span class="ell">${s ? `${esc(u.name)}, ${esc(c ? c.name : '')}` : 'Crie seu jogador e faça carreira'}</span><em>${s ? 'Continuar' : 'Começar'}</em>${NAVI.player}</button>
-      <button class="modo pen" data-a="pens"><b>Pênaltis</b><span class="ell">Escolha dois times e dispute</span><em>Jogar</em>${NAVI.pens}</button></div>
+      <button class="modo copa" data-a="copa"><b>Copa do Mundo</b><span class="ell">${cp ? 'Você joga pelo time: ' + esc(cp.nome) : 'Escolha a seleção e o craque'}</span><em>${cp ? 'Continuar' : 'Jogar'}</em>${NAVI.comp}</button>
+      <button class="modo pen" data-a="pens"><b>Pênaltis</b><span class="ell">Escolha dois times e dispute</span><em>Jogar</em>${NAVI.pens}</button>
+      <button class="modo edi" data-a="editar"><b>Editar</b><span class="ell">Jogadores, nomes e uniformes</span><em>Abrir</em>${NAVI.opts}</button></div>
     ${s ? '<button class="modo-novo" data-a="new">Começar nova carreira</button>' : ''}
   </section>`, 'open');
   hero.mount(u || { name: '', num: 10, height: 180, app: { skin: 3, hair: 2, hairColor: 0, beard: 1, boots: 1, sleeves: 'curta' } }, c ? kitOf(c) : DRAFT_KIT);
@@ -347,6 +339,7 @@ const nomeCosta = n => { const t = (n || '').trim().toUpperCase(); return `<text
 const costas = n => `<svg class="costas" viewBox="2 3 56 38" aria-hidden="true"><path d="M16 7l6-3q8 2.500 16 0l6 3 12 9-7 11-6-4v31H17V23l-6 4L4 16z" fill="#ffd21f"/><path d="M22 4q8 2.500 16 0l1.500.8q-9.500 3.200-19 0zM4 16l7 11 1.200-.8L5.200 15.200zM56 16l-7 11-1.200-.8 7-11z" fill="#0b5b2d"/><g fill="#0b5b2d" style="font-family:var(--font);font-stretch:62%"><g id="nc">${nomeCosta(n)}</g><text x="30" y="37" text-anchor="middle" font-size="24" font-weight="900">10</text></g></svg>`;
 const POSXY = { ST: [50, 12], LW: [18, 21], RW: [82, 21], CAM: [50, 30], LM: [16, 47], CM: [50, 48], RM: [84, 47], CDM: [50, 66], LB: [18, 79], CB: [50, 84], RB: [82, 79] };
 
+const paises = () => mod.Career.selecoes().sort((a, b) => (b.pais === 'BRA') - (a.pais === 'BRA') || a.name.localeCompare(b.name, 'pt'));
 function vMake() {
   S.view = 'make';
   const m = S.make, n = S.step;
@@ -357,7 +350,7 @@ function vMake() {
       <div class="box"><label class="cap" for="nm">Nome na camisa</label>
         <input class="name-in" id="nm" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Seu nome" value="${esc(m.name)}" ${STAGE.rot ? 'readonly' : ''}>
 ${costas(m.name)}${foot('Continuar', !!m.name.trim())}</div>
-      <div class="box"><div class="countries">${COUNTRIES.map(([c, l]) => `<button class="country" data-a="country" data-v="${c}" aria-pressed="${m.country === c}" ${PAISDIV[c] ? '' : 'disabled'}>${flag(c)}${l}<small>${{ BRA: 'Da Série A à Série D', ENG: 'Premier League', ESP: 'La Liga' }[c] || 'Em breve'}</small></button>`).join('')}</div></div></div>`;
+      <div class="box paises"><p class="cap">Seu país, que é também a sua seleção</p><div class="scroll" data-k="pais" style="flex:1"><div class="pais-g">${paises().map(k => `<button class="pais" data-a="country" data-v="${k.pais}" aria-pressed="${m.country === k.pais}">${kitSVG(k.kit)}<span class="ell">${esc(k.name)}</span></button>`).join('')}</div></div></div></div>`;
   if (n === 1) b = head('Posição e corpo') + `<div class="mk posgrid">
       <div><div class="vfield">${VFIELD}${Object.keys(POSXY).map(p => `<button data-a="pos" data-v="${p}" aria-label="${POSN[p]}" aria-pressed="${m.pos === p}" style="left:${POSXY[p][0]}%;top:${POSXY[p][1]}%">${POS[p]}</button>`).join('')}</div></div>
       <div class="box"><h2 class="d1">${POSN[m.pos]}</h2><p class="quote" style="margin:1rem 0 1.4rem;font-size:1.5rem">${POSD[m.pos]}</p>
@@ -368,7 +361,8 @@ ${costas(m.name)}${foot('Continuar', !!m.name.trim())}</div>
   if (n === 3) {
     const offs = S.offers || (S.offers = safe(() => mod.Career.startOffers({ division: m.division, pos: m.pos }), [], 'startOffers'));
     b = head('Quem quer você') + `<div class="mk" style="grid-template-columns:1fr"><div>
-      <div class="divs"${m.country === 'BRA' ? '' : ' data-um'}>${(m.country === 'BRA' ? ['A', 'B', 'C', 'D'] : [PAISDIV[m.country]]).map(d => `<button data-a="div" data-v="${d}" aria-pressed="${m.division === d}">${DIVN[d]}<small>${{ A: 'Começa no banco', B: 'Briga por vaga', C: 'Dá para ser titular', D: 'Joga quase sempre', ING: 'Começa no banco', ESP: 'Começa no banco' }[d]}</small></button>`).join('')}</div>
+      <div class="ondes">${seg('liga', LIGAS.map(l => [l[0], l[1]]), ligaDe(m.division)[0])}</div>
+      <div class="divs">${ligaDe(m.division)[2].map(d => `<button data-a="div" data-v="${d}" aria-pressed="${m.division === d}">${DIVN[d]}<small>${{ A: 'Começa no banco', B: 'Briga por vaga', C: 'Dá para ser titular', D: 'Joga quase sempre', ING: 'Começa no banco', ING2: 'Briga por minutos', ESP: 'Começa no banco', ESP2: 'Briga por vaga' }[d]}</small></button>`).join('')}</div>
       <div class="offers scroll">${offs.length ? offs.map((o, i) => offerRow(o, 'mk-offer', i)).join('') : '<p class="empty">Ninguém desta divisão procurou você.</p>'}</div></div></div>`;
   }
   if (n === 4) {
@@ -385,6 +379,8 @@ ${costas(m.name)}${foot('Continuar', !!m.name.trim())}</div>
   else if (n === 4) hero.mount(draftRef(m), kitOf(rawClub(m.clubId)));
   else hero.pause();
 }
+const ligaDe = d => LIGAS.find(l => l[2].includes(d)) || LIGAS[0];
+act.liga = v => { act.div(LIGAS.find(l => l[0] === v)[2].slice(-1)[0]); };
 const signLine = n => `<div class="sign" id="sign"><span class="x">Assinatura do jogador</span><span class="ink">${esc(n)}</span><span class="nib">${I.pen}</span></div>`;
 function writeName(done) {
   const s = $('#sign'), k = $('.ink', s);
@@ -406,7 +402,7 @@ function offerRow(o, a, v) {
     <span class="s c"><b>${role ? esc(role) : chance != null ? Math.round(chance <= 1 ? chance * 100 : chance) + '%' : 'Força ' + (c.rep || '–')}</b>${role ? 'força ' + (c.rep || o.rep || '–') : chance != null ? 'chance de jogar' : 'do elenco'}</span>
     <span class="s c">${wage ? `<b>${money(wage)}</b>por ${esc(o.wagePer || 'mês')}` : ''}</span>${I.next}</button>`;
 }
-act.country = v => { if (S.make.country !== v) { S.make.division = PAISDIV[v]; S.offers = null; S.make.clubId = null; } S.make.country = v; vMake(); };
+act.country = v => { S.make.country = v; vMake(); };
 // troca só o que muda: o campinho e o jogador 3D não são recriados no meio do toque
 act.pos = v => {
   S.make.pos = v; S.offers = null;
@@ -430,7 +426,7 @@ act.sign = () => {
   writeName(() => {
     S.signing = false;
     const m = S.make;
-    const C = safe(() => mod.Career.newCareer({ name: m.name, pos: m.pos, foot: m.foot, height: m.height, app: m.app, country: m.country, division: m.division, clubId: m.clubId, settings: Object.assign({}, DEFAULTS, { camera: camDefault(), side: 'direita' }) }), null, 'newCareer');
+    const C = safe(() => mod.Career.newCareer({ name: m.name, pos: m.pos, foot: m.foot, height: m.height, app: m.app, country: m.country, nat: m.country, division: m.division, clubId: m.clubId, settings: Object.assign({}, DEFAULTS, { camera: camDefault(), side: 'direita' }) }), null, 'newCareer');
     if (!C) return toast('Não foi possível criar a carreira. Tente outro clube.');
     C.settings = Object.assign({}, DEFAULTS, { camera: camDefault() }, C.settings);
     S.C = S.saved = C; S.tab = 'home'; S.offers = null; save(); hub();
@@ -470,7 +466,7 @@ function hub() {
 }
 act.tab = v => { S.tab = v; hub(); };
 act.sub = v => { S.sub[S.tab] = v; hub(); };
-const embs = (a, ks, cur) => `<div class="embs" role="group" aria-label="Campeonato">${ks.map(k => `<button data-a="${a}" data-v="${k}" aria-pressed="${k === cur}" aria-label="${DIVN[k]}">${emb(k)}</button>`).join('')}</div>`;
+const embs = (a, ks, cur) => `<div class="embs${ks.length > 9 ? ' e4' : ''}" role="group" aria-label="Campeonato">${ks.map(k => `<button data-a="${a}" data-v="${k}" aria-pressed="${k === cur}" aria-label="${DIVN[k]}">${emb(k)}</button>`).join('')}</div>`;
 const rail = (items, cur, pe) => `<nav class="rail" role="tablist">${items.map(([k, l, n]) => `<button role="tab" data-a="sub" data-v="${k}" aria-selected="${k === cur}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('')}${pe || ''}</nav>`;
 
 /* ---------- início ---------- */
@@ -602,6 +598,87 @@ act.tplay = async id => {                 // exercício jogado no campo: o desem
   if (!r.ok) return toast(esc(r.msg));
   sheet(Training.resultHTML(r, out, ATTRN[r.attr]));
 };
+/* ================= modo Copa do Mundo ================= */
+const K = { C: null, sel: 'n-bra', quem: null, tab: 'grupo', msg: null };
+const copaInfo = () => K.C && !K.C.comps.CDM.done ? { nome: mod.Career.clubById(K.C, mod.Career.natId(K.C)).name } : null;
+const guardaCopa = () => { const sv = G('Save'); if (sv) sv.extra('copa', K.C || { nada: 1 }); };
+const titulares = id => mod.Career.elencoSel(id).filter(p => p.pos !== 'GK' && !p.fictional).sort((a, b) => b.ovr - a.ovr);
+act.copa = () => { hero.pause(); S.C = null; if (K.C) vCopa(); else vCopaNova(); };
+function vCopaNova() {
+  S.view = 'copa'; const u = S.saved && S.saved.user, L = titulares(K.sel), meu = u && u.pos !== 'GK'; if (!K.quem || (K.quem !== '*' && !L.some(p => p.name === K.quem))) K.quem = L[0] && L[0].name;
+  const t = club(K.sel);
+  draw(`<section class="screen liso copa"><header class="mk-top"><button class="back" data-a="modos" aria-label="Voltar">${I.back}</button>${emb('CDM', 'g')}<h1 class="d2">Copa do Mundo</h1></header>
+    <div class="cp2"><div class="cp-l"><p class="tr-n">Escolha a seleção</p><div class="scroll" data-k="cps" style="flex:1"><div class="pais-g">${mod.Career.selecoes().filter(k => window.COPA26.flat().includes(k.pais)).sort((a, b) => b.rep - a.rep).map(k => `<button class="pais" data-a="csel" data-v="${k.id}" aria-pressed="${K.sel === k.id}">${kitSVG(k.kit)}<span class="ell">${esc(k.name)}</span><b>${k.rep}</b></button>`).join('')}</div></div></div>
+    <div class="cp-r"><p class="tr-n">Quem você controla em <b>${esc(t.name)}</b></p><div class="scroll" data-k="cpq${K.sel}" style="flex:1">${meu ? `<button class="cj" data-a="cquem" data-v="*" aria-pressed="${K.quem === '*'}"><i>${POS[u.pos]}</i><span class="ell">${esc(u.name)}, o seu jogador</span><b></b></button>` : ''}${L.map(p => `<button class="cj" data-a="cquem" data-v="${esc(p.name)}" aria-pressed="${K.quem === p.name}"><i>${POS[p.pos]}</i><span class="ell">${esc(nomeEd(p.name))}</span><b>${p.ovr}</b></button>`).join('')}</div>
+      <button class="btn main" data-a="cstart">Começar a Copa</button></div></div></section>`, 'copa'); scrollHints();
+}
+const nomeEd = n => { const e = window.Editar && Editar.de(n); return (e && e.nome) || n; };
+act.csel = v => { K.sel = v; K.quem = null; vCopaNova(); }; act.cquem = v => { K.quem = v; vCopaNova(); };
+act.cstart = () => { K.C = safe(() => mod.Career.novaCopa({ sel: K.sel, nome: K.quem === '*' ? null : K.quem, user: K.quem === '*' ? S.saved.user : null }), null, 'novaCopa'); if (!K.C) return toast('A Copa não abriu agora. Tente de novo.'); safe(() => mod.Career.andaCopa(K.C), 0, 'andaCopa'); K.tab = 'grupo'; K.msg = null; guardaCopa(); vCopa(); };
+act.cnova = () => ask('Começar outra Copa?', 'O torneio atual será descartado.', 'Começar outra', () => { K.C = null; guardaCopa(); vCopaNova(); });
+act.ctab = v => { K.tab = v; vCopa(); }; act.cgrp = v => { K.grp = +v; vCopa(); };
+function vCopa() {
+  S.view = 'copa'; const C = K.C, R = mod.Career, eu = R.natId(C), cd = C.comps.CDM, f = cd.done ? null : R.nextFixture(C), gs = R.groups(C, 'CDM'), mg = gs.findIndex(g => g.rows.some(r => r.clubId === eu)), gi = K.grp == null ? mg : K.grp, T = club(eu), ks = R.knockouts(C, 'CDM'), fora = !f && !cd.done;
+  if (fora) { safe(() => R.andaCopa(C), 0, 'andaCopa'); }
+  const camp = cd.done && cd.champ === eu;
+  const lado = f ? `<p class="cap">${esc(f.label)}, ${fmtDate(f.date)}</p><div class="cp-x"><div>${kitSVG(kitOf(club(f.home)))}<b class="ell">${esc(f.homeName)}</b></div><em>x</em><div>${kitSVG(kitOf(club(f.away)))}<b class="ell">${esc(f.awayName)}</b></div></div>
+      <div class="cp-b"><button class="btn main" data-a="cplay">Jogar a partida</button><button class="btn" data-a="cmom">Melhores momentos</button><button class="btn quiet" data-a="csim">Pular para o resultado</button></div>`
+    : `<p class="cap">Fim da Copa</p><h2 class="d1">${camp ? 'Campeões do mundo!' : esc(club(cd.champ || eu).name) + ' é campeã'}</h2><p style="margin:.8rem 0 1.2rem">${camp ? `${esc(C.user.name)} levanta a taça.` : `${esc(T.name)} ficou pelo caminho.`}</p><div class="cp-b"><button class="btn main" data-a="cnova2">Jogar outra Copa</button></div>`;
+  const G1 = gs[gi], pane = K.tab === 'grupo' ? `<div class="pane-h"><h2 class="d2">${G1.label}</h2><div class="step"><button data-a="cgrp" data-v="${(gi + 11) % 12}" aria-label="Grupo anterior">${I.back}</button><output>${gi + 1} de 12</output><button data-a="cgrp" data-v="${(gi + 1) % 12}" aria-label="Próximo grupo">${I.next}</button></div></div><div class="scroll" data-k="cg" style="flex:1"><table><thead><tr><th></th><th></th><th class="l">Seleção</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th></tr></thead><tbody>${G1.rows.map((r, i) => `<tr class="${r.clubId === eu ? 'me' : ''}"><td class="l num zone" style="--z:${i < 2 ? 'var(--gold)' : i === 2 ? '#f6f8f0' : 'transparent'}">${i + 1}</td><td>${kitSVG(kitOf(club(r.clubId)))}</td><td class="l nm">${esc(r.name)}</td><td class="pt">${r.pts}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${plus(r.gd) || 0}</td></tr>`).join('')}</tbody></table><ul class="res">${R.fixtures(C, { division: 'CDM' }).filter(x => x.phase === 'grupos' && G1.rows.some(r => r.clubId === x.home)).map(x => `<li class="${x.isUser ? 'me' : ''}"><span class="ell">${esc(x.homeName)}</span><b>${x.score ? x.score[0] + TX + x.score[1] : 'x'}</b><span class="ell">${esc(x.awayName)}</span></li>`).join('')}</ul></div>`
+    : K.tab === 'ko' ? `<div class="pane-h"><h2 class="d2">Mata-mata</h2></div><div class="scroll" data-k="ck" style="flex:1">${ks.length ? ks.slice().reverse().map(k => `<h3 class="d3" style="margin:.8rem 0 .3rem">${esc(k.label)}</h3><ul class="res">${k.ties.map(t => `<li class="${t.home === eu || t.away === eu ? 'me' : ''}"><span class="ell">${esc(t.homeName)}</span><b>${t.agg ? t.agg[0] + TX + t.agg[1] + (t.pens ? ` (${t.pens[0]} a ${t.pens[1]} pên.)` : '') : 'x'}</b><span class="ell">${esc(t.awayName)}</span></li>`).join('')}</ul>`).join('') : '<p class="empty"><b>Ainda não começou</b>Passam os dois primeiros de cada grupo e os oito melhores terceiros.</p>'}</div>`
+    : `<div class="pane-h"><h2 class="d2">Artilheiros</h2></div><div class="scroll" data-k="ca" style="flex:1"><table><tbody>${R.topScorers(C, 'CDM', 20).map((r, i) => `<tr class="${r.isUser ? 'me' : ''}"><td class="l num">${i + 1}</td><td>${kitSVG(kitOf(club(r.clubId)))}</td><td class="l nm">${esc(r.name)}</td><td class="l">${esc(r.club)}</td><td class="pt">${r.goals}</td></tr>`).join('')}</tbody></table></div>`;
+  draw(`<section class="screen liso copa"><header class="mk-top"><button class="back" data-a="modos" aria-label="Voltar">${I.back}</button>${emb('CDM', 'g')}<h1 class="d2">Copa do Mundo</h1><button class="btn quiet" data-a="${f ? 'cnova' : 'cnova2'}" style="margin-left:auto">Nova Copa</button></header>
+    <div class="cp2"><div class="cp-l">${K.msg ? `<p class="cp-m">${K.msg}</p>` : ''}${lado}</div><div class="cp-r">${seg('ctab', [['grupo', 'Grupos'], ['ko', 'Mata-mata'], ['gol', 'Artilharia']], K.tab)}${pane}</div></div></section>`, 'copa'); scrollHints();
+}
+act.cnova2 = () => { K.C = null; guardaCopa(); vCopaNova(); };
+function fimCopa(f, res) {
+  const C = K.C, rep = safe(() => mod.Career.applyResult(C, f, res), {}, 'copaResult'), eu = mod.Career.natId(C), ut = f.home === eu ? 0 : 1, a = res.score[ut], b = res.score[1 - ut], so = rep.shootout, w = a > b || (a === b && so && so[ut] > so[1 - ut]);
+  K.msg = `<b>${esc(f.homeName)} ${res.score[0]}${TX}${res.score[1]} ${esc(f.awayName)}</b>${so ? ` (${so[0]} a ${so[1]} nos pênaltis)` : ''}<br>${rep.rating != null ? `Sua nota: ${String(rep.rating).replace('.', ',')}. ` : ''}${f.phase !== 'grupos' ? (w ? (f.phase === 'final' ? 'O título é seu!' : 'Você avançou.') : 'Você foi eliminado.') : w ? 'Vitória.' : a === b ? 'Empate.' : 'Derrota.'}`; if (f.phase !== 'grupos') K.tab = 'ko'; K.grp = null;
+  guardaCopa(); vCopa();
+}
+act.csim = () => { const f = mod.Career.nextFixture(K.C), r = safe(() => mod.Career.simulateMatch(K.C, f), null, 'copaSim'); if (r) fimCopa(f, r); };
+act.cmom = () => act.cplay({ highlights: true });
+act.cplay = async o => {
+  if (playing) return; playing = true; const f = mod.Career.nextFixture(K.C); let out = null;
+  try { const args = Object.assign({}, mod.Career.matchSpec(K.C, f), { settings: Object.assign({}, DEFAULTS, S.saved && S.saved.settings), highlights: !!(o && o.highlights) }); hero.drop(); app().classList.add('off'); inMatch = true; layout(); out = await mod.Match.start(args); } catch (e) { errors.push('copa ' + (e && e.message)); if (window.console) console.error(e); toast('A partida não abriu neste aparelho. Você pode pular para o resultado.'); }
+  playing = false; inMatch = false; app().classList.remove('off'); layout(); if (!out || out.aborted || !out.result) return vCopa(); fimCopa(f, out.result);
+};
+/* ================= modo Editar ================= */
+const E = { d: 'A', t: null, j: null, ab: 'jog' };
+act.editar = () => { S.C = null; E.j = null; vEditar(); };
+const PAD = [['solid', 'Lisa'], ['stripes', 'Listras'], ['hoops', 'Faixas'], ['half', 'Metade'], ['sash', 'Diagonal'], ['sleeves', 'Mangas']];
+const TINTAS = ['#ffffff', '#111111', '#c8102e', '#7a1230', '#ff6a13', '#ffd21f', '#0b7a3b', '#19c37d', '#8ac3ee', '#1f4fc4', '#12265c', '#6a2d91', '#e85aa0', '#8f8a84'];
+function vEditar() {
+  S.view = 'edit'; const R = mod.Career, L = R.timesDe(E.d).sort((a, b) => a.name.localeCompare(b.name, 'pt')); if (!L.some(t => t.id === E.t)) { E.t = L[0].id; E.j = null; }
+  if (E.j) return vEditaJ(); hero.pause();
+  const c = club(E.t), k = kitOf(c), J = R.elenco(E.t).slice().sort((a, b) => (b.ovr || 0) - (a.ovr || 0)), cor = (q, l) => `<div><label>${l}</label><div class="swatches">${TINTAS.map(x => `<button class="sw" data-a="ecor" data-v="${q}:${x}" aria-pressed="${String(k[q]).toLowerCase() === x}" aria-label="${l} ${x}"><i style="background:${x}"></i></button>`).join('')}</div></div>`;
+  draw(`<section class="screen liso edit"><header class="mk-top"><button class="back" data-a="modos" aria-label="Voltar">${I.back}</button><h1 class="d2">Editar</h1><div class="ligas" style="margin-left:auto">${['A', 'B', 'C', 'D', 'ING', 'ING2', 'ESP', 'ESP2', 'SEL'].map(d => `<button data-a="ediv" data-v="${d}" aria-pressed="${E.d === d}" aria-label="${DIVN[d]}">${emb(d)}</button>`).join('')}</div></header>
+    <div class="cp2 ed"><div class="cp-l"><p class="tr-n"><b>${E.d === 'SEL' ? 'Seleções' : DIVN[E.d]}</b></p><div class="scroll" data-k="edt${E.d}" style="flex:1">${L.map(t => `<button class="cj" data-a="etime" data-v="${t.id}" aria-pressed="${E.t === t.id}"><i class="pk-c" style="--a:${esc(kitOf(club(t.id)).shirt || '#fff')}"></i><span class="ell">${esc(t.name)}</span></button>`).join('')}</div></div>
+    <div class="cp-r"><div class="ed-h">${kitSVG(k)}<h2 class="d1 ell">${esc(c.name)}</h2></div>${seg('eab', [['jog', 'Jogadores'], ['clu', 'Nome e uniforme']], E.ab)}
+      <div class="scroll" data-k="edp${E.t}${E.ab}" style="flex:1">${E.ab === 'jog' ? (J.length ? J.map(p => { const e = Editar.de(p.name) || {}; return `<button class="cj" data-a="ejog" data-v="${esc(p.name)}"><i>${POS[p.pos] || p.pos}</i><span class="ell">${esc(e.nome || p.name)}</span><b>${e.ovr || p.ovr || ''}</b></button>`; }).join('') : '<p class="empty"><b>Elenco inventado</b>Este clube não tem jogadores reais na base, então muda a cada carreira.</p>')
+      : `<div class="look"><div><label for="nm">Nome</label><input class="name-in ed-n" id="nm" maxlength="22" autocomplete="off" spellcheck="false" value="${esc(c.name)}" ${STAGE.rot ? 'readonly' : ''}></div>${cor('shirt', 'Camisa')}${cor('shirt2', 'Detalhe')}<div><label>Desenho</label><div class="seg wrap">${PAD.map(p => `<button data-a="ecor" data-v="pattern:${p[0]}" aria-pressed="${k.pattern === p[0]}">${p[1]}</button>`).join('')}</div></div>${cor('num', 'Número')}${cor('shorts', 'Calção')}${cor('socks', 'Meião')}</div>${Editar.clubeDe(E.t) ? '<button class="btn quiet" data-a="ezera">Voltar ao original</button>' : ''}`}</div></div></div></section>`, 'edit'); scrollHints();
+  campoNome(v => { Editar.clube(E.t, { nome: v }); const h = $('.ed-h .d1', app()); if (h) h.textContent = v; });
+}
+function campoNome(salva) { const i = $('#nm', app()); if (!i) return; const ok = v => { v = String(v || '').trim(); if (v.length > 1) salva(v); else i.value = i.defaultValue; }; i.addEventListener('change', () => ok(i.value)); i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); }); if (STAGE.rot) i.addEventListener('click', () => typeUpright(i, ok)); }
+function vEditaJ() {
+  const R = mod.Career, r = R.ficha(E.t, E.j), e = Editar.de(E.j) || {}, nota = e.ovr || r.ovr;
+  E.app = r.app; const st = (k, names) => stepper('elook-' + k, names[r.app[k] | 0]), sw = (k, cols) => `<div class="swatches">${cols.map((c, i) => `<button class="sw" data-a="elook" data-v="${k}:${i}" aria-pressed="${r.app[k] === i}" aria-label="${k} ${i + 1}"><i style="background:${c}"></i></button>`).join('')}</div>`;
+  draw(`<section class="screen liso edit"><header class="mk-top"><button class="back" data-a="evolta" aria-label="Voltar">${I.back}</button><h1 class="d2 ell">${esc(E.j)}</h1><p class="ell" style="margin-left:auto">${esc(club(E.t).name)}, ${esc(POSN[r.pos] || r.pos)}</p></header>
+    <div class="mk" style="grid-template-columns:1fr 1.9fr"><div class="hero3d"></div><div class="lookstep box ed-f"><div class="scroll" data-k="edj" style="flex:1"><div class="look">
+      <div><label for="nm">Nome</label><input class="name-in ed-n" id="nm" maxlength="24" autocomplete="off" spellcheck="false" value="${esc(r.name)}" ${STAGE.rot ? 'readonly' : ''}></div>
+      <div><label>Geral</label>${stepper('enota', nota, nota <= 45, nota >= 99)}</div>
+      <div><label>Pele</label>${sw('skin', SKIN)}</div><div><label>Cabelo</label>${st('hair', (mod.Players3D && mod.Players3D.HAIR_LABELS) || Array.from({ length: 16 }, (_, i) => i + 1 + ' de 16'))}</div><div><label>Cor do cabelo</label>${sw('hairColor', HAIR)}</div>
+      <div><label>Barba</label>${st('beard', BEARDS)}</div><div><label>Sobrancelha</label>${st('brow', BROWS)}</div><div><label>Rosto</label>${stepper('elook-face', ((r.app.face | 0) + 1) + ' de 8')}</div><div><label>Chuteira</label>${sw('boots', BOOTS)}</div></div></div>
+      <div class="mk-foot">${vazioEd(e) ? '' : '<button class="btn quiet" data-a="ezeraj">Voltar ao original</button>'}<button class="btn main" data-a="evolta">Pronto</button></div></div></div></section>`, 'edit'); hero.mount(r, kitOf(club(E.t))); scrollHints();
+  campoNome(v => { Editar.jogador(E.j, { nome: v }); vEditaJ(); });
+}
+const vazioEd = e => !e || !Object.keys(e).length, mexe = (k, v) => { Editar.jogador(E.j, { app: Object.assign({}, E.app, { [k]: v }) }); vEditaJ(); };
+act.ediv = v => { E.d = v; E.t = null; vEditar(); }; act.etime = v => { E.t = v; vEditar(); }; act.eab = v => { E.ab = v; vEditar(); }; act.ejog = v => { E.j = v; vEditar(); }; act.evolta = () => { E.j = null; vEditar(); };
+act.ecor = v => { const i = v.indexOf(':'); Editar.clube(E.t, { [v.slice(0, i)]: v.slice(i + 1) }); vEditar(); }; act.ezera = () => { Editar.limpaC(E.t); vEditar(); };
+act.elook = v => { const [k, i] = v.split(':'); mexe(k, +i); }; for (const [k, n] of [['hair', 16], ['beard', 7], ['brow', 4], ['face', 8]]) act['elook-' + k] = v => mexe(k, ((E.app[k] | 0) + +v + n) % n);
+act.enota = v => { const e = Editar.de(E.j) || {}, o = Math.max(45, Math.min(99, (e.ovr || mod.Career.ficha(E.t, E.j).ovr) + +v)); Editar.jogador(E.j, { ovr: o }); gravaNota(o); vEditaJ(); };
+const gravaNota = o => { if (S.saved) { safe(() => mod.Career.editou(S.saved, E.j, o), 0, 'editou'); const sv = G('Save'); if (sv) sv.save(S.saved); } };
+act.ezeraj = () => { const o = mod.Career.elenco(E.t).find(p => p.name === E.j), e = Editar.de(E.j) || {}; Editar.limpaJ(E.j); if (e.ovr && o && o.ovr) gravaNota(o.ovr); vEditaJ(); };
 const gainsTxt = g => { const l = Object.entries(g || {}).filter(e => ATTRN[e[0]] && e[1]).map(([k, v]) => `${ATTRN[k]} <b>${plus(v)}</b>`); return l.length ? ' ' + l.join(', ') : ''; };
 
 /* ---------- jogador ---------- */
@@ -707,7 +784,7 @@ const short = n => { const p = String(n || '').split(' '); return p.length > 1 &
 function tComp() {
   const C = S.C, cur = S.sub.comp || (S.sub.comp = 'table'), myDiv = divOf(), d = S.div || myDiv;
   // escolha do campeonato: emblemas no pé do menu lateral, cada um com o seu fundo
-  const eu = k => ['ING', 'ESP'].includes(k), ordem = ['A', 'B', 'C', 'D', 'LIB', 'SUL', 'ING', 'ESP'].filter(k => C.comps && C.comps[k]), divs = '';
+  const ordem = ['A', 'B', 'C', 'D', 'LIB', 'SUL', 'ING', 'ING2', 'ESP', 'ESP2', 'CDM'].filter(k => C.comps && C.comps[k]), divs = '';
   let menu = cur === 'table' || cur === 'goals' ? embs('cdiv', ordem, d) : '';
   let p = '';
   if (cur === 'table') {
@@ -736,7 +813,7 @@ function tComp() {
   }
   if (cur === 'ko') {
     const kd = S.kdiv || 'CUP', ks = safe(() => mod.Career.knockouts(C, kd), [], 'ko'), has = k => k === 'CUP' || safe(() => mod.Career.knockouts(C, k), []).length;
-    menu = embs('kdiv', ['CUP', 'LIB', 'SUL', 'UF', 'B', 'C', 'D'].filter(has), kd);
+    menu = embs('kdiv', ['CUP', 'LIB', 'SUL', 'CDM', 'UF', 'B', 'C', 'D', 'ING2', 'ESP2'].filter(has), kd);
     p = `<div class="pane-h">${emb(kd)}<h2 class="d2">${esc(kd === 'UF' ? (C.comps.UF || {}).name || 'Estadual' : DIVN[kd])}</h2></div><div class="scroll" data-k="ko${kd}" style="flex:1">${ks.length ? ks.slice().reverse().map(k => `<h3 class="d3" style="margin:.8rem 0 .3rem">${esc(k.label)}</h3><ul class="res">${k.ties.slice().sort((x, y) => (y.isUser ? 1 : 0) - (x.isUser ? 1 : 0)).map(t => `<li class="${t.isUser ? 'me' : ''}"><span class="ell">${esc(t.homeName)}</span><b>${t.agg ? t.agg[0] + TX + t.agg[1] + (t.pens ? ` (${t.pens[0]} a ${t.pens[1]} pên.)` : '') : 'x'}</b><span class="ell">${esc(t.awayName)}</span></li>`).join('')}</ul>`).join('') : '<p class="empty"><b>Falta o sorteio</b>As chaves ainda não saíram.</p>'}</div>`;
   }
   return rail([['table', 'Tabela'], ['cal', 'Calendário'], ['ko', 'Mata-mata'], ['goals', 'Artilharia']], cur, menu) + `<div class="pane">${p}</div>`;
@@ -745,7 +822,7 @@ const divOf = () => S.C.division || club(S.C.clubId).division || S.C.user.divisi
 const ZONE = { titulo: ['var(--gold)', 'Título'], libertadores: ['#f6f8f0', 'Libertadores'], sulamericana: ['#86c79a', 'Sul-Americana'], acesso: ['var(--gold)', 'Acesso'], playoff: ['#f6f8f0', 'Mata-mata do acesso'], classifica: ['var(--gold)', 'Classificação'], rebaixamento: ['#e2553f', 'Rebaixamento'] };
 function zones(rows) {
   const used = Object.keys(ZONE).filter(k => rows.some(r => r.zone === k));
-  return { at: r => (ZONE[r.zone] || ['transparent'])[0], legend: used.map(k => `<span><i style="--z:${ZONE[k][0]}"></i>${ZONE[k][1]}</span>`).join('') };
+  return { at: r => (ZONE[r.zone] || ['transparent'])[0], legend: used.map(k => `<span><i style="--z:${ZONE[k][0]}"></i>${k === 'playoff' && used.includes('classifica') ? 'Melhores terceiros' : ZONE[k][1]}</span>`).join('') };
 }
 act.cdiv = v => { S.div = v; S.grp = null; hub(); };
 act.kdiv = v => { S.kdiv = v; hub(); };
@@ -961,6 +1038,7 @@ async function boot() {
     try { S.saved = await sv.load(); } catch (e) { errors.push('load ' + e.message); }
     sv.onRemoteNewer = C => { S.saved = C; if (S.view === 'open') vOpen(); else if (S.view === 'hub') ask('Carreira mais recente encontrada', `Sua conta tem ${esc(C.user.name)} em ${fmtDate(C.date)} de ${esc(C.season)}, mais novo do que este aparelho.`, 'Usar a mais recente', () => { S.C = upgrade(C); S.tab = 'home'; hub(); }); };
   }
+  if (sv && sv.busca) { const pega = k => Promise.race([sv.busca(k), new Promise(r => setTimeout(() => r(null), 2500))]).catch(() => null), [ed, cp] = await Promise.all([pega('editar'), pega('copa')]); if (ed && window.Editar) Editar.poe(ed); const c = cp || sv.local('copa'); if (c && c.user && c.comps && c.comps.CDM) K.C = c; }
   S.saved = S.saved && safe(() => (mod.Career.migrate ? mod.Career.migrate(S.saved) : S.saved), null, 'migrate');
   if (S.saved && !(S.saved.user && S.saved.clubId)) S.saved = null;
   if (document.fonts && document.fonts.load) await Promise.race([Promise.all([document.fonts.load('850 20px Anybody'), document.fonts.load('40px "Sedgwick Ave Display"'), document.fonts.load('40px "Mrs Saint Delafield"')]), new Promise(r => setTimeout(r, 1500))]).catch(() => {});

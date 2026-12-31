@@ -637,8 +637,32 @@
     if (app.brow != null) L.brow = app.brow % 4;
     L.band = app.band | 0; L.wrist = app.wrist | 0; L.tattoo = app.tattoo | 0; L.under = app.under | 0; L.sock = app.sock | 0;   // itens opcionais: 0 = sem
     var vs = VARIANTS[sk]; L.variant = app.face != null ? app.face % 8 : vs[Math.floor(r() * vs.length) % vs.length];
-    L.height = clamp((ref.height || (isGK ? 188 : 172 + Math.round(r() * 18))) / 180, 0.88, 1.13); L.width = 0.97 + r() * 0.07;
+    L.height = clamp((ref.height || (isGK ? 188 : 172 + Math.round(r() * 18))) / 180, 0.88, 1.13); L.width = 0.97 + r() * 0.07; L.rosto = app.forma == null ? { a: [0, 0, 0, 0], b: [0, 0, 0, 0] } : rosto(app.forma, rng(seed ^ 0x77a1));   // sem 'forma' (o jogador do usuário, juiz) o rosto é o do modelo
     return L;
+  }
+  /* Formato do rosto de cada um: largura, comprimento, queixo, nariz e boca saem dos mesmos 8 modelos de cabeça, deformados
+   * no shader em torno de pontos do próprio modelo (ponta do nariz e pescoço). Cabelo e boca recebem a mesma conta. */
+  function rosto(f, r) {
+    var g = function () { return (r() + r() - 1); }, t = function (c) { return f.indexOf(c) >= 0 ? 1 : 0; };
+    return { a: [g() * 0.05 - 0.045 * t('L') + 0.055 * t('R'), g() * 0.07 + 0.075 * t('L') - 0.05 * t('R'), g() * 0.09 + 0.12 * t('J') - 0.03 * t('L'), g() * 0.006],   // largura, comprimento, queixo, testa
+      b: [g() * 0.0035 + 0.0055 * t('N'), g() * 0.14 + 0.24 * t('n') + 0.08 * t('N'), g() * 0.003, g() * 0.004] };                          // nariz p/ frente, nariz largo, lábios, bochecha
+  }
+  var marcos = {};
+  function marco(V) { // ponta do nariz e altura do pescoço do modelo V, em coordenadas de repouso
+    if (marcos[V]) return marcos[V]; var p = part('core', 0, V), q = D.man.q / 32767, y0 = D.man.joints[V][HEAD][1], b = [0, 0, -9], i;
+    for (i = 0; i < p.n; i++) { var x = p.p[i * 3] * q, y = p.p[i * 3 + 1] * q + 0.9, z = p.p[i * 3 + 2] * q; if (Math.abs(x) < 0.012 && y > y0 && y < y0 + 0.12 && z > b[2]) b = [x, y, z]; }
+    return (marcos[V] = new THREE.Vector4(b[1], b[2], y0, D.man.joints[V][HEAD][2]));
+  }
+  function rostoGL(mat, L, V) {
+    var antes = mat.onBeforeCompile, k0 = mat.customProgramCacheKey(), U = { rA: { value: new THREE.Vector4().fromArray(L.rosto.a) }, rB: { value: new THREE.Vector4().fromArray(L.rosto.b) }, rM: { value: marco(V) } };
+    mat.customProgramCacheKey = function () { return k0 + 'rosto'; };
+    mat.onBeforeCompile = function (s, r) { if (antes) antes.call(mat, s, r); s.uniforms.rA = U.rA; s.uniforms.rB = U.rB; s.uniforms.rM = U.rM;
+      s.vertexShader = 'uniform vec4 rA, rB, rM;\n' + s.vertexShader.replace('#include <skinning_vertex>', `{ // rosto
+        vec3 h = transformed; float n = rM.x, k = smoothstep(n - .1, n - .055, h.y) * step(abs(h.x), .16), f = smoothstep(rM.w - .01, rM.y - .02, h.z), dy = h.y - n;
+        float m = 1. - smoothstep(-.05, .0, dy), nz = exp(-(h.x * h.x) / .00045 - dy * dy / .0003), lb = exp(-(h.x * h.x) / .0009 - (dy + .035) * (dy + .035) / .00022);
+        transformed.x *= 1. + k * (rA.x + rA.z * m * f + rB.y * nz * f + rB.w * 8. * exp(-(dy - .005) * (dy - .005) / .0009) * f);
+        transformed.y += k * (rA.y * dy * (dy < 0. ? 1. : .55)); transformed.z += k * f * (rB.x * nz + rB.z * lb + rA.w * smoothstep(.05, .09, dy) + rA.z * .04 * m); }
+      #include <skinning_vertex>`); };
   }
   function shirtName(ref) { if (ref.shirtName) return String(ref.shirtName).toUpperCase(); var n = String(ref.name || '').trim(); if (n.length <= 12) return n.toUpperCase(); var p = n.split(/\s+/), l = p[p.length - 1]; if (/^(jr\.?|junior|júnior|filho|neto)$/i.test(l) && p.length > 1) l = p[p.length - 2] + ' ' + l; return l.toUpperCase(); }
 
@@ -820,6 +844,7 @@
     var Im = window.Imagem, liso = hairName && !HAIR[L.hair].tex && L.hair !== 6;   // materiais: js/imagem.js
     var mHair = hairName ? mk({ map: imgTex(HAIR[L.hair].tex || hairName, true), color: new THREE.Color(HAIRCOL[L.hairColor]).multiplyScalar(DYE[L.hairColor] || (L.hairColor > 2 ? 0.9 : 0.95)), roughness: HAIR[L.hair].tex || L.hair === 6 ? 1 : 0.74, metalness: 0, alphaTest: 0.4, side: THREE.DoubleSide }) : null;
     if (Im) { Im.pele(mSkin, { fino: q.fino || o.preview, claro: [1, 0.9, 0.7, 0.5, 0.25, 0.1][L.skin], barba: L.beard }); Im.pano(mKit, q.fino || o.preview); if (mHair) { mHair.color.copy(new THREE.Color(HAIRCOL[L.hairColor]).convertSRGBToLinear().multiplyScalar(L.hairColor > 5 ? 1.5 : 1.9)).addScalar(0.006); Im.cabelo(mHair, !!liso); } }
+    rostoGL(mSkin, L, V); if (mHair) rostoGL(mHair, L, V);
     function sm(names, mat) { var m = new THREE.SkinnedMesh(geometry(names, 1, V), mat); m.bindMode = 'detached'; m.bind(skel, new THREE.Matrix4()); m.castShadow = q.shadow; m.receiveShadow = q.shadow; m.userData.names = names; body.add(m); meshes.push(m); return m; }
     sm(skinNames, mSkin); var mola = {}, pn = mKit.userData.pano, mk0 = sm(kitNames, mKit); if (pn && q.shadow) { var mDep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); mDep.customProgramCacheKey = function () { return 'pano'; }; mDep.onBeforeCompile = function (s) { panoGL(s, pn, true); }; mk0.customDepthMaterial = mDep; mats.push(mDep); } if (mHair) sm([hairName], mHair);
     var ACC = ['', '#f4f5f6', '#15171b', kit.shirt || '#c8102e'];
@@ -829,7 +854,7 @@
     var Fc = null, mFace = null, mBoca = null, lastRaw = 0;
     function mkFace() { // criado quando o jogador chega perto pela primeira vez
       var g = faceGeo(V); Fc = Fc || new Face(); function one(geo, mat) { var m = new THREE.SkinnedMesh(geo, mat); m.bindMode = 'detached'; m.bind(skel, new THREE.Matrix4()); m.morphTargetInfluences = Fc.w; m.castShadow = meshes[0].castShadow; m.receiveShadow = meshes[0].receiveShadow; body.add(m); return m; }
-      mFace = one(g.face, mSkin); if (!shared.boca) shared.boca = new THREE.MeshLambertMaterial({ vertexColors: true }); mBoca = one(g.boca, shared.boca); mBoca.castShadow = mBoca.receiveShadow = false; mBoca.visible = false;
+      mFace = one(g.face, mSkin); var mB = new THREE.MeshLambertMaterial({ vertexColors: true }); rostoGL(mB, L, V); mats.push(mB); mBoca = one(g.boca, mB); mBoca.castShadow = mBoca.receiveShadow = false; mBoca.visible = false;
     }
     function faceStep(act, v, dt) { if (!mFace) return; if (S.lod !== 0) { mBoca.visible = false; return; } Fc.step(act, v, dt); var w = Fc.w; mBoca.visible = w[0] + w[1] + w[2] + w[3] + w[4] > 0.04; }
 
@@ -912,6 +937,8 @@
       if (!isGK && (p.hasBall && !p.act && !p.kick || S.tq && S.tq.w > 0.02) && S.lod < 2 && window.Keeper3D) { S.pd = foot ? 1 : -1; Keeper3D.toque(p, m, S, L, S.yaw, P, J, D.man.par, dt); }      // condução: o pé toca a bola a cada passada
       // na curva os braços abrem para equilibrar, o de fora um pouco mais
       var tl = (S.actW > 0.5 ? 0.25 : 1) * sm01((v - 2) / 2), tb = Math.min(0.3, Math.abs(S.lean) * 0.75) * tl; if (!isGK) { S.bola += ((p.hasBall ? 0.055 : 0) - S.bola) * hk; var ej = (1 - S.actW), eb = est.abre * ej + S.bola * tl; preRot(P.q, 28, 0, 0, 1, eb); preRot(P.q, 44, 0, 0, 1, -eb); preRot(P.q, 32, 0.755, 0.656, 0, -est.cot * ej); preRot(P.q, 48, 0.755, -0.656, 0, -est.cot * ej); } if (tb > 0.01) { preRot(P.q, 28, 0, 0, 1, tb * (S.lean > 0 ? 0.7 : 1.15)); preRot(P.q, 44, 0, 0, 1, -tb * (S.lean > 0 ? 1.15 : 0.7)); }
+      // pé de apoio fincado no gramado: some o deslize entre a passada e o deslocamento
+      if (S.lod < 2 && window.Keeper3D && !(isGK && live)) Keeper3D.finca(p, S, L, P, J, D.man.par, dt, !p.seat && !p.kick && !(p.hasBall && live) && (!p.act || !A || S.actUpper || A.loop || S.actW < 0.05) && S.actN !== 'fe_giro' && S.actN !== 'sit' && S.actN !== 'gk_chao' && S.actN !== 'senta_chao' && S.actN !== 'fe_remo');
       if ((p.maos || p.jeito || S.mw) && window.Scenes2) Scenes2.corpo(p, S, L, P, J, D.man.par, CLAV, hands(V).eixo, dt);      // cenas: mãos presas a um ponto do mundo
       computeBones(P, J, skel.boneMatrices, 1); panoMola(skel.boneMatrices, mola, dt); if (!isGK && S.lod < 2) poseHands(skel.boneMatrices, hand, V, o.hand || p.dedos || handShape(S.actN, S.tr, v, S.wb + S.ws > 0.4), dt);
       skel.boneTexture && (skel.boneTexture.needsUpdate = true);
