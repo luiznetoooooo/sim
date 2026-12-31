@@ -3,15 +3,29 @@ window.Cordel=(()=>{const H=0,SP=2,CH=3,HD=5,TI='#17120e';
 const PELE=['#f3c9a0','#dd9f68','#b87442','#8a4f2a','#5f3520'],V=(x,y,z)=>new THREE.Vector3(x,y,z),C=c=>new THREE.Color(c).convertSRGBToLinear();
 const rnd=s=>()=>(s=Math.imul(s^s>>>15,2246822519)+1|0,((s^s>>>13)>>>0)/4294967296);
 function tela(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
-function gravura(m,o){m.onBeforeCompile=s=>{s.uniforms.hF={value:o.f||34};s.vertexShader='varying vec3 cP,cN;attribute vec3 talho;varying vec3 cT;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ncP=position;cT=talho;cN=normalize((modelMatrix*vec4(objectNormal,0.)).xyz);');
- s.vertexShader=s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n#ifndef USE_ENVMAP\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#endif').replace('#if defined ( USE_ENVMAP ) || defined ( USE_SKINNING )','#if 0');
- s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>');
- s.fragmentShader='varying vec3 cP,cN,cT;uniform float hF;\n'+s.fragmentShader.replace('#include <output_fragment>',`
- float l=dot(normalize(cN),normalize(vec3(-.55,.62,.75))), k=clamp(.42-l,0.,1.)*1.05;
+const TEMAS={
+cordel:{nome:'Cordel',modo:'talho',tinta:'#17120e',chao:['#3f8f3a','#4f9f41','#25602c','#9cc65a'],linha:'#f6ead0',sombra:'#173a20',faixa:['#d3321f','#f4dfae'],
+ A:{camisa:'#d3321f',cor2:'#f2b21b',padrao:'sol',calcao:'#f6ead0',meia:'#d3321f',detalhe:'#f2b21b',num:'#f6ead0'},B:{camisa:'#f6ead0',cor2:'#17639a',padrao:'listras',calcao:'#17639a',meia:'#f6ead0',detalhe:'#17639a',num:'#f2b21b'},G:{camisa:'#6b3fa0',cor2:'#f2b21b',padrao:'sol',calcao:'#2a211b',meia:'#6b3fa0',detalhe:'#f2b21b',num:'#f6ead0',luva:'#f6ead0'},
+ gols:['Da peneira ao firmamento,\nfoi golaço e foi lamento!','O goleiro se esticou,\nmas a rede é que abraçou!','Quem duvidou desse pé\nagora aplaude de pé!','Bateu firme, bateu fundo,\nfez tremer meio mundo!','Mandacaru deu flor cedo:\nesse gol não teve medo!']},
+massinha:{nome:'Massinha',modo:'massa',tinta:'#4b3a52',chao:['#7cc466','#8bd072','#68b155','#a5df8a'],linha:'#fffaf0',sombra:'#4c8a44',faixa:['#ff7d6b','#fffaf0'],
+ A:{camisa:'#ff6b5e',cor2:'#ffd166',padrao:'listras',calcao:'#fffaf0',meia:'#ff6b5e',detalhe:'#ffd166',num:'#fffaf0'},B:{camisa:'#5bb8e8',cor2:'#fffaf0',padrao:'sol',calcao:'#2f6fb0',meia:'#5bb8e8',detalhe:'#fffaf0',num:'#fffaf0'},G:{camisa:'#a981d9',calcao:'#6b4aa0',meia:'#a981d9',detalhe:'#ffd166',num:'#fffaf0',luva:'#ffd166'},
+ gols:['Moldou no cantinho!','Amassou o goleiro!','Gol feito à mão!','Que massa!']},
+neon:{nome:'Neon',modo:'neon',tinta:'#0a0618',chao:['#171130','#1c1539','#2a1f55','#3a2a78'],linha:'#7ef7ff',sombra:'#07040f',faixa:['#1a0f38','#ff3d9a'],
+ A:{camisa:'#ff2e88',cor2:'#7a1fd1',padrao:'sol',calcao:'#2a1560',meia:'#ff2e88',detalhe:'#ffe14a',num:'#ffffff',luz:'#ff4fa3'},B:{camisa:'#14b8d8',cor2:'#0b3f8f',padrao:'listras',calcao:'#0b2a66',meia:'#14b8d8',detalhe:'#b6ff3c',num:'#ffffff',luz:'#2ff3ff'},G:{camisa:'#7fd61f',cor2:'#1f7a3a',padrao:'sol',calcao:'#143d22',meia:'#7fd61f',detalhe:'#ffffff',num:'#ffffff',luva:'#ffe14a',luz:'#b6ff3c'},
+ gols:['Acendeu a rede!','A rua é sua!','Curto-circuito!','Apagou o goleiro!']}};
+let tema=TEMAS.cordel;const FR={
+talho:`float l=dot(cn,normalize(vec3(-.55,.62,.75))), k=clamp(.42-l,0.,1.)*1.05;
  float q=cT.x*hF+sin(cT.y*3.+cT.x*9.)*.35, fr=abs(fract(q)-.5)*2., ap=.75+.25*sin(floor(q)*7.3+cT.y*2.);
  float w=k*ap, aa=fwidth(q)*2.+.02; float tk=cT.z*smoothstep(1.-w-aa,1.-w+aa,fr)*step(.03,k);
- outgoingLight=mix(diffuseColor.rgb,vec3(.0086,.0061,.0044),clamp(tk,0.,1.));
- #include <output_fragment>`)};return m}
+ outgoingLight=mix(diffuseColor.rgb,vec3(.0086,.0061,.0044),clamp(tk,0.,1.));`,
+massa:`vec3 vd=normalize(cameraPosition-cW); float am=sin(cP.x*61.+sin(cP.y*37.)*2.)*sin(cP.y*53.+cP.z*41.), dg=sin(cT.x*420.+sin(cT.y*4.+cT.x*30.)*3.)*smoothstep(.2,.9,sin(cP.y*23.+cP.x*19.));
+ float px=clamp(1.-fwidth(cT.x*420.)*.5,0.,1.); vec3 n2=normalize(cn+vec3(am*.10+dg*.05*px,am*.07,dg*.05*px)); vec3 L=normalize(vec3(-.5,.75,.6)); float l=dot(n2,L), h=pow(max(0.,dot(n2,normalize(L+vd))),22.);
+ vec3 lt=mix(vec3(.50,.42,.60),vec3(1.06,1.03,.98),smoothstep(-.45,.7,l)); float rm=pow(1.-max(0.,dot(cn,vd)),3.); outgoingLight=diffuseColor.rgb*lt+h*.14+rm*.12*vec3(1.,.9,.8);`,
+neon:`vec3 vd=normalize(cameraPosition-cW); float l=max(0.,dot(cn,normalize(vec3(-.4,.7,.6)))), rm=pow(1.-max(0.,dot(cn,vd)),2.2), g=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b));
+ outgoingLight=diffuseColor.rgb*(.30+.55*step(.45,l)+.25*step(.8,l))+luz*rm*1.1+diffuseColor.rgb*smoothstep(.75,1.,g)*.15;`};
+function gravura(m,o){const md=tema.modo;m.customProgramCacheKey=()=>'cdl'+md;m.onBeforeCompile=s=>{s.uniforms.hF={value:o.f||34};s.uniforms.luz={value:C(o.luz||'#ffffff')};
+ s.vertexShader='varying vec3 cP,cN,cW;attribute vec3 talho;varying vec3 cT;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ncP=position;cT=talho;cN=(modelMatrix*vec4(objectNormal,0.)).xyz;cW=(modelMatrix*vec4(transformed,1.)).xyz;').replace('#include <uv_vertex>','#include <uv_vertex>\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>').replace('#if defined ( USE_ENVMAP ) || defined ( USE_SKINNING )','#if 0');
+ s.fragmentShader='varying vec3 cP,cN,cT,cW;uniform float hF;uniform vec3 luz;\n'+s.fragmentShader.replace('#include <output_fragment>','vec3 cn=normalize(cN);\n'+FR[md]+'\n#include <output_fragment>')};return m}
 function cria(api,o){const J=o.J,g={p:[],c:[],u:[],s:[],w:[],i:[],t:[]},j=k=>V(...J[k]),K=o.kit,pe=PELE[o.pele],ca=o.corCab;let comp=0;
  // anéis: [centro, raioX, raioZ, osso, osso2, peso2, cor]
  function tubo(R,op={}){const n=op.n||14,o0=g.p.length/3,D=R[R.length-1][0].clone().sub(R[0][0]).normalize(),Z0=Math.abs(D.z)>.8?V(0,1,0):V(0,0,1),X=V().crossVectors(D,Z0).normalize(),Z=V().crossVectors(X,D).negate();if(Z.dot(Z0)<0)Z.negate();let L=0;
@@ -39,7 +53,7 @@ function cria(api,o){const J=o.J,g={p:[],c:[],u:[],s:[],w:[],i:[],t:[]},j=k=>V(.
  for(const [c,e,m,h,l,q,f,s]of[[7,8,9,9,14,15,16,1],[11,12,13,13,18,19,20,-1]]){const a=j(c),b=j(e),M=j(m),P=(t)=>a.clone().lerp(b,t),Q2=t=>b.clone().lerp(M,t),dm=M.clone().sub(b).normalize();
   tubo([[P(-.12),.06,.07,CH,c,.6],[P(.1),.083,.09,c],[P(.45),.086,.092,c],[P(.62),.098,.104,c],[P(.66),.098,.104,c]],{cor:K.camisa});tubo([[P(.6),.101,.107,c],[P(.68),.102,.108,c]],{cor:K.detalhe,liso:1});
   tubo([[P(.55),.05,.054,c],[P(.88),.045,.048,c,e,.35],[Q2(.08),.046,.049,c,e,.7],[Q2(.35),.054,.057,e],[Q2(.8),.04,.043,e],[Q2(1),.036,.042,e,h,.5]],{cor:pe,h0:.2});
-  const mm=t=>M.clone().addScaledVector(dm,t);tubo([[mm(-.01),.034,.04,h],[mm(.04),.05,.058,h],[mm(.095),.05,.06,h],[mm(.135),.028,.036,h]],{cor:pe,n:10});tubo([[mm(.03).add(V(0,0,.04)),.018,.018,h],[mm(.075).add(V(-s*.01,0,.078)),.019,.02,h],[mm(.1).add(V(-s*.015,0,.085)),.01,.01,h]],{cor:pe,n:7});
+  const mm=t=>M.clone().addScaledVector(dm,t);tubo([[mm(-.01),.034,.04,h],[mm(.04),.05,.058,h],[mm(.095),.05,.06,h],[mm(.135),.028,.036,h]],{cor:K.luva||pe,n:10});tubo([[mm(.03).add(V(0,0,.04)),.018,.018,h],[mm(.075).add(V(-s*.01,0,.078)),.019,.02,h],[mm(.1).add(V(-s*.015,0,.085)),.01,.01,h]],{cor:K.luva||pe,n:7});
   const T=j(l),N=j(q),F=j(f),U=t=>T.clone().lerp(N,t),W=t=>N.clone().lerp(F,t);
   tubo([[U(.0),.07,.095,H,l,.7],[U(.2),.114,.124,l],[U(.45),.126,.134,l],[U(.62),.138,.146,l],[U(.65),.138,.146,l]],{cor:K.calcao});tubo([[U(.585),.139,.147,l],[U(.665),.142,.15,l]],{cor:K.detalhe,liso:1});
   tubo([[U(.5),.075,.082,l],[U(.85),.062,.068,l,q,.2],[W(0),.06,.066,l,q,.5],[W(.1),.058,.062,l,q,.85],[W(.26),.064,.074,q]],{cor:pe,h0:.4});
@@ -66,7 +80,11 @@ function cria(api,o){const J=o.J,g={p:[],c:[],u:[],s:[],w:[],i:[],t:[]},j=k=>V(.
  // índice da cabeça à parte (grupo 1): localizado pela ordem de criação
  const hv0=o._h0;let a0=(22+1)*8+2+(14+1)*2+2+(14+1)*2+2,a1=a0+(26+1)*9+2,cI=[],rI=[];for(let i=0;i<g.i.length;i+=3)(g.i[i]>=a0&&g.i[i]<a1?cI:rI).push(g.i[i],g.i[i+1],g.i[i+2]);G.setIndex(rI.concat(cI));G.addGroup(0,rI.length,0);G.addGroup(rI.length,cI.length,1);G.computeVertexNormals();
  const add=(m,x0)=>{const x=new THREE.SkinnedMesh(x0||G,m);x.bindMode='detached';x.bind(sk,new THREE.Matrix4());x.frustumCulled=false;x.userData.bl=1;body.add(x);return x};
- add([gravura(new THREE.MeshBasicMaterial({map:camT,vertexColors:true,side:THREE.DoubleSide}),{f:o.f||30}),gravura(new THREE.MeshBasicMaterial({map:rosT,vertexColors:true}),{f:36})]);
- const L=new THREE.MeshBasicMaterial({color:C(TI),side:THREE.BackSide});L.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normal*(.0125+.006*sin(position.y*37.+position.x*51.));')};const G2=G.clone();G2.clearGroups();add(L,G2);
- body.scale.set(1.04,1,1.04);return()=>{body.traverse(x=>{if(x.isMesh&&!x.userData.bl)x.visible=false})}}
-return{cria,tela,gravura,rnd,TI}})();
+ add([gravura(new THREE.MeshBasicMaterial({map:camT,vertexColors:true,side:THREE.DoubleSide}),{f:o.f||30,luz:K.luz}),gravura(new THREE.MeshBasicMaterial({map:rosT,vertexColors:true}),{f:36,luz:K.luz})]);
+ if(tema.modo!=='massa'){const L=new THREE.MeshBasicMaterial({color:C(K.luz||TI),side:THREE.BackSide});L.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normal*(.0125+.005*sin(position.y*37.+position.x*51.))*clamp(length((modelViewMatrix*vec4(0.,1.,0.,1.)).xyz)/6.5,.8,3.4);')};const G2=G.clone();G2.clearGroups();add(L,G2)}
+ body.scale.set(1.04,1,1.04);const esconde=()=>{for(const x of body.children)if(x.isMesh&&!x.userData.bl)x.visible=false};esconde.solta=()=>{G.dispose();camT.dispose();rosT.dispose()};return esconde}
+const HEROI={cab:'tranca',corCab:'#2a211b',pele:3,kit:'A',num:10,chuteira:'#f2b21b',ri:1,pintura:1},GOL={cab:'onda',corCab:'#5b3417',pele:1,kit:'G',num:1,chuteira:'#d3321f',bigode:1},RIVAL=[{cab:'coque',corCab:'#c98a2b',pele:0,kit:'B',num:4,chuteira:'#d3321f',barba:1},{cab:'moicano',corCab:'#d3321f',pele:1,kit:'B',num:8,chuteira:'#f2b21b',bigode:1},{cab:'black',corCab:'#2a211b',pele:4,kit:'B',num:3,chuteira:'#d3321f'}];
+let vez=Math.random()*3|0;
+// troca o corpo realista pelo de cordel, só quando o jogador aparece em campo
+function veste(k,v){let f=null;const up=k.update,di=k.dispose;k.update=function(p,m,dt,cam){up.call(k,p,m,dt,cam);if(!k.root.visible)return;if(!f){const o=v.ref.isUser?HEROI:v.isGK||v.ref.pos==='GK'?GOL:RIVAL[vez++%3];f=cria(k,{...o,kit:tema[o.kit],J:k._J});k.sombra(false);const e=new THREE.Mesh(new THREE.CircleGeometry(.42,18),new THREE.MeshBasicMaterial({color:C(tema.sombra),polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));e.rotation.x=-Math.PI/2;e.scale.set(1.1,.75,1);e.position.y=.02;e.renderOrder=2;k.root.add(e)}f()};k.dispose=function(){if(f)f.solta();di.call(k)};return k}
+return{cria,tela,gravura,rnd,TI,veste,C,TEMAS,get tema(){return tema},set tema(t){tema=TEMAS[t]||TEMAS.cordel}}})();
