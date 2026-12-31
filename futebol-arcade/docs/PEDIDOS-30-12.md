@@ -143,3 +143,6 @@ Falta: arrancadas, freadas e giros novos com a bola (dependem de clipes de movim
 ## Condução com física (v16)
 A mola que puxava a bola saiu. A bola rola livre com atrito e só muda quando o pé bate (`dribble` em `engine.js`: `p.tq` = toque marcado, `p.tu` = último toque); `toque` em `keeper3d.js` leva o peito do pé até ela. Exceção: ao armar chute ou passe, a bola ainda é ajeitada para o ponto da batida.
 Teste: `JSR=<pasta js>/ node tests/conducao.js` (coluna "mudou sem toque" deve ser 0).
+
+## v17
+Entrevista: fundo e figurantes desfocados na placa de vídeo (`desenha` em `interview.js`), porque `ctx.filter` não existe no Safari. Comemorações: `soltaBracos` em `players3d.js` (punho, cotovelo e balanço) e fim dos gestos de abraço no ar. Condução: a perna entra e sai da passada com o joelho dobrado (`toque`).

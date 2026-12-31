@@ -661,6 +661,20 @@
     for (j = from; j < to; j++) { k = j * 4; s = (a[k] * b[k] + a[k + 1] * b[k + 1] + a[k + 2] * b[k + 2] + a[k + 3] * b[k + 3]) < 0 ? -w : w; x = a[k] * (1 - w) + b[k] * s; y = a[k + 1] * (1 - w) + b[k + 1] * s; z = a[k + 2] * (1 - w) + b[k + 2] * s; q = a[k + 3] * (1 - w) + b[k + 3] * s; l = 1 / Math.sqrt(x * x + y * y + z * z + q * q || 1); a[k] = x * l; a[k + 1] = y * l; a[k + 2] = z * l; a[k + 3] = q * l; }
     if (from === 0) for (j = 0; j < 3; j++) dst.h[j] = lerp(dst.h[j], src.h[j], w);
   }
+  /* Comemoração: punho na linha do antebraço (o clipe deixava a mão caída), cotovelo que cede e braços que
+   * balançam com a passada, cada um no seu tempo, para ninguém ficar com o braço duro. */
+  var ALTO = { fe_ceu: 1, fe_dedo: 1, fe_chama: 0.6, fe_pulinho: 0.8 };
+  function dobra(q, k, mais) { // aumenta a flexão do cotovelo em torno do eixo em que ele já está dobrado
+    var s = q[k + 3] < 0 ? -1 : 1, x = q[k] * s, y = q[k + 1] * s, z = q[k + 2] * s, n = Math.sqrt(x * x + y * y + z * z); if (n < 0.03) return;
+    var h = Math.min(1.1, Math.atan2(n, q[k + 3] * s) + mais / 2), g = Math.sin(h) / n; q[k] = x * g; q[k + 1] = y * g; q[k + 2] = z * g; q[k + 3] = Math.cos(h);
+  }
+  function soltaBracos(q, n, w, ph, seed) {
+    var j, k, s, l, t = ph * 6.2832 + (seed % 7), a = ALTO[n] || 0;
+    for (j = 0; j < 2; j++) { k = j ? 52 : 36; s = q[k + 3] < 0 ? -1 : 1; l = 1 - 0.75 * w; q[k] *= l; q[k + 1] *= l; q[k + 2] *= l; q[k + 3] = s * Math.sqrt(Math.max(0, 1 - q[k] * q[k] - q[k + 1] * q[k + 1] - q[k + 2] * q[k + 2])); if (s < 0) { q[k] = q[k]; } }
+    if (!a) return; var e = Math.sin(t), f = Math.sin(t * 0.5 + 1.1 + seed);
+    dobra(q, 32, (0.38 + 0.26 * e) * a * w); dobra(q, 48, (0.46 - 0.28 * f) * a * w);
+    preRot(q, 28, 0, 0, 1, 0.09 * f * a * w); preRot(q, 44, 0, 0, 1, -0.11 * e * a * w);
+  }
   function preRot(q, k, ax, ay, az, ang) { // q[k] = R(eixo,ang) * q[k]
     var s = Math.sin(ang / 2), c = Math.cos(ang / 2), x = ax * s, y = ay * s, z = az * s, bx = q[k], by = q[k + 1], bz = q[k + 2], bw = q[k + 3];
     q[k] = c * bx + x * bw + y * bz - z * by; q[k + 1] = c * by - x * bz + y * bw + z * bx; q[k + 2] = c * bz + x * by - y * bx + z * bw; q[k + 3] = c * bw - x * bx - y * by - z * bz;
@@ -872,6 +886,7 @@
         S.actPh = A.upper || A.loop ? S.actPh + (A.passo ? Math.max(dt * A.rate * 0.6, vr * dt / stride * A.passo) : dt * A.rate) * (a.rt || 1) : clamp(a.t / (a.dur || 1), 0, 1); if (A.at) S.actPh = S.actPh < A.at[0] ? S.actPh / A.at[0] * A.at[1] : A.at[1] + (S.actPh - A.at[0]) / (1 - A.at[0]) * (1 - A.at[1]); S.actW = A.kick && !A.half && v > 1.5 ? 1 - sm01((S.actPh - 0.7) / 0.3) * 0.9 : A.dom ? (S.actPh < A.at[1] ? 1 : 1 - sm01((S.actPh - A.at[1]) / 0.45) * 0.92 * clamp((v - 0.8) / 2, 0, 1)) : 1; // correndo, o domínio não trava as pernas; o fim do chute já se dissolve na corrida
       } else { if (S.actN) cut = Math.max(cut, ACT[S.actN] && (ACT[S.actN].upper || ACT[S.actN].loop) ? 0.5 : 0.26); S.actN = null; S.actW = 0; }
       if (S.actW > 0 && S.actClip) { S.actClip.wrap = S.actClip.loop; if (!(isGK && a && window.Keeper3D && Keeper3D.pose(a, D, T2, T1, sample, blend))) sample(S.actClip, S.actPh, S.actMir, T2); if (S.actUpper) { if (A && A.solto) { blend(P, T2, S.actW * lerp(0.96, 0.62, sm01((v - 1) / 3)), 1, 4); blend(P, T2, S.actW * 0.98, 4, 14); } else blend(P, T2, S.actW * 0.96, 1, 14); if (S.actN === 'celebrate' && v < 0.6) P.h[1] += Math.abs(Math.sin(S.actPh * Math.PI * 2)) * 0.16 * S.actW; } else { if (A && A.dx) { var kx = Math.sin(Math.PI * clamp(S.actPh / (A.at[1] * 2), 0, 1)); T2.h[0] += (foot ? -1 : 1) * A.dx * kx; } var kd = A && A.dom ? clamp((v - 1.4) / 2.4, 0, 1) : 0, lg = S.actW * lerp(1, S.actN === 'peito' ? 0.15 : S.actN === 'coxa' || S.actN === 'dom_alto' ? 0.85 : 0.35, kd); if (kd > 0) { blend(P, T2, lg, 0, 1); blend(P, T2, S.actW, 1, 14); blend(P, T2, lg, 14, NB); } else blend(P, T2, S.actW); if (A && A.dom && a.k && a.k.dy > 0.02) P.h[1] += a.k.dy * Math.sin(Math.PI * clamp(S.actPh / (A.at[1] * 2), 0, 1)); } }
+      if (S.actW > 0.02 && S.actN && S.actN.indexOf('fe_') === 0) soltaBracos(P.q, S.actN, S.actW, S.ph, L.seed);
       if (p.seat) P.h[1] += p.seat;
       In.run(P, cut, dt);
       // olhar para a bola
@@ -883,7 +898,7 @@
         S.pr = (S.pr || 0) + ((p.prot > 0.3 ? 1 : 0) - (S.pr || 0)) * (1 - Math.exp(-dt * 9)); if (S.pr > 0.02) Keeper3D.protege(S, D, P, T1, sample, blend, S.pr);
         if (p.act && p.act.name === 'tropeco') Keeper3D.tropeco(P, p.act); else if (p.act) { S.pd = foot ? 1 : -1; Keeper3D.batida(p, m, S, L, S.yaw, P, J, D.man.par); }
       }
-      if (!isGK && p.hasBall && !p.act && !p.kick && S.lod < 2 && window.Keeper3D) { S.pd = foot ? 1 : -1; Keeper3D.toque(p, m, S, L, S.yaw, P, J, D.man.par); }      // condução: o pé toca a bola a cada passada
+      if (!isGK && (p.hasBall && !p.act && !p.kick || S.tq && S.tq.w > 0.02) && S.lod < 2 && window.Keeper3D) { S.pd = foot ? 1 : -1; Keeper3D.toque(p, m, S, L, S.yaw, P, J, D.man.par, dt); }      // condução: o pé toca a bola a cada passada
       // na curva os braços abrem para equilibrar, o de fora um pouco mais
       var tl = (S.actW > 0.5 ? 0.25 : 1) * sm01((v - 2) / 2), tb = Math.min(0.3, Math.abs(S.lean) * 0.75) * tl; if (!isGK) { S.bola += ((p.hasBall ? 0.055 : 0) - S.bola) * hk; var ej = (1 - S.actW), eb = est.abre * ej + S.bola * tl; preRot(P.q, 28, 0, 0, 1, eb); preRot(P.q, 44, 0, 0, 1, -eb); preRot(P.q, 32, 0.755, 0.656, 0, -est.cot * ej); preRot(P.q, 48, 0.755, -0.656, 0, -est.cot * ej); } if (tb > 0.01) { preRot(P.q, 28, 0, 0, 1, tb * (S.lean > 0 ? 0.7 : 1.15)); preRot(P.q, 44, 0, 0, 1, -tb * (S.lean > 0 ? 1.15 : 0.7)); }
       if ((p.maos || p.jeito || S.mw) && window.Scenes2) Scenes2.corpo(p, S, L, P, J, D.man.par, CLAV, hands(V).eixo, dt);      // cenas: mãos presas a um ponto do mundo

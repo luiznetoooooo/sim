@@ -1878,6 +1878,7 @@ function dribble(m, p, dx, dz, sprint, h) {
       p.tu = { t: m.t, f: q.f, x: b.x, z: b.z, nx: ix / il, nz: iz / il };
     }
   }
+  if (p.tq && !still && !p.tq.ja && p.tq.nx * dx + p.tq.nz * dz < .93 && p.tq.tc - m.t > .08) p.tq = null;      // mudou de rumo: troca o toque da passada pelo do corte
   if (!p.tq) {
     const cyc = gait(GAIT_S, sp) * p.height / 180 / Math.max(sp, 1), psi = (p.gph + (foot > 0 ? .5 : 1)) % 1, left = (1 - psi) * cyc, pe = Math.abs(lat) < .1 ? foot : Math.sign(lat);
     const mark = (tc, T, f) => { const l = hyp(sx, sz) || 1; p.tq = { t0: m.t, tc: m.t + tc, T, f, nx: still ? -sx / l : dx, nz: still ? -sz / l : dz }; };
@@ -1885,7 +1886,7 @@ function dribble(m, p, dx, dz, sprint, h) {
     else {
       const ahead = sx * dx + sz * dz, side = Math.abs(sx * -dz + sz * dx), cs = bs > .8 ? (b.vx * dx + b.vz * dz) / bs : 1, ag = p.sk ? .6 : 1;
       if (since > .15 * ag && (cs < .93 || side > .3 && since > .22 || bs < want * .45 || ahead < .16)) mark(.075 * ag, p.sk ? .2 : .27, pe);
-      else if (left < .13 && since > .24) mark(Math.max(.05, left), clamp(cyc, .34, .62), foot);
+      else if (left < .17 && since > .24) mark(Math.max(.06, left), clamp(cyc, .34, .62), foot);
     }
   }
 }

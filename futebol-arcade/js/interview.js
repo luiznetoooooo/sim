@@ -78,14 +78,14 @@
   const lawnTex = () => cv(512, 512, (x, w) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#2f7d3b' : '#3a8f47'; x.fillRect(0, i * 64, w, 64); } let n = 3; for (let i = 0; i < 5000; i++) { n = (n * 16807) % 2147483647; x.fillStyle = i % 2 ? 'rgba(20,60,25,.25)' : 'rgba(150,200,110,.16)'; x.fillRect(n % 512, (n >> 9) % 512, 2, 3); } });
   /* Figurantes: modelos leves da beira do campo numa malha só, com balanço no vértice. L = [modelo, x, z, olhaX, olhaZ, cor] */
   // de perto o rosto pintado no vértice vira máscara: ele é suavizado para o tom da pele
-  function gente(L, uT, keep) {
+  function gente(L, uT, keep) { // pés: o modelo leve vem descalço, a sola e o peito do pé viram sapato escuro
     const M = window.StadiumProps && window.StadiumProps.modelos && window.StadiumProps.modelos(); L = M ? L.filter(p => M[p[0]]) : []; if (!L.length) return null;
     let nv = 0, ni = 0; L.forEach(p => { const m = M[p[0]][0]; nv += m.nv; ni += m.nt * 3; }); const H = T(), P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), A = new Float32Array(nv), I = new Uint32Array(ni), lin = v => Math.pow(v, 2.2); let v = 0, k = 0;
     L.forEach((p, j) => { const m = M[p[0]][0], a = Math.atan2(p[3] - p[1], p[4] - p[2]), s = Math.sin(a), c = Math.cos(a), t = new H.Color(p[5]), pe = [1, .86, .94, .78][j % 4], tc = [t.r, t.g, t.b], pm = [0, 0, 0]; let topo = 0, np = 0;
       for (let i = 0; i < m.nv; i++) { topo = Math.max(topo, m.P[i * 3 + 1]); const c0 = i * 4; if (m.M[i] < 25 && m.C[c0] > 90 && m.C[c0] > m.C[c0 + 2] * 1.25) { np++; for (let h = 0; h < 3; h++) pm[h] += m.C[c0 + h] / 255; } }
       let hx = 0, hz = 0, hn = 0; for (let i = 0; i < m.nv; i++) if (topo - m.P[i * 3 + 1] < 500) { hx += m.P[i * 3] / 1e4; hz += m.P[i * 3 + 2] / 1e4; hn++; } hx /= hn; hz /= hn;
       for (let i = 0; i < m.nv; i++) { const q = i * 3, b = (v + i) * 3, x = m.P[q] / 1e4, z = m.P[q + 2] / 1e4, nx = m.N[q] / 127, nz = m.N[q + 2] / 127, f = m.M[i] > 110 ? m.M[i] / 255 : 0, y1 = (topo - m.P[q + 1]) / 1e4, rosto = np && y1 > .07 && y1 < .25 && Math.hypot(x - hx, z - hz) < .125 && nz > -.2 ? .84 : 0, ao = m.C[i * 4 + 3] / 255 * (1 - rosto) + rosto * .95; P[b] = p[1] + x * c + z * s; P[b + 1] = m.P[q + 1] / 1e4 + (p[6] || 0); P[b + 2] = p[2] - x * s + z * c; N[b] = nx * c + nz * s; N[b + 1] = m.N[q + 1] / 127; N[b + 2] = nz * c - nx * s; A[v + i] = j * 1.7;
-        const r0 = m.C[i * 4], pl = f < .1 && r0 > m.C[i * 4 + 2] * 1.25 && r0 > 80 ? pe : 1; for (let h = 0; h < 3; h++) { const o = m.C[i * 4 + h] / 255, cr = (o * .9 * pl * (1 - f) + tc[h] * (.35 + .9 * o) * f) * ao; C[b + h] = lin(cr * (1 - rosto) + rosto * .9 * pe * pm[h] / (np || 1)); } }
+        const r0 = m.C[i * 4], pl = f < .1 && r0 > m.C[i * 4 + 2] * 1.25 && r0 > 80 ? pe : 1; for (let h = 0; h < 3; h++) { const o = m.C[i * 4 + h] / 255, cr = (o * .9 * pl * (1 - f) + tc[h] * (.35 + .9 * o) * f) * ao; C[b + h] = m.P[q + 1] < 950 ? .012 : lin(cr * (1 - rosto) + rosto * .9 * pe * pm[h] / (np || 1)); } }
       for (let i = 0; i < m.nt * 3; i++) I[k++] = m.I[i] + v; v += m.nv; });
     const g = keep(new H.BufferGeometry()); [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['aP', A, 1]].forEach(q => g.setAttribute(q[0], new H.BufferAttribute(q[1], q[2]))); g.setIndex(new H.BufferAttribute(I, 1));
     const mt = keep(new H.MeshLambertMaterial({ vertexColors: true })); mt.onBeforeCompile = s => { s.uniforms.uT = uT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aP;uniform float uT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat al=smoothstep(.2,1.6,position.y);transformed.x+=sin(uT*(.8+fract(aP)*.6)+aP)*.03*al;transformed.z+=sin(uT*(.6+fract(aP*3.)*.5)+aP*2.)*.022*al;transformed.y+=sin(uT*1.6+aP)*.004*al;'); };
@@ -106,7 +106,7 @@
     const painel = (x, z, w, ry) => { const g = new H.Group(); g.position.set(x, 0, z); g.rotation.y = ry || 0; sc.add(g); const pt = keep(panelTex()); pt.repeat.set(w / 5.6, 1); pt.wrapS = H.RepeatWrapping; const p = new H.Mesh(keep(new H.PlaneGeometry(w, 2.8)), keep(new H.MeshBasicMaterial({ map: pt, color: 0xb9bdb4, toneMapped: false }))); p.position.y = 1.42; g.add(p); box(w + .2, .06, .08, '#20282a', 0, 2.85, -.02, g); box(w + .2, .09, .1, o.kit.shirt || '#0e7039', 0, .03, .04, g); };
     // refletor de TV num tripé
     const luz = (x, z, y) => { const g = new H.Group(); g.position.set(x, 0, z); g.lookAt(0, 0, 0); sc.add(g); box(.04, y, .04, '#1a1d20', 0, y / 2, 0, g); box(.5, .36, .1, '#17191c', 0, y, 0, g); box(.44, .3, .02, '#fff6e0', 0, y, .06, g, '#fff1d0'); };
-    const K1 = o.kit.shirt || '#0e7039', figs = [];
+    const K1 = o.kit.shirt || '#0e7039', figs = [], perto = []; let i0 = 0;
     if (mista) {
       painel(-.2, -.95, 5.6); volta(keep(hallTex(o.kit, 1)), 6.2, 4.2, 2.1, 1.5, 0xc9cfca); chao(null, 0x394540);
       luz(-2.5, 3.0, 2.25); luz(2.7, 2.3, 2.3); for (let i = 0; i < 3; i++) box(2.2, .05, .4, '#f4f8ff', -2.4 + i * 2.4, 3.4, 2.4, 0, '#dfe9f2');
@@ -118,21 +118,22 @@
       luz(2.9, 2.0, 2.3); luz(-2.7, 2.9, 2.2);
       ['sentA', 'sentB', 'sentC', 'sentD', 'sentA'].forEach((m, i) => figs.push([m, -7 + i * .9, -7.3, -7 + i * .9, 0, K1])); figs.push(['tecAponta', -2.2, -6.6, 4, -3, '#22262c'], ['segA', 2.9, -5.2, 2.6, 4, '#e3e04a'], ['cinegra', 4.6, -4.4, 0, -1, '#22303c'], ['gandula', -4.2, -4.6, 0, -2, '#f0e64a'], ['quarto', 6.4, -7.6, 0, -4, '#14161a'], ['fotoA', 1.35, -7.2, 0, 0, '#e8792b'], ['fotoB', 1.75, 2.6, .1, 0, '#58a8d8'], ['cinegra', .5, 3.3, 0, 0, '#22303c'], ['segB', 3.4, 4.2, 0, 8, '#f07a1c'], ['emPe', -.7, 4.4, 0, 0, K1], ['gandulaAg', 4.6, 6.5, 0, 0, '#f0e64a']);
     } else {
-      painel(0, -1.15, 5.6); painel(-4, .3, 4, 1.1); painel(4, .3, 4, -1.1); volta(keep(hallTex(o.kit)), 7.4, 4.2, 2.1, 1.5, 0xaeb5b0); chao(null, 0x4a3b34);
+      painel(0, -1.15, 5.6); painel(-4, .3, 4, 1.1); painel(4, .3, 4, -1.1); volta(keep(hallTex(o.kit)), 7.4, 4.2, 2.1, 1.5, 0xaeb5b0); chao(null, 0x4a3b34); i0 = sc.children.length;
       const pano = new H.Color(K1).lerp(new H.Color('#101512'), .55).getStyle(); box(3.6, .05, .8, '#e9ece6', 0, .755, .72); box(3.56, .74, .04, pano, 0, .37, 1.08); box(3.6, .03, .02, o.kit.shirt2 || '#ffd21f', 0, .62, 1.105);
       box(.5, .06, .46, '#15181b', 0, .44, -.06); box(.5, .62, .06, '#15181b', 0, .82, -.3);
-      [[-.95, '#5fa8d8'], [.85, '#5fa8d8'], [.98, '#d8e6ea']].forEach(q => { const b = new H.Mesh(keep(new H.CylinderGeometry(.03, .032, .2, 14)), keep(new H.MeshStandardMaterial({ color: q[1], roughness: .15, transparent: true, opacity: .75 }))); b.position.set(q[0], .88, .7); sc.add(b); }); box(.3, .1, .02, '#f7f8f4', -.55, .83, .98);
+      [[-.95, '#5fa8d8'], [.85, '#5fa8d8'], [.98, '#d8e6ea']].forEach(q => { const b = new H.Mesh(keep(new H.CylinderGeometry(.03, .032, .2, 14)), keep(new H.MeshStandardMaterial({ color: q[1], roughness: .15, transparent: true, opacity: .75 }))); b.position.set(q[0], .88, .7); sc.add(b); }); box(.3, .1, .02, '#f7f8f4', -.55, .83, .98); perto.push(...sc.children.slice(i0));
       luz(-3.1, 4.6, 2.35); luz(3.1, 4.7, 2.35); for (let i = 0; i < 3; i++) box(2.2, .05, .4, '#f4f8ff', -2.4 + i * 2.4, 3.6, 3, 0, '#dfe9f2');
       const rp = ['#4d6f8c', '#8a3b46', '#5b6b4a', '#7a6a4a', '#3c4654', '#9a7b4e']; for (let l = 0; l < 2; l++) for (let i = 0; i < 6; i++) { const x = -2.6 + i * 1.02 + l * .3, z = 3.05 + l * 1.05; if (!l && i === 3) continue; figs.push([['sentA', 'sentB', 'sentC', 'sentD'][(i + l * 3) % 4], x, z, x * .4, 0, rp[(i * 2 + l) % 6]]); box(.44, .05, .42, '#22272b', x, .4, z + .04); box(.44, .4, .04, '#22272b', x, .74, z + .26); }
       figs.push(['cinegra', -1.5, 5.3, 0, 0, '#22303c'], ['cinegra', 1.2, 5.4, 0, 0, '#3a3f45'], ['fotoB', 0, 5.2, 0, 0, '#e8792b'], ['segB', 3.9, 3.4, 0, 1, '#1d2126'], ['emPe', -3.7, 3.6, 0, 1, '#4d6f8c'], ['fotoA', 1.75, 2.2, 0, 0, '#58a8d8']);
     }
-    const pov = gente(figs, uT, keep); if (pov) sc.add(pov);
+    const pov = gente(figs.filter(f => f[2] <= 1.5), uT, keep), povF = gente(figs.filter(f => f[2] > 1.5), uT, keep); if (pov) sc.add(pov); if (povF) sc.add(povF);      // povF: quem fica atrás do repórter
     // sombra de contato de todo mundo e clarões das máquinas fotográficas
     const bt = keep(cv(64, 64, x => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); })), pes = figs.map(f => [f[1], f[2]]).concat([[0, 0], [.64, .6]]), sb = new H.InstancedMesh(keep(new H.PlaneGeometry(.95, .95)), keep(new H.MeshBasicMaterial({ map: bt, transparent: true, depthWrite: false })), pes.length), mx = new H.Matrix4().makeRotationX(-Math.PI / 2); pes.forEach((p, i) => { mx.setPosition(p[0], .008, p[1]); sb.setMatrixAt(i, mx); }); sc.add(sb); keep(sb);
     const ft = keep(cv(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(.2, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); })), maq = figs.filter(f => /^foto/.test(f[0])).map(f => { const L = Math.hypot(f[1], f[2]) || 1; return [f[1] * (1 - .35 / L), f[0] === 'fotoA' ? .95 : 1.55, f[2] * (1 - .35 / L), .7]; });
     if (campo) for (let i = 0; i < 9; i++) { const a = i * .73 + .3; maq.push([Math.sin(a) * 23, 3.4 + (i * 7 % 5) * .9, -Math.cos(a) * 23, 1.3]); }
     const clar = maq.map((p, i) => { const s = new H.Sprite(keep(new H.SpriteMaterial({ map: ft, transparent: true, depthWrite: false, opacity: 0, toneMapped: false }))); s.position.set(p[0], p[1], p[2]); s.scale.setScalar(p[3]); s._t = 1 + i * 1.3; sc.add(s); return s; });
 
+    i0 = sc.children.length;
     const dark = c => ({ shirt: c, shirt2: c, pattern: 'solid', shorts: '#101215', socks: '#101215', num: '#fff' }), q = o.low ? 'media' : 'alta', crew = (id, skin, hair, c, x, z, yaw, far, beard) => actor(sc, { ref: { id, name: '', num: '', height: 176, app: { skin, hair, hairColor: 1, beard: beard || 0, boots: 1, sleeves: 'longa' } }, kit: dark(c), quality: 'media', noName: true, far }, x, z, yaw);
     const me = actor(sc, { ref: Object.assign({}, o.ref, { isUser: true }), kit: o.kit, quality: q }, 0, 0, .12);
     const RP = REP[o.who], rx = sala ? .46 : .64, rz = sala ? 3.0 : .60, rep = crew('iv-r' + o.who, RP[1], RP[2], RP[4], rx, rz, Math.atan2(-rx, -rz), 0, RP[3]), c2 = !sala && crew('iv-c', 3, 2, '#1d1f22', -1.45, 1.6, Math.atan2(1.45, -1.6), 1, 2), c3 = !sala && crew('iv-j', 1, 2, '#6b6f74', -.95, 1.85, Math.atan2(.95, -1.85), 1, 1);
@@ -150,10 +151,24 @@
     // barreira entre jogador e imprensa
     if (mista) { box(3.2, .035, .05, '#3a4340', -.4, 1.0, 1.12); [-1.9, -.4, 1.1].forEach(x => box(.04, 1, .04, '#3a4340', x, .5, 1.12)); }
 
+    // Fundo fora de foco, como lente de TV: cenário e figurantes vão para uma textura menor, borrada na placa de
+    // vídeo (o filtro do canvas não existe no Safari), e só quem está em cena é desenhado nítido por cima.
+    perto.push(...sc.children.slice(i0)); perto.forEach(x => x.traverse(y => y.layers.set(1))); sc.traverse(x => { if (x.isLight) x.layers.enable(1); });
+    const fdo = keep(new H.WebGLRenderTarget(640, 400, { type: H.HalfFloatType, minFilter: H.LinearFilter, magFilter: H.LinearFilter })); fdo.samples = 4;
+    const lente = keep(new H.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: fdo.texture }, r: { value: new H.Vector2() } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: 'varying vec2 u;uniform sampler2D t;uniform vec2 r;void main(){vec3 s=vec3(0.);float n=0.;for(int i=0;i<30;i++){float f=float(i),a=f*2.39996,d=sqrt((f+.5)/30.);vec3 c=min(texture2D(t,u+vec2(cos(a),sin(a))*d*r).rgb,vec3(4.));float w=1.+dot(c,vec3(.6));s+=c*w;n+=w;}gl_FragColor=vec4(s/n,1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}' }));
+    const tela = new H.Scene(), camT = new H.Camera(); { const q = new H.Mesh(keep(new H.PlaneGeometry(2, 2)), lente); q.frustumCulled = false; tela.add(q); } const ceu = sc.background;
+    const desenha = () => {
+      if (povF) povF.visible = shot === SH.ask; const foco = shot === SH.wide ? .008 : .0135, au = ren.autoClear;
+      fdo.setSize(Math.round(400 * cam.aspect), 400); lente.uniforms.r.value.set(foco, foco * cam.aspect);
+      cam.layers.set(0); sc.background = ceu; ren.setRenderTarget(fdo); ren.clear(); ren.render(sc, cam); ren.setRenderTarget(null); ren.autoClear = true; ren.render(tela, camT);
+      ren.autoClear = false; sc.background = null; cam.layers.set(1); ren.clearDepth(); ren.render(sc, cam); ren.autoClear = au;
+    };
+
     const SH = Object.assign({ // [posição, alvo, campo de visão, deriva]
       wide: [[2.5, 1.95, 4.6], [-.1, 1.2, .1], 34, [-.9, -.15, -.7]], ask: [[.26, 1.62, -.86], [.62, 1.5, .6], 33, [.05, 0, .05]],
       over: [[1.0, 1.66, 2.35], [.2, 1.55, .0], 27, [-.12, 0, -.12]], close: [[-.12, 1.58, 2.1], [.1, 1.57, 0], 22, [.08, 0, -.2]], end: [[.5, 1.56, 2.1], [.14, 1.55, 0], 25, [-.12, .02, .25]] },
-      campo && { wide: [[2.2, 1.5, 5.4], [-.2, 1.5, 0], 36, [-1.1, .1, -.9]], over: [[1.15, 1.6, 2.35], [.15, 1.55, 0], 29, [-.2, 0, -.12]], end: [[.62, 1.45, 2.2], [.12, 1.53, 0], 31, [-.15, .04, .15]] },
+      campo && { wide: [[2.0, 1.6, 4.7], [-.1, 1.52, 0], 25, [-.9, .05, -.5]], over: [[1.15, 1.6, 2.35], [.15, 1.55, 0], 29, [-.2, 0, -.12]], end: [[.62, 1.45, 2.2], [.12, 1.53, 0], 31, [-.15, .04, .15]] },
       sala && { wide: [[2.7, 2.2, 5.0], [0, .95, .4], 38, [-1.3, -.2, -.6]], ask: [[-.55, 1.42, .95], [.46, 1.42, 3], 31, [.1, 0, .12]], over: [[-.42, 1.98, 4.0], [.12, 1.62, 0], 27, [.08, 0, -.3]], close: [[-.35, 1.62, 2.3], [.02, 1.56, 0], 25, [.12, 0, -.2]], end: [[.8, 1.6, 2.2], [.02, 1.55, 0], 26, [-.15, .02, .1]] });
     // o rosto muda com a altura do jogador
     const dy = (me.k - 1) * 1.55 + sit; let shot = SH.wide, t0 = 0, t = 0, last = 0, raf = 0, dead = false, talk = null, len = 6, fim = 0, still = calm();
@@ -179,7 +194,7 @@
       cam.position.set(p[0] + d[0] * e + (still ? 0 : Math.sin(t * .9) * .006), p[1] + dyy + d[1] * e + (still ? 0 : Math.sin(t * 1.3) * .005), p[2] + d[2] * e);
       cam.lookAt(a[0], a[1] + dyy, a[2]);
       // sobe o quadro para o rosto ficar acima do painel de texto
-      cam.setViewOffset(w, h, 0, h * (shot === SH.wide ? .08 : .17), w, h); ren.render(sc, cam);
+      cam.setViewOffset(w, h, 0, h * (shot === SH.wide ? .08 : .17), w, h); desenha();
     }
     raf = requestAnimationFrame(frame);
     return { shot(n, who, L, F) { shot = SH[n] || SH.over; t0 = t; talk = who || null; len = L || 9; fim = t + (F == null ? len : F); }, humor(a, m) { (a === 'me' ? me : rep).mood = m; }, get state() { return { t, fim, talk, me: me.face({}).w, rep: rep.face({}).w }; }, still(v) { still = v; }, headY, dispose() { dead = true; cancelAnimationFrame(raf);[me, rep, c2, c3].forEach(a => a && a.dispose()); junk.forEach(x => x.dispose()); ren.dispose(); const x = ren.getContext().getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } };

@@ -609,9 +609,9 @@ function forMatch(ctx) {
           if (a.junto) return; const s = a.mov && a.mov.slot, w = U.view; if (!s) return;
           const q = Math.hypot(w.x + w.fx * s[0] - w.fz * s[1] - a.x, w.z + w.fz * s[0] + w.fx * s[1] - a.z); if (q > 0.55) return;
           a.junto = true; if (!chegou++) d.marca();
-          if (F.fim === 'ombro' && F.esp !== 'joelho') { a.mov.vel = 5; if (i < 2) gesto(a, i ? 'fe_ombro2' : 'fe_ombro', 20); else gesto(a, rnd(['fe_punho', 'fe_chama', 'clap']), 20); }
+          if (F.fim === 'ombro' && F.esp !== 'joelho') { a.mov.vel = 5; gesto(a, ['fe_punho', 'fe_chama', 'clap', 'fe_ceu'][i % 4], 20); }
           else if (F.fim === 'passeio') { if (i < 2) a.encara([a.x - sx * 14, sz * 50]); gesto(a, ['clap', 'fe_punho', 'fe_chama', 'fe_ceu'][i], 20); }
-          else { a.mov.vel = 1.4; a.encara('eu'); gesto(a, i ? 'fe_pulinho' : 'fe_abraco', 20, { rt: 0.88 + i * 0.09 }); }
+          else { a.mov.vel = 1.4; a.encara('eu'); gesto(a, ['fe_vibra', 'fe_pulinho', 'clap', 'fe_pulinho'][i % 4], 20, { rt: 0.88 + i * 0.09 }); }
         });
       }
     };

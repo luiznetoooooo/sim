@@ -125,7 +125,7 @@
   }
   // ---------- pé na bola: leva o tornozelo até o alvo (espaço do corpo) sem mudar o plano do joelho ----------
   var CL = [0, 14, 15, 16, 18, 19, 20];
-  function pe2(pq, ph, J, par, A, T, w, yaw, ponta) {
+  function pe2(pq, ph, J, par, A, T, w, yaw, ponta, estica) {
     var i, j, p, k;
     for (i = 0; i < CL.length; i++) {
       j = CL[i]; p = par[j]; k = j * 4; get(q1, pq, j);
@@ -134,7 +134,7 @@
     }
     var S = [P[A * 3], P[A * 3 + 1], P[A * 3 + 2]], E = [P[A * 3 + 3], P[A * 3 + 4], P[A * 3 + 5]], W = [P[A * 3 + 6], P[A * 3 + 7], P[A * 3 + 8]];
     T = [W[0] + (T[0] - W[0]) * w, W[1] + (T[1] - W[1]) * w, W[2] + (T[2] - W[2]) * w];
-    var U = [S[0] - E[0], S[1] - E[1], S[2] - E[2]], F = [W[0] - E[0], W[1] - E[1], W[2] - E[2]], L1 = len(U), L2 = len(F), R = [T[0] - S[0], T[1] - S[1], T[2] - S[2]], d = clamp(len(R), 0.2, (L1 + L2) * 0.992);
+    var U = [S[0] - E[0], S[1] - E[1], S[2] - E[2]], F = [W[0] - E[0], W[1] - E[1], W[2] - E[2]], L1 = len(U), L2 = len(F), R = [T[0] - S[0], T[1] - S[1], T[2] - S[2]], d = clamp(len(R), 0.2, (L1 + L2) * (estica || 0.992));
     var da = Math.acos(clamp((U[0] * F[0] + U[1] * F[1] + U[2] * F[2]) / (L1 * L2), -1, 1)) - Math.acos(clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1));
     var n = [F[1] * U[2] - F[2] * U[1], F[2] * U[0] - F[0] * U[2], F[0] * U[1] - F[1] * U[0]], nl = len(n); if (nl < 0.01) { rot(get(f1, G, 0), [1, 0, 0], n); n = [-n[0], -n[1], -n[2]]; nl = 1; }
     var sn = Math.sin(da / 2) / nl; q1[0] = n[0] * sn; q1[1] = n[1] * sn; q1[2] = n[2] * sn; q1[3] = Math.cos(da / 2); rot(q1, F, F);
@@ -148,13 +148,21 @@
   }
   /* Toque da condução: o motor diz quando, com que pé e para onde (p.tq marcado, p.tu dado). O pé vem de trás da
    * bola na direção do empurrão, bate com o peito do pé (ponta para baixo) e acompanha um pouco. */
-  function toque(p, m, S, L, yaw, P0, J, par) {
-    var b = m && m.ball, q = p.tq, u = p.tu, x, z, n, w, d, f; if (!b || b.y > 0.5) return;
-    if (q) { var k = clamp((m.t - q.t0) / Math.max(0.03, q.tc - q.t0), 0, 1); w = sm(k * 1.25); d = -0.27 - 0.22 * (1 - k) * (1 - k); x = b.x; z = b.z; n = q; f = q.f; }
-    if (u && m.t - u.t < 0.14 && !(q && q.f === u.f)) { var r = m.t - u.t; w = 1 - sm((r - 0.02) / 0.12); d = -0.27 + Math.min(r, 0.07) * 3; x = u.x; z = u.z; n = u; f = u.f; if (r < 0.07) { x += p.vx * r * 0.6; z += p.vz * r * 0.6; } }
-    if (!(w > 0.02)) return;
-    var c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, dx = x + n.nx * d - p.x, dz = z + n.nz * d - p.z, a = Math.atan2(n.nx * c - n.nz * s, n.nx * s + n.nz * c);
-    pe2(P0.q, P0.h, J, par, f < 0 ? 14 : 18, [(dx * c - dz * s) / hw, 0.2, (dx * s + dz * c) / hw], w, clamp(a, -0.9, 0.9), 0.72);
+  // O alvo fica no corpo de quem corre (onde a bola estará na hora do toque) e o peso sobe e desce macio: a
+  // perna sai da passada, estica até a bola sem travar o joelho e volta para a passada.
+  function toque(p, m, S, L, yaw, P0, J, par, dt) {
+    var b = m && m.ball, q = p.tq, u = p.tu, K = S.tq || (S.tq = { w: 0, f: 0, x: 0, z: 0, a: 0 }), alvo = 0, tx, tz, a, f = K.f, c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, dx, dz, n, d, r, vel = 11;
+    if (b && b.y < 0.5 && p.hasBall && !p.act && !p.kick) {
+      if (q) { r = Math.max(0, q.tc - m.t); n = q; f = q.f; d = -0.25 - Math.min(0.2, r * 1.6); dx = b.x + (b.vx - p.vx) * r + n.nx * d - p.x; dz = b.z + (b.vz - p.vz) * r + n.nz * d - p.z; alvo = 1; vel = Math.max(15, 2.6 / Math.max(0.03, q.tc - q.t0)); }
+      else if (u && m.t - u.t < 0.06) { r = m.t - u.t; n = u; f = u.f; dx = K.wx + n.nx * r * 1.6; dz = K.wz + n.nz * r * 1.6; alvo = 1; vel = 15; }
+    }
+    if (alvo && f !== K.f && K.w > 0.12) { alvo = 0; vel = 22; }      // troca de pé: solta um antes de pegar o outro
+    else if (alvo) {
+      tx = (dx * c - dz * s) / hw; tz = (dx * s + dz * c) / hw; a = clamp(Math.atan2(n.nx * c - n.nz * s, n.nx * s + n.nz * c), -0.8, 0.8);
+      var g = K.w < 0.05 ? 1 : 1 - Math.exp(-dt * 30); K.f = f; K.x += (tx - K.x) * g; K.z += (tz - K.z) * g; K.a += (a - K.a) * g; if (q) { K.wx = dx; K.wz = dz; }
+    }
+    K.w += (alvo - K.w) * (1 - Math.exp(-dt * vel)); if (K.w < 0.02) return;
+    pe2(P0.q, P0.h, J, par, K.f < 0 ? 14 : 18, [K.x, 0.19, K.z], K.w, K.a, 0.5 * K.w, 0.955);
   }
   // Batida: o pé encontra a bola onde ela está. Bola no alto vira voleio: o corpo tomba e a perna sobe.
   var TC = { shoot: 0.252, pass: 0.144, lob: 0.225 };
