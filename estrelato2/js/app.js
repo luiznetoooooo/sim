@@ -463,7 +463,7 @@ act.sign = () => {
     const C = safe(() => mod.Career.newCareer({ name: m.name, pos: m.pos, foot: m.foot, height: m.height, app: m.app, country: m.country, nat: m.country, division: m.division, clubId: m.clubId, settings: Object.assign({}, DEFAULTS, { camera: camDefault(), side: 'direita' }) }), null, 'newCareer');
     if (!C) return toast('Não foi possível criar a carreira. Tente outro clube.');
     C.settings = Object.assign({}, DEFAULTS, { camera: camDefault() }, C.settings);
-    S.C = S.saved = C; S.tab = 'home'; S.offers = null; save(); historia(hub);
+    S.C = S.saved = C; S.tab = 'home'; S.offers = null; if (window.Celular) safe(() => Celular.evento(C, 'inicio'), 0, 'celular'); save(); historia(hub);
   });
 };
 function bindName() {
@@ -491,7 +491,7 @@ function hub() {
   const C = S.C, me = club(C.clubId);
   document.documentElement.style.setProperty('--club', kitOf(me).shirt || '#0e7039');
   const offs = safe(() => mod.Career.offers(C), [], 'offers');
-  const dots = { player: C.user.points > 0, career: offs.length > 0, home: safe(() => mod.Career.challenges(C).list.some(x => x.done && !x.paid), false, 'desafios') };
+  const dots = { player: C.user.points > 0 && S.tab !== 'home', career: offs.length > 0, home: safe(() => mod.Career.challenges(C).list.some(x => x.done && !x.paid), false, 'desafios') };
   const body = { home: tHome, train: tTrain, player: tPlayer, team: tTeam, comp: tComp, career: tCareer, opts: tOpts }[S.tab];
   const inner = safe(body, null, 'aba ' + S.tab) || '<p class="empty">Esta seção não pôde ser aberta agora.</p>';
   draw(`<section class="screen${S.tab === 'home' || (S.tab === 'team' && (S.sub.team || 'xi') === 'xi') ? '' : ' liso'}" style="animation:none"><nav class="top"><div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-a="tab" data-v="${k}" data-l="${l}" aria-selected="${S.tab === k}">${NAVI[k]}<span>${l}</span>${dots[k] ? '<span class="dot"></span>' : ''}</button>`).join('')}</div></nav><div class="body">${inner}</div></section>`, 'hub-' + S.tab + '-' + (S.sub[S.tab] || ''));
@@ -514,29 +514,44 @@ const STATUS = { titular: 'Você é titular', banco: 'Você começa no banco', f
 const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
 
 function tHome() {
-  const C = S.C, u = C.user, nf = fx(safe(() => proxJogo(C), null, 'nextFixture'));
-  const objs = safe(() => mod.Career.objectives(C), [], 'objectives'), talks = safe(() => mod.Career.pendingTalks(C), [], 'talks'), offs = safe(() => mod.Career.offers(C), [], 'offers');
-  const des = safe(() => mod.Career.challenges(C), null, 'desafios'), me = club(C.clubId);
-  let jogo = '<div class="hm-go vago"><b class="hm-t">Sem jogo</b><p>O calendário acabou por enquanto.</p></div>';
+  const C = S.C, u = C.user, nf = fx(safe(() => proxJogo(C), null, 'nextFixture')), me = club(C.clubId), cel = window.Celular;
+  const des = safe(() => mod.Career.challenges(C), null, 'desafios'), pega = des ? des.list.filter(x => x.done && !x.paid).length + (des.bonus.done && !des.bonus.paid ? 1 : 0) : 0, offs = safe(() => mod.Career.offers(C), [], 'offers');
+  const msgs = (cel ? cel.naoLidas(C) : 0) + safe(() => mod.Career.pendingTalks(C), [], 'talks').filter(t => t.role !== 'imprensa').length;
+  // semana: hoje e os seis dias seguintes, com jogo e treino marcados
+  const hj = parseDate(C.date), DD = 864e5, meus = [...safe(() => mod.Career.fixtures(C, { clubId: C.clubId }), [], 'semana').map(fx), nf].filter(f => f && !f.played), treino = [2, 4];
+  const dias = hj ? Array.from({ length: 7 }, (_, i) => { const d = new Date(+hj + i * DD), k = isoDia(d), f = meus.find(x => x.date === k); return `<li class="${i ? '' : 'hj'}${f ? ' jg' : ''}"><span>${SEM[d.getDay()].slice(0, 3)}</span><b>${d.getDate()}</b><i>${f ? (f.raw && f.raw.comp ? emb(f.raw.comp) : 'jogo') : treino.includes(d.getDay()) ? NAVI.train : ''}</i></li>`; }).join('') : '';
+  let jogo = '<div class="ini-go vago"><b class="ini-t">Sem jogo</b><p>O calendário acabou por enquanto.</p></div>';
   if (nf) {
-    const sel = selection(nf), home = isMe(nf.h), foe = club(home ? nf.a : nf.h), st = club(nf.h), day = parseDate(nf.date), pos = tablePos(foe.id), lado = c => `<span class="hm-k">${kitSVG(kitOf(c))}<b class="ell">${esc(c.name)}</b></span>`;
-    jogo = `<button class="hm-go" data-a="pre" aria-label="Jogar contra ${esc(foe.name)}"><span class="hm-h">${emb(nf.raw.comp)}<b class="ell">${esc(fullRound(nf))}</b><em>${day ? `${cap1(SEM[day.getDay()]).slice(0, 3)}, ${fmtDate(nf.date)}` : ''}</em></span>
-      <span class="hm-v">${lado(club(nf.h))}<i>x</i>${lado(club(nf.a))}</span>
-      <span class="hm-s"><b>${STATUS[sel.status] || ''}${sel.status === 'banco' && sel.subInMinute ? `, entra aos ${sel.subInMinute}` : ''}</b><em class="ell">${pos ? `${esc(foe.name)} em ${pos}º` : esc(st.stadium || '')}</em></span>
-      <span class="hm-play">Jogar</span></button>`;
+    const sel = selection(nf), home = isMe(nf.h), foe = club(home ? nf.a : nf.h), st = club(nf.h), day = parseDate(nf.date), falta = day && hj ? Math.round((day - hj) / DD) : 0;
+    jogo = `<button class="ini-go" data-a="pre" aria-label="Jogar contra ${esc(foe.name)}"><span class="ini-j"><b class="ini-t">Próximo jogo</b><em class="ell">${falta > 1 ? `Em ${falta} dias, ` : falta === 1 ? 'Amanhã, ' : 'Hoje, '}${home ? 'em casa' : 'fora'}</em><em class="ell ini-c">${emb(nf.raw.comp)}<span class="ell">${esc(fullRound(nf))}</span></em><strong class="ell">${{ titular: 'Você é titular', banco: 'No banco', fora: 'Fora da lista' }[sel.status] || ''}${sel.status === 'banco' && sel.subInMinute ? `, entra aos ${sel.subInMinute}` : ''}</strong></span>
+      <span class="ini-v">${[nf.h, nf.a].map(c => { const x = club(c); return `<span class="ini-k">${kitSVG(kitOf(x))}<b class="ell">${esc(x.short || x.name)}</b></span>`; }).join('<i>x</i>')}</span><span class="ini-play">Jogar</span></button>`;
   }
-  // à esquerda só atalhos: o detalhe fica na página de cada um
-  const at = (go, t, sub, n, on) => `<li><button class="hm-r${on ? ' av' : ''}" data-a="${go[0]}" data-v="${esc(go[1])}"><span class="ell">${t}<small class="ell">${sub}</small></span><b>${n}</b></button></li>`;
-  const pega = des ? des.list.filter(x => x.done && !x.paid).length + (des.bonus.done && !des.bonus.paid ? 1 : 0) : 0, hoje = objs.filter(o => o.scope === 'jogo').length;
-  const rows = [des && at(['go', 'career:des'], 'Desafios', pega ? 'Prêmio para pegar' : `${des.left > 1 ? `Faltam ${des.left} rodadas` : 'Última rodada'}`, `${des.list.filter(x => x.done).length}/3`, pega),
-    at(['go', 'career:obj'], 'Objetivos', hoje ? `${hoje} para o próximo jogo` : 'Metas da temporada', I.next),
-    u.points > 0 && at(['go', 'player:attrs'], 'Evoluir', u.points > 1 ? 'Pontos para gastar' : 'Ponto para gastar', u.points, 1),
-    offs.length && at(['go', 'career:offers'], 'Propostas', offs.length > 1 ? 'Clubes querem você' : 'Um clube quer você', offs.length, 1),
-    talks.length && at(['talk', talks[0].id], 'Recados', esc(talks[0].who), talks.length)].filter(Boolean);
-  const n = xpNeed(u);
-  return `<div class="hm"><header class="hm-top"><span class="hm-ov">${cnt(u.ovr, 'ovr')}</span><div class="hm-who"><p class="ell"><b>${esc(u.name)}</b> ${POSN[u.pos]}</p><i class="hm-xp" style="--p:${clamp(u.xp / n, 0, 1)}"></i></div><p class="hm-c"><b>${money(u.money)}</b></p><p class="hm-c">${fmtDate(C.date)} ${esc(C.season)}</p></header>
-    <div class="hero3d"></div><ul class="hm-l scroll" data-k="hl">${rows.join('')}</ul><div class="hm-m">${jogo}</div></div>`;
+  const rows = tableRows(divOf()), pos = rows.findIndex(r => (r.clubId || r.id) === C.clubId), a = clamp(pos - 1, 0, Math.max(0, rows.length - 3));
+  const tab = `<button class="ini-b" data-a="tab" data-v="comp"><span class="ini-h"><b>Tabela</b><em class="ell">${esc(DIVN[divOf()] || '')}</em></span>${rows.slice(a, a + 3).map((r, i) => `<span class="ini-r${a + i === pos ? ' eu' : ''}"><i>${a + i + 1}</i><span class="ell">${esc(r.name)}</span><em>${r.p}</em><b>${r.pts}</b></span>`).join('')}</button>`;
+  const n0 = (C.news || [])[0], nots = `<button class="ini-b ini-n" data-a="go" data-v="career:news"><span class="ini-h"><b>Notícias</b></span>${n0 ? `<strong>${esc(n0.title)}</strong><em>${fmtDate(n0.date)}</em>` : '<em>Nada por enquanto.</em>'}</button>`;
+  const evo = `<button class="ini-b ini-e${u.points ? ' av' : ''}" data-a="go" data-v="player:attrs"><span class="ini-h"><b>Evolução</b>${u.points ? `<u>${u.points}</u>` : ''}</span><span class="ini-3"><span><em>Pos.</em><b>${POSS[u.pos] || esc(u.pos)}</b></span><span><em>Geral</em><b class="g">${cnt(u.ovr, 'ovr')}</b></span><span><em>Idade</em><b>${u.age}</b></span></span><i class="ini-xp" style="--p:${clamp(u.xp / xpNeed(u), 0, 1)}"></i></button>`;
+  const atalho = (go, t, sub, n, on) => `<button class="ini-s${on ? ' av' : ''}" data-a="go" data-v="${go}"><span class="ell"><b>${t}</b><em class="ell">${sub}</em></span>${n ? `<u>${n}</u>` : ''}</button>`;
+  return `<div class="ini"><div class="ini-num" aria-hidden="true">${u.num}</div><div class="hero3d"></div>
+    <header class="ini-top">${kitSVG(kitOf(me))}<div><h1 class="ell">${esc(me.name)}</h1><p>${fmtDate(C.date)} de ${esc(C.season)}</p></div></header>
+    <div class="ini-nome"><b>${esc(u.name)}</b><span><i>${u.ovr}</i>${POSN[u.pos]}</span><em>${money(u.money)}</em></div>
+    <div class="ini-g"><ol class="ini-w">${dias}</ol><div class="ini-l1">${jogo}<button class="ini-b ini-tr" data-a="tab" data-v="train"><b class="ini-t">Treinar</b><em>${C.trainingLeft > 0 ? `${C.trainingLeft} ${C.trainingLeft > 1 ? 'treinos' : 'treino'} antes do jogo` : 'Treinos da semana feitos'}</em>${NAVI.train}</button></div>
+      <div class="ini-l2">${tab}${nots}${evo}<div class="ini-q">${atalho('career:des', 'Desafios', pega ? 'Prêmio para pegar' : des ? `${des.list.filter(x => x.done).length} de 3 feitos` : '', pega, pega)}${offs.length ? atalho('career:offers', 'Propostas', 'Clubes querem você', offs.length, 1) : atalho('career:obj', 'Objetivos', 'Metas da temporada', 0)}<button class="ini-cel" data-a="cel" data-v="${msgs ? 'msgs' : 'home'}" aria-label="Abrir celular${msgs ? `, ${msgs} mensagens` : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.500"/><path d="M10.500 18.500h3"/></svg>Celular${msgs ? `<u>${msgs}</u>` : ''}</button></div></div></div></div>`;
 }
+const isoDia = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const POSS = { GK: 'GOL', CB: 'ZAG', LB: 'LE', RB: 'LD', CDM: 'VOL', CM: 'MC', CAM: 'MEI', LM: 'ME', RM: 'MD', LW: 'PE', RW: 'PD', CF: 'SA', ST: 'ATA' };
+/* celular: aparelho por cima da tela atual (js/celular.js) */
+act.cel = v => {
+  const C = S.C, cel = window.Celular; if (!cel) return; const nf = fx(safe(() => proxJogo(C), null, 'nextFixture')), T = safe(() => mod.Career.pendingTalks(C), [], 'talks').filter(t => t.role !== 'imprensa'), des = safe(() => mod.Career.challenges(C), null, 'desafios'), d = new Date();
+  const h = { talks: T, premios: des ? des.list.filter(x => x.done && !x.paid).length : 0, ofertas: safe(() => mod.Career.offers(C), [], 'offers').length, data: fmtDate, hora: `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`, seg: safe(() => Math.round(mod.Social.followers(C)).toLocaleString('pt-BR'), '0', 'seg'),
+    jogo: nf ? `<span>${kitSVG(kitOf(club(nf.h)))}<i>x</i>${kitSVG(kitOf(club(nf.a)))}</span><span class="ell"><em>Próximo jogo</em><b class="ell">${esc(club(isMe(nf.h) ? nf.a : nf.h).name)}</b></span>` : '' };
+  let velho = $('.veil.cv'), novo = !velho; if (novo) { closeSheet(); velho = document.createElement('div'); velho.className = 'veil cv'; app().appendChild(velho); onEsc = act['cel-x']; velho.addEventListener('click', e => { if (e.target === velho) act['cel-x'](); }); }
+  velho.innerHTML = cel.html(C, v, h); const c = $('.cel-c', velho); if (c) { c.scrollTop = 1e5; save(); }
+  const p = $('.cel', velho); if (novo && !still() && p.animate) p.animate([{ transform: 'translateY(60%) rotate(5deg)', opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 330, easing: 'cubic-bezier(.2,.9,.3,1)' });
+};
+act['cel-x'] = () => { closeSheet(); if (S.view === 'hub' && S.tab === 'home') hub(); };
+act['cel-go'] = v => { closeSheet(); const [t, s] = v.split(':'); S.tab = t; if (s) S.sub[t] = s; hub(); };
+act['cel-t'] = id => { closeSheet(); act.talk(id); };
+act['cel-r'] = v => { const [k, i] = v.split(':'), r = Celular.responde(S.C, k, +i); save(); act.cel('chat:' + k); if (r) toast(r); };
 const premioTxt = x => `+${x.xp} XP${x.money ? ` e ${money(x.money)}` : ''}`;
 function pHistoria(C) {
   const L = mod.Career.chapters(C), ok = L.filter(c => c.done).length;
@@ -989,6 +1004,7 @@ function finish(result) {
   const f = S.fix, before = Object.assign({}, S.C.rel), ovr = S.C.user.ovr, div = divOf();
   const rep = safe(() => mod.Career.applyResult(S.C, f.raw, result), {}, 'applyResult');
   if (mod.Social && mod.Social.sync) safe(() => mod.Social.sync(S.C), 0, 'social.sync');
+  if (window.Celular) safe(() => { const w = result.user || {}, my = isMeSide(f), g = result.score || [0, 0]; Celular.evento(S.C, 'jogo', { rating: rep.rating, gols: w.goals || 0, dif: (g[0] - g[1]) * (my ? -1 : 1), lesao: rep.injury, propostas: (rep.offers || []).length }); }, 0, 'celular');
   S.post = { f, result, rep, before, ovr, div, round: rep.seasonEnd ? [] : safe(() => mod.Career.roundGames(S.C, f.raw.comp, f.round), [], 'roundGames').map(fx).sort((x, y) => (mineFx(y) ? 1 : 0) - (mineFx(x) ? 1 : 0)) };
   save(); vPost();
 }

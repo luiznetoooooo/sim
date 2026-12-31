@@ -1739,7 +1739,7 @@ function attackPos(m, p, T, bu, bw) {
   if (p.apo) { // vem no pé, de frente para quem tem a bola
     p.apo.t -= .1;
     if (p.apo.t <= 0 || !o || o === p) p.apo = null;
-    else { const dx = p.x - o.x, dz = p.z - o.z, l = hyp(dx, dz) || 1, k = Math.min(l, 10); p.tx = o.x + dx / l * k; p.tz = o.z + dz / l * k; p.ts = p.vtop * .85; p.face = m.ball; return; }
+    else { const dx = p.x - o.x, dz = p.z - o.z, l = hyp(dx, dz) || 1, k = clamp(l, 6.5, 10); p.tx = o.x + dx / l * k; p.tz = o.z + dz / l * k; p.ts = p.vtop * .85; p.face = m.ball; return; }
   }
   const s = slotTarget(m, p, true, bu, bw);
   let u = s.u, w = s.w;
@@ -2136,6 +2136,16 @@ function playerThink(m, p, h) {
     moveTo(p, o.x + o.vx * .4 + gx / l * 6, o.z + o.vz * .4 + gz / l * 6, p.vtop * .97, h);
     turnBody(p, b.x - p.x, b.z - p.z, 9, h);
     return;
+  }
+  // quem conduz precisa de espaço: companheiro perto demais abre para o lado em que já está
+  const dono = b.owner;
+  if (dono && dono !== p && dono.team === p.team && m.phase === 'play' && !b.held) {
+    const rx = p.x - dono.x, rz = p.z - dono.z, r = hyp(rx, rz);
+    if (r < 4.6) {
+      const cx = dono.vx, cz = dono.vz, cv = hyp(cx, cz), lado = cv > .5 ? Math.sign(cx * rz - cz * rx) || 1 : 0, nx = lado ? -cz / cv * lado : rx / (r || 1), nz = lado ? cx / cv * lado : rz / (r || 1);
+      const v = Math.min(p.vtop * .9, 2.2 + (4.6 - r) * 1.5 + cv * .25), q = r < 1.6 ? .45 : .8;
+      accel(p, nx * v + cx * q * .5, nz * v + cz * q * .5, h, 1.15); turnBody(p, p.vx, p.vz, 11, h); return;
+    }
   }
   moveTo(p, p.tx, p.tz, p.ts, h);
   const mv = hyp(p.vx, p.vz);
