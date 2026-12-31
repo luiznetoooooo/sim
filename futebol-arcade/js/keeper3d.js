@@ -146,18 +146,15 @@
     var y = yaw / 2, c = ponta / 2, g = mul([0, 0, 0, 1], [0, Math.sin(y), 0, Math.cos(y)], [Math.sin(c), 0, 0, Math.cos(c)]);
     setLocal(pq, A + 2, f1, g, w * 0.85);
   }
-  /* Toque da condução. r: ciclos até (-) ou desde (+) o toque. O pé vem por trás, encosta e empurra a bola,
-   * acompanhando-a um pouco; o lado do pé alterna entre peito e parte de fora. */
+  /* Toque da condução: o motor diz quando, com que pé e para onde (p.tq marcado, p.tu dado). O pé vem de trás da
+   * bola na direção do empurrão, bate com o peito do pé (ponta para baixo) e acompanha um pouco. */
   function toque(p, m, S, L, yaw, P0, J, par) {
-    var b = m && m.ball, f = p.look && p.look.foot === 'L' || (p.ref || L.ref || {}).foot === 'L' ? 1 : -1; if (!b || b.y > 0.4 || p.gph == null) return;
-    if (S.pd != null) f = S.pd;
-    var psi = (p.gph + (f < 0 ? 0.5 : 1)) % 1, r = psi > 0.5 ? psi - 1 : psi, w = r < 0 ? sm((r + 0.24) / 0.19) : 1 - sm((r - 0.03) / 0.15);
-    if (r > -0.3 && r < -0.24) S.lado = (S.nt = (S.nt || 0) + 0.21) % 1 < 0.5 ? 1 : 0;
-    if (w < 0.02) return;
-    var c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, dx = b.x - p.x, dz = b.z - p.z, lx = (dx * c - dz * s) / hw, lz = (dx * s + dz * c) / hw, atras = r < 0 ? 0.34 * sm(-r / 0.2) : 0;
-    if (lz < -0.1 || lz > 1.25) return;
-    toque.r = r;
-    pe2(P0.q, P0.h, J, par, f > 0 ? 14 : 18, [lx + f * (S.lado ? 0.05 : -0.01), 0.1 + atras * 0.35, lz - 0.262 - atras], w, f * (S.lado ? 0.5 : -0.3), 0.32 * (r < 0 ? 1 : 0.4));
+    var b = m && m.ball, q = p.tq, u = p.tu, x, z, n, w, d, f; if (!b || b.y > 0.5) return;
+    if (q) { var k = clamp((m.t - q.t0) / Math.max(0.03, q.tc - q.t0), 0, 1); w = sm(k * 1.25); d = -0.27 - 0.22 * (1 - k) * (1 - k); x = b.x; z = b.z; n = q; f = q.f; }
+    if (u && m.t - u.t < 0.14 && !(q && q.f === u.f)) { var r = m.t - u.t; w = 1 - sm((r - 0.02) / 0.12); d = -0.27 + Math.min(r, 0.07) * 3; x = u.x; z = u.z; n = u; f = u.f; if (r < 0.07) { x += p.vx * r * 0.6; z += p.vz * r * 0.6; } }
+    if (!(w > 0.02)) return;
+    var c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, dx = x + n.nx * d - p.x, dz = z + n.nz * d - p.z, a = Math.atan2(n.nx * c - n.nz * s, n.nx * s + n.nz * c);
+    pe2(P0.q, P0.h, J, par, f < 0 ? 14 : 18, [(dx * c - dz * s) / hw, 0.2, (dx * s + dz * c) / hw], w, clamp(a, -0.9, 0.9), 0.72);
   }
   // Batida: o pé encontra a bola onde ela está. Bola no alto vira voleio: o corpo tomba e a perna sobe.
   var TC = { shoot: 0.252, pass: 0.144, lob: 0.225 };

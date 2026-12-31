@@ -139,3 +139,7 @@ Esquadro (`gkes`) para chute a até 6,5 m, armado antes da batida; espacate (`gk
 ## Fase 2, parte 2 (v15)
 Feito: toque do pé na condução (`toque` em `keeper3d.js`, fase `p.gph`), bola que avança a cada toque, pé na bola em chute e passe, voleio, proteção de bola (`p.prot`), tropeço, marcador que sobe na bola aérea, chute rasteiro que corre no chão, goleiro com a perna nas rasteiras de qualquer distância.
 Falta: arrancadas, freadas e giros novos com a bola (dependem de clipes de movimento).
+
+## Condução com física (v16)
+A mola que puxava a bola saiu. A bola rola livre com atrito e só muda quando o pé bate (`dribble` em `engine.js`: `p.tq` = toque marcado, `p.tu` = último toque); `toque` em `keeper3d.js` leva o peito do pé até ela. Exceção: ao armar chute ou passe, a bola ainda é ajeitada para o ponto da batida.
+Teste: `JSR=<pasta js>/ node tests/conducao.js` (coluna "mudou sem toque" deve ser 0).

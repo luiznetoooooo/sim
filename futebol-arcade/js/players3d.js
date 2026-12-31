@@ -883,7 +883,7 @@
         S.pr = (S.pr || 0) + ((p.prot > 0.3 ? 1 : 0) - (S.pr || 0)) * (1 - Math.exp(-dt * 9)); if (S.pr > 0.02) Keeper3D.protege(S, D, P, T1, sample, blend, S.pr);
         if (p.act && p.act.name === 'tropeco') Keeper3D.tropeco(P, p.act); else if (p.act) { S.pd = foot ? 1 : -1; Keeper3D.batida(p, m, S, L, S.yaw, P, J, D.man.par); }
       }
-      if (!isGK && p.hasBall && !p.act && !p.kick && vr > 0.7 && S.lod < 2 && window.Keeper3D) { S.pd = foot ? 1 : -1; Keeper3D.toque(p, m, S, L, S.yaw, P, J, D.man.par); }      // condução: o pé toca a bola a cada passada
+      if (!isGK && p.hasBall && !p.act && !p.kick && S.lod < 2 && window.Keeper3D) { S.pd = foot ? 1 : -1; Keeper3D.toque(p, m, S, L, S.yaw, P, J, D.man.par); }      // condução: o pé toca a bola a cada passada
       // na curva os braços abrem para equilibrar, o de fora um pouco mais
       var tl = (S.actW > 0.5 ? 0.25 : 1) * sm01((v - 2) / 2), tb = Math.min(0.3, Math.abs(S.lean) * 0.75) * tl; if (!isGK) { S.bola += ((p.hasBall ? 0.055 : 0) - S.bola) * hk; var ej = (1 - S.actW), eb = est.abre * ej + S.bola * tl; preRot(P.q, 28, 0, 0, 1, eb); preRot(P.q, 44, 0, 0, 1, -eb); preRot(P.q, 32, 0.755, 0.656, 0, -est.cot * ej); preRot(P.q, 48, 0.755, -0.656, 0, -est.cot * ej); } if (tb > 0.01) { preRot(P.q, 28, 0, 0, 1, tb * (S.lean > 0 ? 0.7 : 1.15)); preRot(P.q, 44, 0, 0, 1, -tb * (S.lean > 0 ? 1.15 : 0.7)); }
       if ((p.maos || p.jeito || S.mw) && window.Scenes2) Scenes2.corpo(p, S, L, P, J, D.man.par, CLAV, hands(V).eixo, dt);      // cenas: mãos presas a um ponto do mundo

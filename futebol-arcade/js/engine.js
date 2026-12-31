@@ -501,7 +501,7 @@ function setOwner(m, p) {
   b.owner = p;
   if (p) {
     p.hasBall = true; p.holdT = 0; p.thinkT = m.tm[p.team].lv.think * (.6 + m.rng() * .6) + (.14 + m.rng() * .72) * (1 - pressure(m, p) * .8);
-    p.gotAt = m.t; p.run = null; p.psi = null; p.bd = null; b.target = null; b.shot = null; m.poss = p.team; p.touchCd = .1;
+    p.gotAt = m.t; p.run = null; p.tq = p.tu = null; b.target = null; b.shot = null; m.poss = p.team; p.touchCd = .1;
   }
 }
 
@@ -1831,9 +1831,10 @@ function decide(m, p) {
   p.wx = ddx; p.wz = ddz; p.wsp = dfree > 7 && p.stam > .15 && (pu > -20 || dfree > 10);
 }
 
-/* Condução: a bola fica presa ao ciclo da passada. O pé de apoio do drible toca uma vez por ciclo; entre um
- * toque e outro a bola rola um pouco à frente e o corpo a alcança. A folga (p.tA) cresce com a corrida e diminui
- * com o drible: é ela que abre a chance de desarme. players3d.js usa a mesma fase (p.gph) para o pé encontrar a bola. */
+/* Condução com física: a bola rola LIVRE no gramado, com atrito, e só muda de velocidade quando um pé bate nela.
+ * O toque é marcado uns instantes antes (p.tq: quando, que pé, para onde), para o pé chegar lá na tela, e ao acontecer
+ * dá à bola a velocidade com que ela estará à frente do corpo no toque seguinte. Um toque por passada; mudar de rumo,
+ * arrancar ou parar pede um toque extra na hora. p.tu guarda o último toque. players3d.js/keeper3d.js desenham o pé. */
 const GAIT_V = [0, 1.35, 3.4, 4.8, 7.4], GAIT_S = [1, 1.608, 2.6, 3.17, 4.4], GAIT_D = [.34, .4, .45, .49, .6], GAIT_D0 = [.36, .47, .54, .6, .78], LOOSE = .72;
 // quanto a bola está exposta ao bote, na escala de folga em que as disputas foram calibradas
 const exposed = (o, b) => { const s = hyp(b.x - o.x, b.z - o.z), v = hyp(o.vx, o.vz); const r = (s - gait(GAIT_D, v)) / LOOSE; return gait(GAIT_D0, v) + (r > 0 ? r * r / (r + .5) : r); };      // o avanço normal de cada toque não conta como bola exposta
@@ -1850,36 +1851,43 @@ function dribble(m, p, dx, dz, sprint, h) {
   const top = p.vtop * (sprint ? .92 + dr * .07 : .74 + dr * .07) * (busy ? .75 : 1) * (p.sk ? p.sk.v : 1);
   if (dist > 3.4) { setOwner(m, null); return; }
   if (!still) { dx /= dl; dz /= dl; }
-  if (dist > 1.55) { p.bd = null; chaseBall(p, b, Math.max(top, p.vtop * .8), h); return; }     // domínio longo: ainda vai buscar
+  if (dist > (busy ? 1.55 : 1.2)) { p.tq = null; b.slideTo = Math.max(b.slideTo, .3); chaseBall(p, b, Math.max(top, p.vtop * .8), h); return; }     // domínio longo: ainda vai buscar
   const want = still ? 0 : top * Math.min(1, .35 + dl * .65);
-  accel(p, dx * want, dz * want, h, p.sk ? p.sk.k : userOn(m) === p ? 1.25 : 1.1);
-  // toque: uma vez por ciclo, no instante em que o pé bom está à frente
-  const psi = (p.gph + (footOf(p) > 0 ? .5 : 1)) % 1;
-  if (p.psi == null || psi < p.psi - .5) {
-    const al = sp > .5 && !still ? (p.vx * dx + p.vz * dz) / sp : 1;
-    const turn = clamp((1 - al) * .6, 0, 1) * clamp((sp - 5) / 3.8, 0, 1) * (p.sk ? .3 : 1);            // cortar em velocidade solta a bola
-    const u = userOn(m) === p ? 1 - m.assist * .3 : 1;
-    p.tA = ((sprint ? .86 - dr * .3 : .5 - dr * .14) + turn * (.5 - dr * .3) + Math.abs(gauss(m)) * (sprint ? .16 : .05) * (1 - dr)) * clamp(sp / 6.5, .25, 1.15) * u * LOOSE;
-    touched(m, p); b.kick = null;
+  { // o corpo também vai atrás da bola: corrige o lado e não passa por cima dela
+    let vx = dx * want, vz = dz * want; if (!still && !busy) { const sd = clamp((sx * -dz + sz * dx) * 2.4, -1.4, 1.4), ah = sx * dx + sz * dz; const cut = sp > 2.5 ? (p.vx * dx + p.vz * dz) / sp : 1, k = (ah < .22 && p.vx * dx + p.vz * dz > 1 ? .86 : 1) * (cut < .8 && !p.sk ? .72 : 1); vx = vx * k - dz * sd; vz = vz * k + dx * sd; }
+    accel(p, vx, vz, h, p.sk ? p.sk.k : userOn(m) === p ? 1.25 : 1.1);
   }
-  p.psi = psi;
-  let D = still && sp < 1 ? .34 : gait(GAIT_D, sp) + (p.tA || 0) * Math.sin(Math.PI * Math.pow(psi, .68));
-  let L = footOf(p) * .12;
-  if (busy) { D = p.kick.kind === 'shoot' || p.kick.kind === 'lob' ? .56 : .48; L = footOf(p) * .16; }   // ajeita para o contato
-  // referência: o corpo como ele é desenhado, que gira com um pequeno atraso em relação ao rumo do motor
-  const ty = Math.atan2(p.fz, p.fx);
-  if (p.bd == null) { p.bd = clamp(sx * p.fx + sz * p.fz, .1, 1.2); p.byaw = p.byaw == null || m.t - (p.byT || 0) > .1 ? ty : p.byaw; }
-  const da = angDiff(ty, p.byaw) * (1 - Math.exp(-h * 14)); p.byaw += da; p.byT = m.t;
-  const bd = p.bd + (D - p.bd) * (1 - Math.exp(-h * 22)), dv = (bd - p.bd) / h; p.bd = bd;
-  const cx = Math.cos(p.byaw), cz = Math.sin(p.byaw), rx = cx * bd - cz * L, rz = cz * bd + cx * L, om = da / h;
-  // mola amortecida com aceleração limitada: a bola acompanha o pé sem trancos. Logo após o domínio a mola é mais macia.
-  const w = lerp(8, 17, clamp((m.t - (p.gotAt || 0)) / .4, 0, 1)), ex = p.x + rx - b.x, ez = p.z + rz - b.z;
-  let ax = (p.vx + cx * dv - rz * om - b.vx) * 2 * w + ex * w * w, az = (p.vz + cz * dv + rx * om - b.vz) * 2 * w + ez * w * w;
-  const al = hyp(ax, az), amx = 95; if (al > amx) { ax *= amx / al; az *= amx / al; }
-  const q = 1 / (1 + w * h);
-  b.vx += ax * h * q; b.vz += az * h * q;
-  if (b.y > R + .02) b.vy = Math.min(b.vy, 0); else b.vy = 0;
-  b.slideTo = 0; b.sx = b.sy = b.sz = 0; m.pred.dirty = true;
+  b.sx = b.sy = b.sz = 0; b.slideTo = .3; m.pred.dirty = true;
+  if (b.y > R + .02) b.vy = Math.min(b.vy, 0);
+  if (busy) { // armando chute ou passe: ajeita para o ponto da batida
+    p.tq = null;
+    const D = p.kick.kind === 'shoot' || p.kick.kind === 'lob' ? .56 : .48, L = footOf(p) * .16, w = 13, ex = p.x + p.fx * D - p.fz * L - b.x, ez = p.z + p.fz * D + p.fx * L - b.z;
+    let ax = (p.vx - b.vx) * 2 * w + ex * w * w, az = (p.vz - b.vz) * 2 * w + ez * w * w; const al = hyp(ax, az); if (al > 80) { ax *= 80 / al; az *= 80 / al; }
+    b.vx += ax * h / (1 + w * h); b.vz += az * h / (1 + w * h); return;
+  }
+  const bs = hyp(b.vx, b.vz), wx = dx * want, wz = dz * want, foot = footOf(p), lat = -sx * p.fz + sz * p.fx, since = m.t - (p.tu ? p.tu.t : -9);
+  if (p.tq && m.t >= p.tq.tc) { // o pé chegou: bate na bola, se ela estiver ao alcance da perna
+    const q = p.tq; p.tq = null;
+    if (dist < 1.05 && b.y < .5) {
+      const loose = still ? 0 : ((sprint ? .3 - dr * .16 : .04) + Math.abs(gauss(m)) * (sprint ? .14 : .04) * (1.1 - dr)) * clamp(sp / 6.5, .3, 1.15) * (userOn(m) === p ? 1 - m.assist * .4 : 1);
+      const T = q.T, D = still ? .36 : gait(GAIT_D, want) - .03 + loose, L = q.f * .1, ux = still ? p.fx : dx, uz = still ? p.fz : dz;
+      let ax = wx - p.vx, az = wz - p.vz; const al = hyp(ax, az), tr = Math.min(T, al / 13), k = al ? Math.min(1, 13 * T / al) : 0; ax *= k; az *= k;      // onde o corpo estará no próximo toque
+      const nx = p.x + p.vx * T + ax * (T - tr * .5) + ux * D - uz * L - b.x, nz = p.z + p.vz * T + az * (T - tr * .5) + uz * D + ux * L - b.z, n = hyp(nx, nz) || 1e-4;
+      const v = still ? Math.sqrt(2 * SLIDE * n) : n / T + .5 * SLIDE * T, ix = nx / n * v - b.vx, iz = nz / n * v - b.vz, il = hyp(ix, iz) || 1;
+      b.vx = nx / n * v; b.vz = nz / n * v; b.kick = null; touched(m, p);
+      p.tu = { t: m.t, f: q.f, x: b.x, z: b.z, nx: ix / il, nz: iz / il };
+    }
+  }
+  if (!p.tq) {
+    const cyc = gait(GAIT_S, sp) * p.height / 180 / Math.max(sp, 1), psi = (p.gph + (foot > 0 ? .5 : 1)) % 1, left = (1 - psi) * cyc, pe = Math.abs(lat) < .1 ? foot : Math.sign(lat);
+    const mark = (tc, T, f) => { const l = hyp(sx, sz) || 1; p.tq = { t0: m.t, tc: m.t + tc, T, f, nx: still ? -sx / l : dx, nz: still ? -sz / l : dz }; };
+    if (still) { if (since > .24 && (bs > .35 && bs > sp * .5 || hyp(sx - p.fx * .36, sz - p.fz * .36) > .2)) mark(.09, .25, pe); }
+    else {
+      const ahead = sx * dx + sz * dz, side = Math.abs(sx * -dz + sz * dx), cs = bs > .8 ? (b.vx * dx + b.vz * dz) / bs : 1, ag = p.sk ? .6 : 1;
+      if (since > .15 * ag && (cs < .93 || side > .3 && since > .22 || bs < want * .45 || ahead < .16)) mark(.075 * ag, p.sk ? .2 : .27, pe);
+      else if (left < .13 && since > .24) mark(Math.max(.05, left), clamp(cyc, .34, .62), foot);
+    }
+  }
 }
 function chaseBall(p, b, sp, h) {
   const tx = b.x + b.vx * .18 - p.x, tz = b.z + b.vz * .18 - p.z, l = hyp(tx, tz) || 1;
@@ -1996,7 +2004,7 @@ function playerThink(m, p, h) {
 
   if (b.owner === p) {
     if (b.held) return;
-    p.holdT += h; p.thinkT -= h;
+    p.holdT += h; p.thinkT -= h; if (p.thinkT <= 0 && hyp(b.x - p.x, b.z - p.z) > 1.12) p.thinkT = .01;
     if (!(p.kick && !p.kick.done) && p.thinkT <= 0) decide(m, p);
     dribble(m, p, p.wx || T.dir, p.wz || 0, p.wsp, h);
     turnBody(p, p.kick && !p.kick.done && p.kick.target ? p.kick.target.x - p.x : p.vx, p.kick && !p.kick.done && p.kick.target ? p.kick.target.z - p.z : p.vz, 12, h);
@@ -2540,7 +2548,7 @@ function userControl(m, p, h) {
   p.prot = mk ? (p.prot || 0) + h : 0;
   if (p.prot > .3) { dribble(m, p, 0, 0, false, h); turnBody(p, p.x - mk.x, p.z - mk.z, 7, h); p.holdT += h; return; }
   if (has && !busy && i.shootHeld && ml > .15 && Math.abs(m.tm[p.team].dir * FX - b.x) < 34 && i.mx * p.fx + i.mz * p.fz < ml * .5) {      // segurando o chute, o analógico mira: a corrida segue
-    const l = hyp(p.vx, p.vz), k = l > 1 ? .7 / l : 0; dribble(m, p, p.vx * k, p.vz * k, false, h); if (k) turnBody(p, p.vx, p.vz, 12, h); p.holdT += h; return;
+    const l = hyp(p.vx, p.vz), k = l > 1 ? 1 / l : 0; dribble(m, p, p.vx * k, p.vz * k, sprint, h); if (k) turnBody(p, p.vx, p.vz, 12, h); p.holdT += h; return;
   }
   if (has) {
     dribble(m, p, i.mx, i.mz, sprint, h);
@@ -2641,6 +2649,7 @@ function userAct(m, p) {
     return o;
   };
   if (has) {
+    if (!b.held && !m.restart && hyp(b.x - p.x, b.z - p.z) > 1.12) { q.t = Math.max(q.t, .1); return; }      // a bola correu à frente: alcança antes de bater
     if (b.y > .5 && !b.held) { // ainda descendo do peito ou da coxa: espera a altura do voleio
       const t = contactTime(q.kind); if (b.y + b.vy * t - G / 2 * t * t > (q.kind === 'shoot' ? .6 : .35)) { q.t = Math.max(q.t, .1); return; }
     }
