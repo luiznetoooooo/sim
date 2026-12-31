@@ -232,6 +232,14 @@
       var c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, dx = b.x - p.x, dz = b.z - p.z;
       S.bt = Math.sqrt(dx * dx + dz * dz) < 1.1 && b.y < 1.35 ? [(dx * c - dz * s) / hw, b.y / L.height, (dx * s + dz * c) / hw] : null;
     }
+    // o braço contrário abre alto na armação e varre para a frente; o tronco sai de cima da bola e a perna cruza o corpo depois dela
+    if (b && !(p.kick && p.kick.head)) {
+      var am = a.name === 'pass' ? 0.72 : 1, ab = sm((t + 0.24) / 0.17) * am, vr = sm(t / 0.2), cz = sm((t - 0.02) / 0.12) * (1 - sm((t - 0.2) / 0.22)) * am, O = f > 0 ? 11 : 7, M = f > 0 ? 7 : 11;
+      giro(q, O, 0, 0, 1, -f * (1.0 - 0.35 * vr) * ab); giro(q, O, 0, 1, 0, -f * (0.5 - 0.9 * vr) * ab); giro(q, M, 0, 0, 1, f * (0.4 + 0.25 * vr) * ab); giro(q, M, 0, 1, 0, f * 0.45 * ab);
+      var in2 = f * 0.15 * ab * (1 - 0.5 * vr); giro(q, 0, 0, 0, 1, in2); giro(q, B, 0, 0, 1, -in2); giro(q, 3, 0, 1, 0, f * (0.16 * (1 - vr) - 0.24 * vr) * ab);
+      if (cz > 0.01) giro(q, f > 0 ? 14 : 18, 0, 0, 1, -f * 0.34 * cz);
+      if (t > 0) S.rec = am;
+    }
     if (!S.bt || t > 0.45) return;
     var V = sm((S.bt[1] - 0.3) / 0.35) * sm((t + 0.24) / 0.2) * (1 - sm((t - 0.05) / 0.35)), T = S.bt, w = t < 0 ? sm((t + 0.13) / 0.11) : 1 - sm(t / 0.12);
     if (V > 0.02) { var g = f * 0.42 * V; giro(q, 0, 0, 0, 1, g); giro(q, B, 0, 0, 1, -g); giro(q, 1, 0, 0, 1, g * 0.35); giro(q, 7, 0, 0, 1, 0.6 * V); giro(q, 11, 0, 0, 1, -0.6 * V); }

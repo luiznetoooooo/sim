@@ -216,7 +216,7 @@
       if (p.length < 3) continue; var ar = 0; for (k = 0; k < p.length; k++) { var n = p[(k + 1) % p.length]; ar += p[k][0] * n[1] - n[0] * p[k][1]; } if (ar < 0) p.reverse();      // esquerda e direita dividem a textura: no mesmo sentido, uma não apaga a outra
       x.moveTo(p[0][0], p[0][1]); for (k = 1; k < p.length; k++) x.lineTo(p[k][0], p[k][1]); x.closePath();
     }
-    x.fill(); x.lineWidth = 1.5; x.strokeStyle = x.fillStyle; x.stroke();
+    x.fill(); x.lineJoin = 'round'; x.lineWidth = 1.5; x.strokeStyle = x.fillStyle; x.stroke();      // cantos redondos: em ponta, cada triângulo soltava um fiapo na borda da listra
   }
   // posição lateral no pano, seguindo a curva do tronco no lado (para listras e faixa retas)
   function across(x, y, z, u) { var a = Math.abs(x); if (a > 0.11) { var dz = Math.max(0, u < 400 ? 0.13 - z : z + 0.09) * sm01((a - 0.11) / 0.05) * clamp((1.38 - y) / 0.1, 0, 1); a = 0.11 + Math.hypot(a - 0.11, dz); } return x < 0 ? -a : a; }
@@ -1045,10 +1045,12 @@
         S.pr = (S.pr || 0) + ((p.prot > 0.3 ? 1 : 0) - (S.pr || 0)) * (1 - Math.exp(-dt * 9)); if (S.pr > 0.02) Keeper3D.protege(S, D, P, T1, sample, blend, S.pr);
         if (p.act && p.act.name === 'tropeco') Keeper3D.tropeco(P, p.act); else if (p.act && p.act.name === 'fall') Keeper3D.queda(P, p.act); else if (p.act) { S.pd = foot ? 1 : -1; Keeper3D.batida(p, m, S, L, S.yaw, P, J, D.man.par); }
       }
+      // postura de quem conduz: tronco sobre a bola, pés mais afastados e joelhos soltos; os braços abrem mais abaixo
+      if (!isGK) { S.bola += ((p.hasBall && !p.seat ? 1 : 0) - S.bola) * hk; var po = S.bola * (1 - S.actW * 0.8) * (1 - (S.sw || 0)); if (po > 0.01) { var pa = 0.05 + 0.02 * sm01((v - 2) / 3); preRot(P.q, 4, 1, 0, 0, 0.13 * po); preRot(P.q, NECK * 4, 1, 0, 0, -0.07 * po); preRot(P.q, 56, 0, 0, 1, pa * po); preRot(P.q, 72, 0, 0, 1, -pa * po); preRot(P.q, 64, 0, 0, 1, -pa * po); preRot(P.q, 80, 0, 0, 1, pa * po); } }
       if (!isGK && (p.hasBall && !p.act && !p.kick || S.tq && S.tq.w > 0.02) && S.lod < 2 && window.Keeper3D) { S.pd = foot ? 1 : -1; if (S.sw > 0.02) Keeper3D.sola(p, m, S, L, S.yaw, P, J, D.man.par); Keeper3D.toque(p, m, S, L, S.yaw, P, J, D.man.par, dt); }      // condução: o pé toca a bola a cada passada
       if (!isGK && S.lod < 2 && window.Keeper3D && (dbl || S.dr)) Keeper3D.drible(p, m, S, L, S.yaw, P, J, D.man.par, dt);
       // na curva os braços abrem para equilibrar, o de fora um pouco mais
-      var tl = (S.actW > 0.5 ? 0.25 : 1) * sm01((v - 2) / 2), tb = Math.min(0.3, Math.abs(S.lean) * 0.75) * tl; if (!isGK) { S.bola += ((p.hasBall ? 0.055 : 0) - S.bola) * hk; var ej = (1 - S.actW), eb = est.abre * ej + S.bola * tl; preRot(P.q, 28, 0, 0, 1, eb); preRot(P.q, 44, 0, 0, 1, -eb); preRot(P.q, 32, 0.755, 0.656, 0, -est.cot * ej); preRot(P.q, 48, 0.755, -0.656, 0, -est.cot * ej); } if (tb > 0.01) { preRot(P.q, 28, 0, 0, 1, tb * (S.lean > 0 ? 0.7 : 1.15)); preRot(P.q, 44, 0, 0, 1, -tb * (S.lean > 0 ? 1.15 : 0.7)); }
+      var tl = (S.actW > 0.5 ? 0.25 : 1) * sm01((v - 2) / 2), tb = Math.min(0.3, Math.abs(S.lean) * 0.75) * tl; if (!isGK) { var ej = (1 - S.actW), solto = sm01((v - 1) / 2) * ej, ab = Math.max(S.bola, S.rec = Math.max(0, (S.rec || 0) - dt * 1.5)), fora = (0.1 + 0.42 * ab) * solto, eb = est.abre * ej + (0.05 + 0.33 * ab) * solto; if (fora > 0.01) { preRot(P.q, 28, 0, 1, 0, fora); preRot(P.q, 44, 0, 1, 0, -fora); } preRot(P.q, 28, 0, 0, 1, eb); preRot(P.q, 44, 0, 0, 1, -eb); preRot(P.q, 32, 0.755, 0.656, 0, -est.cot * ej); preRot(P.q, 48, 0.755, -0.656, 0, -est.cot * ej); } if (tb > 0.01) { preRot(P.q, 28, 0, 0, 1, tb * (S.lean > 0 ? 0.7 : 1.15)); preRot(P.q, 44, 0, 0, 1, -tb * (S.lean > 0 ? 1.15 : 0.7)); }
       if (S.lod < 2 && window.Keeper3D && !isGK) Keeper3D.rente(S, P, J, D.man.par, dt, !p.seat && (!p.act || dbl || S.actUpper && S.actN !== 'celebrate') && !(p.kick && !p.kick.done));
       // pé de apoio fincado no gramado: some o deslize entre a passada e o deslocamento
       if (S.lod < 2 && window.Keeper3D && !(isGK && live)) Keeper3D.finca(p, S, L, P, J, D.man.par, dt, !p.seat && !p.kick && (!p.act || !A || S.actUpper || A.loop || S.actW < 0.05) && S.actN !== 'fe_giro' && S.actN !== 'sit' && S.actN !== 'gk_chao' && S.actN !== 'senta_chao' && S.actN !== 'fe_remo' ? (live && v > 2 && !p.act ? 2 : 1) : 0);

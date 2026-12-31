@@ -129,9 +129,9 @@ function create(camera) {
   /* Cobrança de falta: baixa, atrás da bola e um pouco para o lado, com a barreira e o gol inteiros no quadro */
   let naFalta = false;
   function falta(f) {
-    const gx = f.d * FX - f.x, l = Math.hypot(gx, f.z) || 1, ax = gx / l, az = -f.z / l, k = clamp((f.D - 17) / 17, 0, 1), rec = 9, lado = 1.3;
-    pos.set(f.x - ax * rec - az * lado, 2.75 + k * 0.3, f.z - az * rec + ax * lado);
-    look.set(f.d * FX, 0.05, f.z * 0.12); fov = lerp(35, 29, k);
+    const gx = f.d * FX - f.x, l = Math.hypot(gx, f.z) || 1, ax = gx / l, az = -f.z / l, k = clamp((f.D - 17) / 17, 0, 1), rec = 12.6, lado = 0.1 * (f.pe || 1);      // bem atrás da bola: batedor, barreira e gol inteiros à vista
+    pos.set(f.x - ax * rec - az * lado, 3.0 + k * 0.4, f.z - az * rec + ax * lado);
+    look.set(f.d * FX, 0.05, f.z * 0.12); fov = lerp(34, 28, k);
   }
 
   function setFov(v) {

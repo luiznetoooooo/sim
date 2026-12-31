@@ -13,7 +13,7 @@ const INFO = {
   passe: { name: 'Passe no alvo', n: 8, goal: 'Acerte o companheiro com o círculo amarelo.', tips: ['Mire com o analógico e toque em Passe.', 'Quanto mais rápido o passe, mais pontos.', 'Da quinta bola em diante entra um marcador.'] },
   drible: { name: 'Cones', goal: 'Passe com a bola por todos os portões, na ordem.', tips: ['O próximo portão fica amarelo.', 'Derrubar um cone custa 1 segundo.', 'Perder a bola custa 3 segundos.'] },
   arranque: { name: 'Arranque', goal: 'Conduza em velocidade até o último portão.', tips: ['Empurre o analógico além do aro para correr.', 'O próximo portão fica amarelo.', 'Perder a bola custa 3 segundos.'] },
-  falta: { name: 'Cobrança de falta', n: 5, goal: 'Cinco faltas, com barreira e goleiro.', tips: ['Mire com o analógico e segure Chute para dar força.', 'No canto vale 100. No meio do gol, 85.', 'Você tem 9 segundos em cada cobrança.'] },
+  falta: { name: 'Cobrança de falta', n: 5, goal: 'Cinco faltas, com barreira e goleiro.', tips: ['Mire com o analógico e segure Chute para dar força.', 'No canto vale 100. No meio do gol, 85.', 'Você tem 15 segundos em cada cobrança.'] },
   desarme: { name: 'Desarme', n: 5, goal: 'Tome a bola antes que o atacante passe da linha vermelha.', tips: ['Segure Pressão para fechar e dar o bote.', 'Falta não pontua. Desarme rápido vale mais.', 'Segurar o atacante até o fim vale 50.'] }
 };
 const VEST = { shirt: '#ff7a1a', shirt2: '#ff7a1a', pattern: 'solid', shorts: '#22262b', socks: '#22262b', num: '#ffffff' };
@@ -42,11 +42,11 @@ function create(id) {
     m = match; u = m.userPlayer; const own = m.players.find(p => p.team === 0 && p.line === 'G'); gk = m.players.find(p => p.team === 1 && p.line === 'G');
     const a = m.players.filter(p => p.team === 0 && p !== u && p !== own), b = m.players.filter(p => p.team === 1 && p !== gk);
     if (id === 'passe') { mates = a.slice(-4); foes = b.slice(4, 5); }
-    if (id === 'falta') foes = b.slice(0, 3);
+    if (id === 'falta') foes = b.slice(0, 4);
     if (id === 'desarme') foes = b.slice(-1);
     m.subsOn = false;
     for (const p of m.players) p.onPitch = p === u || p === own || p === gk || mates.includes(p) || foes.includes(p);
-    Engine.setLive(m, true); m.alta = id === 'falta'; if (shoot) m.tm[1].lv = { ...m.tm[1].lv, gk: m.tm[1].lv.gk * (id === 'falta' ? .7 : .8) };   // goleiro de treino
+    Engine.setLive(m, true); if (shoot) m.tm[1].lv = { ...m.tm[1].lv, gk: m.tm[1].lv.gk * (id === 'falta' ? .7 : .8) };   // goleiro de treino
     if (run) course();
     next();
   }
@@ -70,8 +70,9 @@ function create(id) {
     if (shoot) {
       const [x, z] = (id === 'chute' ? KICK : FREE)[S.i], [fx, fz] = facing(x, z, FX, 0);
       put(u, x - fx * .6, z - fz * .6, fx, fz); put(gk, 51.3, z * .1, -1, 0); gk.act = null; putBall(x, z);
-      foes.forEach((p, i) => { const o = (i - 1) * .72 + (z > 0 ? -.7 : .7); put(p, x + fx * 9.2 - fz * o, z + fz * 9.2 + fx * o, -fx, -fz); });
+      foes.forEach((p, i) => { const o = (i - 1.5) * .66 + (z > 0 ? -.7 : .7); put(p, x + fx * 9.2 - fz * o, z + fz * 9.2 + fx * o, -fx, -fz); p.tx0 = p.x; p.tz0 = p.z; p.fx0 = -fx; p.fz0 = -fz; });
       m.cut++;
+      if (id === 'falta') { Engine.falta(m, 0, x, z); u.x = 1e3; }      // cobrança de verdade: espera atrás da bola e corre para bater
     } else if (id === 'passe') {
       if (!S.i) { put(u, 0, 0, 1, 0); mates.forEach((p, i) => { const [x, z] = SPOT[i]; put(p, x, z, ...facing(x, z, 0, 0)); }); m.cut++; }
       else for (const p of mates) { p.hasBall = false; p.kick = null; }
@@ -115,11 +116,9 @@ function create(id) {
     if (id === 'passe') mates.forEach((p, i) => hold(p, ...SPOT[i]));
     if (id === 'passe' && S.i < 4) hold(foes[0], 40, -30);
     if (id === 'falta') {
-      foes.forEach(p => hold(p, p.tx0 = S.t === 0 ? p.x : p.tx0, p.tz0 = S.t === 0 ? p.z : p.tz0));
-      if (S.t === 0) { S.ux = u.x; S.uz = u.z; S.bx = b.x; S.bz = b.z; }
-      if (S.shotT < 0 && S.state === 'jogo' && !b.kick) { if (!u.kick) hold(u, S.ux, S.uz); b.x = S.bx; b.z = S.bz; b.y = .11; b.vx = b.vy = b.vz = 0; }
+      foes.forEach(p => { hold(p, p.tx0, p.tz0); p.fx = p.fx0; p.fz = p.fz0; });
     }
-    S.t += dt;
+    if (!(id === 'falta' && m.restart && !m.restart.ready)) S.t += dt;
     if (S.state === 'fim') { S.wait -= dt; if (S.wait <= 0) next(); hudTick(); return; }
     if (S.state !== 'jogo') return;
     if (run) stepCourse(b, dt);
@@ -128,9 +127,9 @@ function create(id) {
       if (m.phase === 'goal') { const c = Math.abs(b.z) > 2.1; score(c ? 1 : .85, c ? 'Gol no canto! 100' : 'Gol! 85'); }
       else if (news.includes('save') || b.held && b.owner === gk) score(S.shotT < 0 ? 0 : .5, S.shotT < 0 ? 'O goleiro ficou com a bola' : 'Defendeu! 50', false);
       else if (news.includes('post')) S.post = S.i;
-      else if (m.phase !== 'play' || S.shotT >= 0 && S.t - S.shotT > 2.6) { const post = S.post === S.i; score(S.shotT < 0 ? 0 : post ? .5 : .1, post ? 'Na trave! 50' : S.shotT < 0 ? 'Bola fora' : 'Não entrou. 10', false); }
+      else if (m.phase !== 'play' && !m.restart || S.shotT >= 0 && S.t - S.shotT > 2.6) { const post = S.post === S.i; score(S.shotT < 0 ? 0 : post ? .5 : .1, post ? 'Na trave! 50' : S.shotT < 0 ? 'Bola fora' : 'Não entrou. 10', false); }
       else if (S.shotT < 0 && id === 'chute' && b.x > 44.5) score(0, 'Passou da linha sem chutar', false);
-      else if (S.shotT < 0 && S.t > (id === 'chute' ? 6 : 9) && !u.kick) score(0, 'Tempo esgotado', false);
+      else if (S.shotT < 0 && S.t > (id === 'chute' ? 6 : 15) && !u.kick && !(m.restart && m.restart.run)) score(0, 'Tempo esgotado', false);
     } else if (id === 'passe') {
       const t = S.target, near = b.kick && !u.hasBall && hyp(b.x - t.x, b.z - t.z) < 1.5 && b.y < 2;
       if (b.owner === t || near) { const v = S.t < 3 ? 1 : S.t < 4.5 ? .85 : .7; score(v, `Certo! ${Math.round(v * 100)}`, true); }
@@ -195,7 +194,7 @@ function create(id) {
     e.innerHTML = Array.from({ length: I.n }, (_, i) => { const v = S.pts[i]; return `<i class="${v == null ? (i === S.pts.length ? 'now' : '') : v >= .7 ? 'ok' : v > .2 ? 'mid' : 'no'}"></i>`; }).join('');
   }
   function hudTick() {
-    const e = $('.tr-time'); if (!e) return; const lim = { chute: 6, falta: 9, passe: 7, desarme: 12 }[id];
+    const e = $('.tr-time'); if (!e) return; const lim = { chute: 6, falta: 15, passe: 7, desarme: 12 }[id];
     const t = run ? sec(S.t + S.pen) : S.shotT >= 0 || S.state !== 'jogo' ? '' : sec(lim - S.t); if (e.textContent !== t) e.textContent = t;
     if (!run) e.classList.toggle('low', lim - S.t < 2);
     if (ring && S.target) { ring.position.x = S.target.x; ring.position.z = S.target.z; ring.scale.setScalar(1 + Math.sin(S.t * 7) * .08); }

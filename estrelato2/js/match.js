@@ -118,7 +118,7 @@ function createMarks(scene) {
       const bd = b ? camera.position.distanceTo(tag.position.set(b.x, b.owner ? 2.35 : b.y + 0.75, b.z)) : 0;
       tag.visible = !!(show && b && bd > 20 && !(u && u.hasBall));
       if (tag.visible) { tag.scale.setScalar(clamp(bd / 26, 0.8, 2.2)); tag.quaternion.copy(camera.quaternion); }
-      me.visible = cur.visible = !!(show && u && u.onPitch !== false);
+      me.visible = cur.visible = !!(show && u && u.onPitch !== false);      // na falta, só a mira
       if (me.visible) {
         const d = camera.position.distanceTo(me.position), k = clamp(d / 15, 1, 2.4);
         me.position.x = u.x; me.position.z = u.z; me.scale.setScalar(clamp(k, 1, 1.5));
@@ -243,7 +243,7 @@ async function start(opts) {
     m: vm, home, away, competition: [opts.competition, opts.label].filter(Boolean).join(', '), settings: st, userSubIn: opts.userSubIn, userOut: !!opts.userOut,
     toLocal: (x, y) => screenToLocal(x, y, root),
     project,
-    aim: (k, tipo) => Engine.shotPreview(m, k, tipo), aimPass: (kind, k) => Engine.passPreview(m, kind, k), falta: () => m.fkv || null, faltaPath: (k, a) => Engine.faltaPath(m, k, a), ideal: Engine.FK_IDEAL,
+    aim: (k, tipo) => Engine.shotPreview(m, k, tipo), treino: !!opts.drill, aimPass: (kind, k) => Engine.passPreview(m, kind, k), falta: () => m.fkv || null, faltaPath: (k, a) => Engine.faltaPath(m, k, a), ideal: Engine.FK_IDEAL,
     formSlot: (t, i) => { const f = Engine.FORMS && Engine.FORMS[t.formation]; return f && f[i] ? f[i][0] : null; },
     cameras: CameraRig.MODES, getCamera: () => rig.mode, getFree: () => rig.free, setFree: v => rig.setFree(v), orbit: (dx, dy, zoom) => rig.orbit(dx, dy, zoom), orbitEnd: () => rig.orbitEnd(), setCamera: id => { rig.setMode(id); st.camera = id; if (opts.settings) opts.settings.camera = id; },
     getSound: () => audio.on, setSound: v => { audio.set(v); st.sound = v; if (opts.settings) opts.settings.sound = v; },
@@ -611,7 +611,7 @@ async function start(opts) {
       if (referee && !(director.kind === 'cena' && cenas && cenas.juiz)) { referee.root.visible = director.kind !== 'replay' && director.kind !== 'cena' && !(play && Math.hypot(refP.x - camera.position.x, refP.z - camera.position.z) < 3.5); if (referee.root.visible && !paused) { moveReferee(viewDt); referee.update(refP, vm, viewDt, camera); } }
       if (brinca && models.get(vm.userPlayer)) Players3D.bolaNoPe(models.get(vm.userPlayer), vm.userPlayer, vb);
       ball.update(vb, viewDt, camera, director.kind === 'cena');
-      marks.update(vm.userPlayer, play && target, camera, real, play, vb);
+      marks.update(vm.userPlayer, play && target, camera, real, play && !(m.fkv), vb);
       if (clima) clima.update(viewDt, camera, director.kind === 'jogo' ? m : null);
       if (stadium.update) stadium.update(viewDt, vm); mira(director.kind === 'cena' || director.kind === 'replay' || director.kind === 'gol' && director.cut);
       if (stadium.setShadowFocus && cenas && cenas.foco && renderer.shadowMap.enabled) stadium.setShadowFocus(clamp(cenas.foco.x, -50, 50), clamp(cenas.foco.z, -30, 30), foco ? (foco < 6 ? 7 : foco < 14 ? 14 : 30) : 30);

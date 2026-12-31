@@ -701,7 +701,7 @@ function shotHeight(m, pw, D, tipo, low) {
   if (low) return tipo === 'colocado' ? .22 : .13;
   if (tipo === 'rasteiro') return .13;
   if (tipo === 'colocado' && !m.restart) return .35 + pw * .75;
-  const y = m.restart || m.alta ? .22 + 2.55 * pw * pw * (.9 + D * .006) : .2 + (.95 * pw * pw + 30 * Math.max(0, pw - .8) ** 2) * (.9 + D * .006); return lerp(y, Math.min(y, 2.15), m.assist * .5);
+  const y = m.restart ? .22 + 2.55 * pw * pw * (.9 + D * .006) : .2 + (.95 * pw * pw + 30 * Math.max(0, pw - .8) ** 2) * (.9 + D * .006); return lerp(y, Math.min(y, 2.15), m.assist * .5);
 }
 // Mira do usuário: analógico agora; se ele acabou de largar, vale a última direção; senão o corpo
 function userAim(m, p) {
@@ -969,8 +969,8 @@ function faltaAtiva(m) {
   const u = userOn(m), b = m.ball, r = m.restart; if (!u || !m.live) return null;
   const d = m.tm[u.team].dir, D = hyp(d * FX - b.x, b.z);
   if (r) { if (r.kind !== 'freekick' || !r.userTakes || !r.ready || !r.danger || D > 34) return null; }
-  else if (!m.alta || b.kick || m.phase !== 'play') return null;
-  return { x: b.x, z: b.z, d, D, bate: !!(r && r.run) || !!(u.kick && !u.kick.done), ajuda: m.assist };
+  else return null;
+  return { x: b.x, z: b.z, d, D, pe: footOf(u), bate: !!(r && r.run) || !!(u.kick && !u.kick.done), ajuda: m.assist };
 }
 function faltaTiro(m, p, pw, a) {
   const b = m.ball, d = m.tm[p.team].dir, v = 17 + pw * 11.5 + p.a.shoot * 3.5, curl = -(a.c || 0) * (50 + p.a.shoot * 34), back = 5;
@@ -1357,7 +1357,7 @@ function placeSetPiece(m) {
     let wall = 0;
     const md = def.slice().sort((a, b) => (a.line === 'A') - (b.line === 'A') || b.a.defend - a.a.defend);
     if (!corner && gd < 34) {
-      wall = Math.abs(rw) < 13 ? 4 : Math.abs(rw) < 20 ? 3 : 2;
+      wall = Math.abs(rw) < 13 ? 5 : Math.abs(rw) < 20 ? 3 : 2;
       const ux = (FX - ru) / gd, uw = -rw / gd;
       const ws = md.splice(3, wall);
       ws.forEach((p, i) => { const s = (i - (wall - 1) / 2) * .62 - sd * .8; go(p, ru + ux * 9.3 - uw * s, rw + uw * 9.3 + ux * s); p.inWall = true; });
@@ -1369,6 +1369,8 @@ function placeSetPiece(m) {
       else go(p, 16, (i - 8.5) * 14);
     });
     go(gkD, FX - 1.0, corner ? -sd * .6 : -sd * .5);
+    if (!corner && gd < 34 && r.taker && back[3] && tall[8]) { const ux = (FX - ru) / gd, uw = -rw / gd, s = d * footOf(r.taker) * 2.6; go(tall[8], ru - ux * 1.2 + uw * -s, rw - uw * 1.2 + ux * s); }      // um companheiro do outro lado da bola, para enganar a barreira
+    if (!corner && gd < 34) { let k = 0; const ux = (FX - ru) / gd, uw = -rw / gd; for (const p of m.players) { if (!p.set || p.inWall || p === gkD || p === r.taker || p === tall[8]) continue; const eu = d * p.tx - ru, ew = d * p.tz - rw, al = eu * ux + ew * uw, s = ew * ux - eu * uw; if (al > -13 && al < 12 && Math.abs(s) < 4.6) { const S = (s < 0 ? -1 : 1) * (4.7 + (k++ % 3) * .9), L = al < 3 ? 11 + k % 2 : Math.max(al, 9.4); go(p, ru + ux * L - uw * S, rw + uw * L + ux * S); } } }      // ninguém tapa a bola, a barreira nem a câmera
     return;
   }
   if (r.kind === 'goalkick') {
@@ -1404,7 +1406,7 @@ function restartTick(m, h) {
   else { const l = hyp(d * FX - r.x, r.z) || 1; ax = (d * FX - r.x) / l; az = -r.z / l; }
   const off = r.kind === 'throwin' ? .15 : r.kind === 'penalty' || r.danger ? .75 : .55;
   const corre = r.danger && (r.kind === 'penalty' || r.kind === 'freekick'), pe = footOf(p), kx = r.x - ax * off, kz = r.z - az * off, vaiC = corre && !r.hit;
-  const px = vaiC ? r.x - ax * 3 + az * pe * 1.15 : kx, pz = vaiC ? r.z - az * 3 - ax * pe * 1.15 : kz;      // espera atrás da bola, do lado que abre o pé bom
+  const lg = r.kind === 'freekick' ? [3.1, 2.3] : [3, 1.15], px = vaiC ? r.x - ax * lg[0] + az * pe * lg[1] : kx, pz = vaiC ? r.z - az * lg[0] - ax * pe * lg[1] : kz;      // espera atrás da bola, do lado que abre o pé bom
   if (vaiC) { const l = hyp(r.x - px, r.z - pz); ax = (r.x - px) / l; az = (r.z - pz) / l; }
   if (r.run) { // passos até a bola; bate ao chegar
     const c = r.run, dx = kx - p.x, dz = kz - p.z, l = hyp(dx, dz), v = Math.min(4.9, 1.4 + (c.t += h) * 9);
@@ -1971,6 +1973,7 @@ function decide(m, p) {
  * arrancar ou parar pede um toque extra na hora. p.tu guarda o último toque. players3d.js/keeper3d.js desenham o pé. */
 // GAIT_V/GAIT_S têm de ser iguais às marchas de players3d.js (GAITS): é a mesma passada, senão o pé patina
 const GAIT_V = [0, 1.35, 3.4, 4.8, 8.6], GAIT_S = [1, 1.56, 2.52, 3.03, 4.6], GAIT_D = [.34, .42, .48, .52, .6], GAIT_D0 = [.36, .47, .54, .6, .83], LOOSE = .72;
+const LADO = .2;      // a bola corre na linha de fora do pé bom, à vista de quem olha por trás, e não escondida entre as pernas
 const passo = v => gait(GAIT_S, v) * (1 + Math.max(0, v - 8.6) * .09);
 // quanto a bola está exposta ao bote, na escala de folga em que as disputas foram calibradas
 const exposed = (o, b) => { const s = hyp(b.x - o.x, b.z - o.z), v = hyp(o.vx, o.vz); const r = (s - gait(GAIT_D, v)) / LOOSE; return gait(GAIT_D0, v) + (r > 0 ? r * r / (r + .5) : r); };      // o avanço normal de cada toque não conta como bola exposta
@@ -1997,7 +2000,7 @@ function dribble(m, p, dx, dz, sprint, h) {
   const mvx = sp > .1 ? p.vx / sp : dx, mvz = sp > .1 ? p.vz / sp : dz, volta = !still && !busy && !p.sk && sp > 2.4 && mvx * dx + mvz * dz < -.35;
   p.volta = volta;
   { // o corpo também vai atrás da bola: corrige o lado e não passa por cima dela
-    let vx = dx * want, vz = dz * want; if (!still && !busy) { const sd = clamp((sx * -dz + sz * dx - footOf(p) * .1) * 2.4, -1.4, 1.4), ah = sx * dx + sz * dz; const cut = sp > 2.5 ? (p.vx * dx + p.vz * dz) / sp : 1, k = (ah < .22 && p.vx * dx + p.vz * dz > 1 ? .86 : 1) * (cut < .8 && !p.sk ? .72 : 1); vx = vx * k - dz * sd; vz = vz * k + dx * sd; }
+    let vx = dx * want, vz = dz * want; if (!still && !busy) { const sd = clamp((sx * -dz + sz * dx - footOf(p) * LADO) * 2.4, -1.4, 1.4), ah = sx * dx + sz * dz; const cut = sp > 2.5 ? (p.vx * dx + p.vz * dz) / sp : 1, k = (ah < .22 && p.vx * dx + p.vz * dz > 1 ? .86 : 1) * (cut < .8 && !p.sk ? .72 : 1); vx = vx * k - dz * sd; vz = vz * k + dx * sd; }
     if (volta) { vx = -mvx * .5; vz = -mvz * .5; }
     accel(p, vx, vz, h, p.sk ? p.sk.k : userOn(m) === p ? 1.25 : 1.1);
   }
@@ -2020,7 +2023,7 @@ function dribble(m, p, dx, dz, sprint, h) {
     const q = p.tq; p.tq = null;
     if (dist < 1.05 && b.y < .5) {
       const loose = still ? 0 : ((sprint ? .2 - dr * .13 : .02) + Math.abs(gauss(m)) * (sprint ? .11 : .03) * (1.1 - dr)) * clamp(sp / 6.5, .3, 1.15) * (userOn(m) === p ? 1 - m.assist * .4 : 1);
-      const T = still || p.sk ? q.T : proxPasso(p, sp, .13), D = still ? .36 : gait(GAIT_D, want) - .03 + loose, L = footOf(p) * .1, ux = still ? p.fx : dx, uz = still ? p.fz : dz;
+      const T = still || p.sk ? q.T : proxPasso(p, sp, .13), D = still ? .36 : gait(GAIT_D, want) - .03 + loose, L = footOf(p) * LADO, ux = still ? p.fx : dx, uz = still ? p.fz : dz;
       let ax = wx - p.vx, az = wz - p.vz; const al = hyp(ax, az), AK = ax * p.vx + az * p.vz > 0 && sp > 1 ? 8 : 13, tr = Math.min(T, al / AK), k = al ? Math.min(1, AK * T / al) : 0; ax *= k; az *= k;      // onde o corpo estará no próximo toque
       const nx = p.x + p.vx * T + ax * (T - tr * .5) + ux * D - uz * L - b.x, nz = p.z + p.vz * T + az * (T - tr * .5) + uz * D + ux * L - b.z, n = hyp(nx, nz) || 1e-4;
       const v = still ? Math.sqrt(2 * SLIDE * n) : n / T + .5 * (ROLL + K_DRAG * n * n / (T * T)) * T, ix = nx / n * v - b.vx, iz = nz / n * v - b.vz, il = hyp(ix, iz) || 1;
@@ -3209,7 +3212,7 @@ function result(m) {
 }
 
 return { FORMS, LINE, ATTRS, FX, FZ, DT, GH, GBAR, R_BALL: R, NET, W_ROLE, LEVELS, ACT, overallOf, vmaxOf,
-  createMatch, penalti: (m, team, quem) => { m.phase = 'play'; startRestart(m, 'penalty', team, m.tm[team].dir * (FX - 11), 0); if (quem) setTaker(m, quem); return m.restart; }, setTaker, advertir, step, setInput, shotPreview, passPreview, faltaAtiva, faltaPath, FK_IDEAL, setLive, stage, passeEm, afina, promete, offsideU, bestPass, encontro: (m, p) => meet(m, p, 0, 1.6), result, simulateToEnd };
+  createMatch, falta: (m, team, x, z) => { m.phase = 'play'; startRestart(m, 'freekick', team, x, z, { vitima: userOn(m) }); return m.restart; }, penalti: (m, team, quem) => { m.phase = 'play'; startRestart(m, 'penalty', team, m.tm[team].dir * (FX - 11), 0); if (quem) setTaker(m, quem); return m.restart; }, setTaker, advertir, step, setInput, shotPreview, passPreview, faltaAtiva, faltaPath, FK_IDEAL, setLive, stage, passeEm, afina, promete, offsideU, bestPass, encontro: (m, p) => meet(m, p, 0, 1.6), result, simulateToEnd };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Engine;

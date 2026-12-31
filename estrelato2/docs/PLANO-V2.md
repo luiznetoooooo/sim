@@ -46,3 +46,12 @@ Próximo: rival, goleiro (poses), rostos/cabelo HD, estádio, capa de jornal, mo
 - Melhores momentos: cartão grande e contagem sempre, sem pular.
 - Modo Técnico guardado: `js/tecnico*.js` e `css/tecnico.css` ficam no repositório, sem ligação no index.
 - Faltas medidas (36 cobranças por tipo): canto reto 47% no Amador, 25% no médio, 8% no máximo; por fora da barreira com efeito, 25 a 31%.
+
+## Rodada dos vídeos do PES 21 (31/12, 16:30)
+Referências do usuário: condução/passe/chute (Rumo ao Estrelato) e cobrança de falta.
+- Condução: bola na linha de fora do pé bom (`LADO` .2 no engine), tronco inclinado, pés afastados, braços abertos (`S.bola` em players3d).
+- Passe/chute/lançamento: braço contrário alto, tronco sai da bola, perna cruza (`Keeper3D.batida`), braços abertos na recuperação (`S.rec`).
+- Falta: o treino usava bola dominada, sem cobrança real; agora `Engine.falta` faz a cobrança de verdade. Câmera 12,6 m atrás, batedor na diagonal, companheiro do outro lado, barreira de 5, área da mira livre.
+- Listras: `band()` com cantos redondos (os fiapos eram a junção em ponta). Cena da camisa refeita (pose `mostra`, plano final).
+- Medido: falta curva por fora 42/33/28% (dif 0/2/4), meio até 6%; 70x70 1,3 x 1,8 (antes 1,2 x 2,1).
+- Tentado e descartado: empurrar mais o calção para dentro da camisa (abre furos no calção). A barra ainda serrilha com a coxa muito alta; a listra da manga ainda não é perfeita.

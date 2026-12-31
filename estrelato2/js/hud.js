@@ -390,7 +390,7 @@ function mount(root, ctx) {
     const tg = m.ball.target, vem = p && !ow && !m.restart && tg && tg.ref === p.ref;       // passe a caminho dele
     const rs = m.restart, fv = p && ctx.falta ? ctx.falta() : null, meu = rs && p && rs.team === tm && (rs.userTakes ?? Math.hypot(p.x - m.ball.x, p.z - m.ball.z) < 2);
     mira(fv, dt);
-    const want = fv ? (rs ? 'falta' : 'treino') : meu ? { penalty: 'penalti', freekick: rs.danger && Math.hypot(52.5 - Math.abs(rs.x), rs.z) < 34 ? 'falta' : 'longe', corner: 'escanteio', throwin: 'lateral', goalkick: 'longe' }[rs.kind] || 'mine'
+    const want = fv ? (rs && !ctx.treino ? 'falta' : 'treino') : meu ? { penalty: 'penalti', freekick: rs.danger && Math.hypot(52.5 - Math.abs(rs.x), rs.z) < 34 ? 'falta' : 'longe', corner: 'escanteio', throwin: 'lateral', goalkick: 'longe' }[rs.kind] || 'mine'
       : p && (p.hasBall || vem || (ow && ow.ref === p.ref)) ? 'mine'
       : m.restart ? (m.restart.team === tm ? ((m.restart.userTakes ?? (p && Math.hypot(p.x - m.ball.x, p.z - m.ball.z) < 2)) ? 'mine' : 'ours') : 'theirs')
       : ow ? (ow.team === tm ? 'ours' : 'theirs') : m.free ? 'solta' : ((m.side ?? m.poss ?? m.ball.lastTouchTeam) === tm ? 'ours' : 'theirs');
@@ -439,9 +439,9 @@ function mount(root, ctx) {
   function desenhaFalta(f, k) {
     const on = !!(f && fk && !f.bate && !cinema); fkSvg.classList.toggle('on', on); fkSvg.classList.toggle('carga', on && k > 0); fkBar.classList.toggle('on', on); if (!on) return;
     fkF.style.transform = `scaleX(${k})`; fkBar.classList.toggle('forte', !!ctx.ideal && k > ctx.ideal[1]); fkE.style.left = 50 + fk.c * 44 + '%';
-    const L = ctx.faltaPath(k || 0.55, fk); if (!L) return;
+    const L = ctx.faltaPath(k || 0.55, fk); if (!L) return; L[0][1] = 0.11;
     const n = Math.max(3, Math.round(L.length * (0.62 + 0.38 * (f.ajuda ?? 1)))), P = [];
-    for (let i = 1; i < n && i < L.length; i++) { const q = ctx.project(L[i][0], L[i][1], L[i][2]); if (!q.behind) P.push(q.x.toFixed(1) + ',' + q.y.toFixed(1)); }
+    for (let i = 0; i < n && i < L.length; i++) { const q = ctx.project(L[i][0], L[i][1], L[i][2]); if (!q.behind) P.push(q.x.toFixed(1) + ',' + q.y.toFixed(1)); }
     fkL[0].setAttribute('points', P.join(' ')); fkL[1].setAttribute('points', P.join(' '));
     const g = ctx.project(f.d * 52.5, fk.y, fk.z); fkMira = g.behind ? null : g;
   }
