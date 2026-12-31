@@ -1,0 +1,4 @@
+global.window=global;const O=process.env.O,R=process.env.JSR;for(const s of 'abcd')require(R+'data/serie-'+s+'.js');require(O+'rating.js');const A=require(O+'career.js');
+let C=A.newCareer({name:'T',pos:'ST',foot:'R',height:180,app:{},country:'BRA',division:'A',clubId:A.startOffers({division:'A',pos:'ST'})[0].clubId,seed:7,settings:{}});for(let i=0;i<12;i++){const f=A.nextFixture(C);A.applyResult(C,f,A.simulateMatch(C,f))}const j=JSON.stringify(C);
+for(const f of ['patrocinios','continental','aparencia'])require(R+'data/'+f+'.js');require(R+'rating.js');const K=require(R+'career.js');C=K.migrate(JSON.parse(j));console.log('migrou',!!C,K.chapters(C).filter(c=>c.done).length,K.groups(C,'LIB').length);
+let s=0,n=0;while(s<2&&n++<200){const f=K.nextFixture(C);const r=K.applyResult(C,f,K.simulateMatch(C,f));if(r.seasonEnd){s++;console.log(r.seasonEnd.season,Object.keys(r.seasonEnd.champions).join(),K.groups(C,'LIB').length)}}

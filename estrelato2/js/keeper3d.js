@@ -1,0 +1,234 @@
+/* Keeper3D — escolha do clipe de goleiro pela altura e pelo lado da bola, e mãos que vão até ela.
+ * O motor manda em p.act.k: at = segundos até o contato, y = altura da bola, e = alcance lateral (m).
+ * Nos clipes, a fase 0.40 é a mão na bola, 0.60 o corpo no chão e 1 de pé. */
+(function () {
+  'use strict';
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function sm(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+  var OWN = { dive_l: 1, dive_r: 1, save: 1, punch: 1, 'catch': 1 };
+  var PROPRIA = { gkpe: 1, gkes: 1, gkmao: 1 };      // poses montadas aqui, sem clipe
+  var D0 = { at: 0.35, y: 1, e: 1.25 };
+
+  function phase(a) {
+    var k = a.k || D0, t = a.t, at = k.at, dive = a.name.charCodeAt(0) === 100;
+    if (t < at) return 0.4 * Math.pow(t / at, 0.85);
+    if (!dive || k.e < 0.7) return clamp(0.4 + 0.6 * (t - at) / Math.max(0.1, a.dur - at), 0, 1);
+    if (t < at + 0.24) return 0.4 + 0.2 * (t - at) / 0.24;
+    return clamp(0.6 + 0.4 * (t - at - 0.24) / Math.max(0.1, a.dur - at - 0.24), 0, 1);
+  }
+  function giro(q, j, x, y, z, a) { var s = Math.sin(a / 2); mul(q1, [x * s, y * s, z * s, Math.cos(a / 2)], get(q2, q, j)); q[j * 4] = q1[0]; q[j * 4 + 1] = q1[1]; q[j * 4 + 2] = q1[2]; q[j * 4 + 3] = q1[3]; }
+  function reta(q, j, w) { var k = j * 4, s = q[k + 3] < 0 ? -1 : 1, i, l = 0; for (i = 0; i < 4; i++) { q[k + i] = q[k + i] * s * (1 - w) + (i === 3 ? w : 0); l += q[k + i] * q[k + i]; } l = 1 / Math.sqrt(l); for (i = 0; i < 4; i++) q[k + i] *= l; }
+  function perna(q, A, w) { for (var i = 0; i < 3; i++) reta(q, A + i, w); }
+  function braco(q, h, abre, frente, dobra, w) { // h: 1 = esquerdo. Parte do braço caído ao lado do corpo
+    var s = h > 0 ? 1 : -1, A = h > 0 ? 7 : 11; giro(q, A, 0, 0, 1, s * abre * w); giro(q, A, 1, 0, 0, -frente * w); giro(q, A + 1, 1, 0, 0, -dobra * w);
+  }
+  // Esquadro: um joelho no chão, a outra perna reta para o lado, peito de frente e braços abertos para baixo. k.l: 1 = perna esquerda
+  function esq(a, D, out, sample) {
+    var at = Math.max(0.12, a.k.at), l = a.k.l, w = sm(a.t / at) * (1 - sm((a.dur - 0.22 - a.t) < 0 ? (a.t - a.dur + 0.22) / 0.22 : 0)), q = out.q, A = l > 0 ? 14 : 18, B = l > 0 ? 18 : 14;
+    sample(D.clips.ready, 0, false, out); perna(q, A, w); perna(q, B, w);
+    giro(q, A, 0, 0, 1, l * 1.06 * w); giro(q, A, 0, 1, 0, -l * 0.25 * w); giro(q, A + 2, 0, 0, 1, -l * 0.55 * w);
+    giro(q, B, 1, 0, 0, -0.22 * w); giro(q, B, 0, 0, 1, -l * 0.16 * w); giro(q, B + 1, 1, 0, 0, 1.72 * w); giro(q, B + 1, 0, 0, 1, -l * 0.3 * w); giro(q, B + 2, 1, 0, 0, 0.75 * w);
+    out.h[1] = out.h[1] * (1 - w) - 0.44 * w; out.h[0] *= 1 - w;
+    for (var i = 1; i < 4; i++) reta(q, i, w * 0.7); giro(q, 1, 1, 0, 0, 0.16 * w); giro(q, 1, 0, 0, 1, -l * 0.07 * w);
+    braco(q, 1, 0.78, 0.22, -0.2, w); braco(q, -1, 0.78, 0.22, -0.2, w);
+    return true;
+  }
+  // Espacate: as duas pernas abertas rente ao chão, tronco em pé caindo para o lado da bola
+  function pe(a, D, out, sample) {
+    var at = Math.max(0.12, a.k.at), l = a.k.l, w = sm(a.t / at) * (1 - sm((a.t - a.dur + 0.42) / 0.42)), q = out.q, A = l > 0 ? 14 : 18, B = l > 0 ? 18 : 14;
+    sample(D.clips.ready, 0, false, out); perna(q, A, w); perna(q, B, w);
+    giro(q, A, 0, 0, 1, l * 1.42 * w); giro(q, A, 0, 1, 0, -l * 0.2 * w); giro(q, A + 2, 1, 0, 0, -0.35 * w);
+    giro(q, B, 0, 0, 1, -l * 1.3 * w); giro(q, B, 0, 1, 0, -l * 0.32 * w); giro(q, B + 1, 1, 0, 0, 0.25 * w);
+    out.h[1] = out.h[1] * (1 - w) - 0.72 * w; out.h[0] = out.h[0] * (1 - w) + l * 0.12 * w;
+    for (var i = 1; i < 4; i++) reta(q, i, w * 0.7); giro(q, 1, 1, 0, 0, 0.22 * w); giro(q, 1, 0, 0, 1, -l * 0.16 * w); giro(q, 2, 0, 0, 1, -l * 0.1 * w);
+    braco(q, l, 0.5, 0.35, -0.2, w); braco(q, -l, 1.05, 0.15, -0.35, w);
+    return true;
+  }
+  // Reposição com a mão: passada à frente com a esquerda, tronco baixa; a mão direita segue a bola (hands)
+  function mao(a, D, out, sample) {
+    var f = a.t / a.dur, w = sm(f / 0.5) * (1 - sm((f - 0.68) / 0.32)), q = out.q;
+    sample(D.clips.ready, 0, false, out);
+    for (var i = 0; i < 3; i++) { reta(q, 14 + i, w); reta(q, 18 + i, w); }
+    giro(q, 14, 1, 0, 0, -0.95 * w); giro(q, 15, 1, 0, 0, 1.15 * w); giro(q, 16, 1, 0, 0, -0.2 * w);
+    giro(q, 18, 1, 0, 0, 0.5 * w); giro(q, 19, 1, 0, 0, 0.75 * w); giro(q, 20, 1, 0, 0, -0.5 * w);
+    giro(q, 1, 1, 0, 0, 0.55 * w); giro(q, 4, 1, 0, 0, -0.3 * w); giro(q, 7, 0, 0, 1, 0.5 * w);
+    out.h[1] = out.h[1] * (1 - w) - 0.27 * w;
+    return true;
+  }
+  // Preenche `out` com a pose do goleiro. Devolve false se a ação não é dele.
+  function pose(a, D, out, tmp, sample, blend) {
+    if (PROPRIA[a.name] && D.clips.ready) return a.name === 'gkes' ? esq(a, D, out, sample) : a.name === 'gkpe' ? pe(a, D, out, sample) : mao(a, D, out, sample);
+    if (!OWN[a.name] || !D.clips.gk_mid) return false;
+    var C = D.clips, k = a.k || D0, ph = phase(a), dive = a.name.charCodeAt(0) === 100, mir = a.name === 'dive_r', c0, c1, w;
+    if (a.name === 'punch') { sample(C.gk_punch, ph, false, out); return true; }
+    if (dive && k.e < 0.7) { c0 = C.gk_side; c1 = k.y < 0.7 ? C.gk_clow : C.gk_chigh; w = k.y < 0.7 ? sm((0.7 - k.y) / 0.5) * 0.5 : sm((k.y - 1.5) / 0.8) * 0.6; }
+    else if (dive) { if (k.y < 1) { c0 = C.gk_low; c1 = C.gk_mid; w = sm((k.y - 0.35) / 0.6); } else { c0 = C.gk_mid; c1 = C.gk_high; w = sm((k.y - 1.1) / 0.75); } }
+    else if (C.ar_gkalto && a.name === 'save' && k.y > 1.6) { c0 = C.ar_gkalto; w = 0; }
+    else if (C.ar_gkbaixo && k.y < 0.45) { c0 = C.ar_gkbaixo; w = 0; }
+    else if (k.y < 1.1) { c0 = C.gk_clow; c1 = C.gk_cmid; w = sm((k.y - 0.4) / 0.6); }
+    else { c0 = C.gk_cmid; c1 = C.gk_chigh; w = sm((k.y - 1.5) / 0.7); }
+    sample(c0, ph, mir, out); if (w > 0.01) { sample(c1, ph, mir, tmp); blend(out, tmp, w); }
+    return true;
+  }
+
+  // ---------- mãos na bola: resolve ombro e cotovelo ----------
+  var G = new Float32Array(22 * 4), P = new Float32Array(22 * 3), CH = [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13], q1 = [0, 0, 0, 1], q2 = [0, 0, 0, 1], q3 = [0, 0, 0, 1], a1 = [0, 0, 0, 1], f1 = [0, 0, 0, 1];
+  function mul(o, a, b) { var ax = a[0], ay = a[1], az = a[2], aw = a[3], bx = b[0], by = b[1], bz = b[2], bw = b[3]; o[0] = aw * bx + ax * bw + ay * bz - az * by; o[1] = aw * by - ax * bz + ay * bw + az * bx; o[2] = aw * bz + ax * by - ay * bx + az * bw; o[3] = aw * bw - ax * bx - ay * by - az * bz; return o; }
+  function get(o, A, j) { var k = j * 4; o[0] = A[k]; o[1] = A[k + 1]; o[2] = A[k + 2]; o[3] = A[k + 3]; return o; }
+  function conj(o) { o[0] = -o[0]; o[1] = -o[1]; o[2] = -o[2]; return o; }
+  function rot(q, v, o) { var x = q[0], y = q[1], z = q[2], w = q[3], tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]), a = v[0], b = v[1], c = v[2]; o[0] = a + w * tx + y * tz - z * ty; o[1] = b + w * ty + z * tx - x * tz; o[2] = c + w * tz + x * ty - y * tx; return o; }
+  function len(v) { return Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
+  function setLocal(Pq, j, parentG, g, w) { // aproxima o osso local de inv(pai) * g
+    var a = q3, k = j * 4, i, l = 0; a[0] = -parentG[0]; a[1] = -parentG[1]; a[2] = -parentG[2]; a[3] = parentG[3]; var r = mul([0, 0, 0, 1], a, g), d = r[0] * Pq[k] + r[1] * Pq[k + 1] + r[2] * Pq[k + 2] + r[3] * Pq[k + 3], s = d < 0 ? -w : w;
+    for (i = 0; i < 4; i++) { r[i] = Pq[k + i] * (1 - w) + r[i] * s; l += r[i] * r[i]; } l = 1 / Math.sqrt(l || 1); for (i = 0; i < 4; i++) Pq[k + i] = r[i] * l;
+  }
+  var tv = [0, 0, 0], ov = [0, 0, 0];
+  function hands(pq, ph, J, par, clav, tx, ty, tz, w, side, um) {      // um: 0 = as duas mãos; 1 = só a esquerda; 2 = só a direita
+    var i, j, p, k;
+    for (i = 0; i < CH.length; i++) {
+      j = CH[i]; p = par[j]; k = j * 4; get(q1, pq, j);
+      if (j === 6 || j === 10) { var s = (j === 6 ? -clav : clav) / 2; q2[0] = q2[1] = 0; q2[2] = Math.sin(s); q2[3] = Math.cos(s); mul(q1, q2, q1); }
+      if (p < 0) { G.set(q1, 0); P[0] = ph[0]; P[1] = J[0][1] + ph[1]; P[2] = J[0][2] + ph[2]; continue; }
+      get(q2, G, p); mul(q3, q2, q1); G.set(q3, k); tv[0] = J[j][0] - J[p][0]; tv[1] = J[j][1] - J[p][1]; tv[2] = J[j][2] - J[p][2]; rot(q2, tv, ov); P[j * 3] = P[p * 3] + ov[0]; P[j * 3 + 1] = P[p * 3 + 1] + ov[1]; P[j * 3 + 2] = P[p * 3 + 2] + ov[2];
+    }
+    for (var h = 0; h < 2; h++) {
+      var fora = um && um !== h + 1; if (fora && um > 0 && side < 0.5) continue;
+      var A = h ? 11 : 7, c = A - 1, sg = h ? -1 : 1, S = [P[A * 3], P[A * 3 + 1], P[A * 3 + 2]], E = [P[A * 3 + 3], P[A * 3 + 4], P[A * 3 + 5]], W = [P[A * 3 + 6], P[A * 3 + 7], P[A * 3 + 8]];
+      var U = [S[0] - E[0], S[1] - E[1], S[2] - E[2]], F = [(W[0] - E[0]) * 1.32, (W[1] - E[1]) * 1.32, (W[2] - E[2]) * 1.32], L1 = len(U), L2 = len(F);
+      // cada mão fica do seu lado da bola; no mergulho, uma acima da outra
+      var T = [tx + sg * 0.1 * (1 - side), ty + sg * 0.09 * side, tz - 0.05]; if (um && !fora) T = [tx, ty, tz - 0.04];
+      if (fora) { var fx = tx - S[0], fy = ty - S[1], fz = tz - S[2], fl = Math.sqrt(fx * fx + fy * fy + fz * fz) || 1, fr = (L1 + L2) * 0.8; T = [S[0] + fx / fl * fr, S[1] + fy / fl * fr - 0.06, S[2] + fz / fl * fr + 0.1]; }      // a outra mão acompanha, mais curta
+      var R = [T[0] - S[0], T[1] - S[1], T[2] - S[2]], d = clamp(len(R), 0.2, L1 + L2 - 0.004);
+      var c0 = clamp((U[0] * F[0] + U[1] * F[1] + U[2] * F[2]) / (L1 * L2 || 1), -1, 1), c1 = clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1), da = Math.acos(c0) - Math.acos(c1);
+      var n = [F[1] * U[2] - F[2] * U[1], F[2] * U[0] - F[0] * U[2], F[0] * U[1] - F[1] * U[0]], nl = len(n); if (nl < 1e-5) { n = [1, 0, 0]; nl = 1; }
+      var sn = Math.sin(da / 2) / nl; q1[0] = n[0] * sn; q1[1] = n[1] * sn; q1[2] = n[2] * sn; q1[3] = Math.cos(da / 2); rot(q1, F, F);
+      var H = [E[0] + F[0] - S[0], E[1] + F[1] - S[1], E[2] + F[2] - S[2]], hl = len(H) || 1, rl = len(R) || 1, dt = (H[0] * R[0] + H[1] * R[1] + H[2] * R[2]) / (hl * rl);
+      q2[0] = (H[1] * R[2] - H[2] * R[1]) / (hl * rl); q2[1] = (H[2] * R[0] - H[0] * R[2]) / (hl * rl); q2[2] = (H[0] * R[1] - H[1] * R[0]) / (hl * rl); q2[3] = 1 + Math.max(dt, -0.98); var ql = 1 / Math.sqrt(q2[0] * q2[0] + q2[1] * q2[1] + q2[2] * q2[2] + q2[3] * q2[3]); for (i = 0; i < 4; i++) q2[i] *= ql;
+      mul(a1, q2, get(f1, G, A)); mul(q1, q2, q1); mul(f1, q1, get([0, 0, 0, 1], G, A + 1));
+      setLocal(pq, A, get([0, 0, 0, 1], G, c), a1, w); setLocal(pq, A + 1, a1, f1, w);
+    }
+  }
+  // Peso e alvo: antes do contato as mãos procuram a bola; com ela segura, abraçam.
+  function reach(p, m, S, L, yaw, P0, J, par, clav, dt) {
+    var b = m && m.ball, w = 0, side = 0; if (!b) { S.gkw = 0; return; }
+    var a = p.act, dx = b.x - p.x, dz = b.z - p.z, perna = a && (a.name === 'gkes' || a.name === 'gkpe') && !a.arm && (a.k || D0).y > 0.4, own = a && OWN[a.name] || perna, near = Math.sqrt(dx * dx + dz * dz), held = b.held && (b.owner === p || b.owner === p.src) || b.held == null && own && a.t > (a.k || D0).at && near < 0.6;
+    var solta = a && a.name === 'gkmao' && p.kick && !p.kick.done;
+    if (held && (!p.kick || solta)) w = 1;
+    else if (own) { var k = a.k || D0; w = sm(1 - (Math.abs(a.t - k.at) - 0.05) / 0.16) * sm((2.4 - near) / 0.7); }
+    if (own && a.name.charCodeAt(0) === 100 && a.t < (a.k || D0).at + 0.5) side = 1;
+    S.gkw = (S.gkw || 0) + (w - (S.gkw || 0)) * (1 - Math.exp(-dt * (w > (S.gkw || 0) ? 26 : 12))); if (S.gkw < 0.02) return;
+    var c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, lx = (dx * c - dz * s) / hw, ly = b.y / L.height, lz = (dx * s + dz * c) / hw;
+    if (!held) { // o alvo é o ponto que o motor escolheu; só cola na bola se ela passar mesmo ali
+      if (own) { var kk = a.k || D0, sg = a.name === 'dive_r' ? -1 : a.name === 'dive_l' ? 1 : perna ? kk.l : 0; S.gx = sg * kk.e / hw; S.gy = kk.y / L.height; }
+      var ex = S.gx || 0, ey = S.gy || 1, q = sm(((own ? 0.95 : 0.46) - Math.hypot(lx - ex, ly - ey)) / 0.3) * sm((0.9 - Math.abs(lz)) / 0.5) * sm((lz + 0.35) / 0.3);
+      lx = ex + (lx - ex) * q; ly = ey + (ly - ey) * q; lz = 0.22 + (lz - 0.22) * q;
+    }
+    hands(P0.q, P0.h, J, par, clav, lx, ly, lz, S.gkw, side, solta ? 2 : perna ? (a.k.l > 0 ? 1 : 2) : own && a.k && a.k.um ? (a.name === 'dive_l') === (a.k.y > 1.2) ? 2 : 1 : 0);
+  }
+  // ---------- pé na bola: leva o tornozelo até o alvo (espaço do corpo) sem mudar o plano do joelho ----------
+  var CL = [0, 14, 15, 16, 18, 19, 20];
+  function pe2(pq, ph, J, par, A, T, w, yaw, ponta, estica, soPerna) {
+    var i, j, p, k;
+    for (i = 0; i < CL.length; i++) {
+      j = CL[i]; p = par[j]; k = j * 4; get(q1, pq, j);
+      if (p < 0) { G.set(q1, 0); P[0] = ph[0]; P[1] = J[0][1] + ph[1]; P[2] = J[0][2] + ph[2]; continue; }
+      get(q2, G, p); mul(q3, q2, q1); G.set(q3, k); tv[0] = J[j][0] - J[p][0]; tv[1] = J[j][1] - J[p][1]; tv[2] = J[j][2] - J[p][2]; rot(q2, tv, ov); P[j * 3] = P[p * 3] + ov[0]; P[j * 3 + 1] = P[p * 3 + 1] + ov[1]; P[j * 3 + 2] = P[p * 3 + 2] + ov[2];
+    }
+    var S = [P[A * 3], P[A * 3 + 1], P[A * 3 + 2]], E = [P[A * 3 + 3], P[A * 3 + 4], P[A * 3 + 5]], W = [P[A * 3 + 6], P[A * 3 + 7], P[A * 3 + 8]];
+    T = [W[0] + (T[0] - W[0]) * w, W[1] + (T[1] - W[1]) * w, W[2] + (T[2] - W[2]) * w];
+    var U = [S[0] - E[0], S[1] - E[1], S[2] - E[2]], F = [W[0] - E[0], W[1] - E[1], W[2] - E[2]], L1 = len(U), L2 = len(F), R = [T[0] - S[0], T[1] - S[1], T[2] - S[2]]; if (soPerna) estica = Math.max(0.965, Math.min(0.998, len([W[0] - S[0], W[1] - S[1], W[2] - S[2]]) / (L1 + L2)));   // não estica a perna além do que a passada já esticou
+    var d = clamp(len(R), 0.2, (L1 + L2) * (estica || 0.992));
+    var da = Math.acos(clamp((U[0] * F[0] + U[1] * F[1] + U[2] * F[2]) / (L1 * L2), -1, 1)) - Math.acos(clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1));
+    var n = [F[1] * U[2] - F[2] * U[1], F[2] * U[0] - F[0] * U[2], F[0] * U[1] - F[1] * U[0]], nl = len(n); if (nl < 0.01) { rot(get(f1, G, 0), [1, 0, 0], n); n = [-n[0], -n[1], -n[2]]; nl = 1; }
+    if (soPerna) { var bx = rot(get(f1, G, 0), [1, 0, 0], [0, 0, 0]), kb = 0.35 * L1 * L2; n = [n[0] - bx[0] * kb, n[1] - bx[1] * kb, n[2] - bx[2] * kb]; nl = len(n) || 1; }   // joelho quase reto: o eixo vem do quadril, sem pular
+    var sn = Math.sin(da / 2) / nl; q1[0] = n[0] * sn; q1[1] = n[1] * sn; q1[2] = n[2] * sn; q1[3] = Math.cos(da / 2); rot(q1, F, F);
+    var H = [E[0] + F[0] - S[0], E[1] + F[1] - S[1], E[2] + F[2] - S[2]], hl = len(H) || 1, rl = len(R) || 1;
+    q2[0] = (H[1] * R[2] - H[2] * R[1]) / (hl * rl); q2[1] = (H[2] * R[0] - H[0] * R[2]) / (hl * rl); q2[2] = (H[0] * R[1] - H[1] * R[0]) / (hl * rl); q2[3] = 1 + Math.max((H[0] * R[0] + H[1] * R[1] + H[2] * R[2]) / (hl * rl), -0.98); var ql = 1 / Math.sqrt(q2[0] * q2[0] + q2[1] * q2[1] + q2[2] * q2[2] + q2[3] * q2[3]); for (i = 0; i < 4; i++) q2[i] *= ql;
+    mul(a1, q2, get(f1, G, A)); mul(q1, q2, q1); mul(f1, q1, get([0, 0, 0, 1], G, A + 1));
+    setLocal(pq, A, get([0, 0, 0, 1], G, par[A]), a1, 1); setLocal(pq, A + 1, a1, f1, 1);
+    // o pé: vira de peito ou de lado e levanta a ponta, sem herdar o giro da canela
+    if (soPerna) { setLocal(pq, A + 2, f1, get([0, 0, 0, 1], G, A + 2), 1); return; }      // sola como estava
+    var y = yaw / 2, c = ponta / 2, g = mul([0, 0, 0, 1], [0, Math.sin(y), 0, Math.cos(y)], [Math.sin(c), 0, 0, Math.cos(c)]);
+    setLocal(pq, A + 2, f1, g, w * 0.85);
+  }
+  /* Toque da condução: o motor diz quando, com que pé e para onde (p.tq marcado, p.tu dado). O pé vem de trás da
+   * bola na direção do empurrão, bate com o peito do pé (ponta para baixo) e acompanha um pouco. */
+  // O alvo fica no corpo de quem corre (onde a bola estará na hora do toque) e o peso sobe e desce macio: a
+  // perna sai da passada, estica até a bola sem travar o joelho e volta para a passada.
+  /* Sola em cima da bola parada, com o pé direito. */
+  function sola(p, m, S, L, yaw, P0, J, par) {
+    var b = m.ball, c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, dx = b.x - p.x, dz = b.z - p.z, x = (dx * c - dz * s) / hw, z = (dx * s + dz * c) / hw;
+    if (z < 0.05) return; pe2(P0.q, P0.h, J, par, 18, [x, 0.29, z - 0.02], S.sw, 0, -0.25 * S.sw, 0.97);
+  }
+  function toque(p, m, S, L, yaw, P0, J, par, dt) {
+    var b = m && m.ball, q = p.tq, u = p.tu, K = S.tq || (S.tq = { w: 0, f: 0, x: 0, z: 0, a: 0 }), alvo = 0, tx, tz, a, f = K.f, c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, dx, dz, n, d, r, vel = 11;
+    if (b && b.y < 0.5 && p.hasBall && !p.act && !p.kick) {
+      if (q) { r = Math.max(0, q.tc - m.t); n = q; f = q.f; d = -0.25 - Math.min(0.2, r * 1.6); dx = b.x + (b.vx - p.vx) * r + n.nx * d - p.x; dz = b.z + (b.vz - p.vz) * r + n.nz * d - p.z; alvo = 1; vel = Math.max(15, 2.6 / Math.max(0.03, q.tc - q.t0)); }
+      else if (u && m.t - u.t < 0.06 && K.wx != null && K.w > 0.02) { r = m.t - u.t; n = u; f = u.f; dx = K.wx + n.nx * r * 1.6; dz = K.wz + n.nz * r * 1.6; alvo = 1; vel = 15; }
+    }
+    if (alvo && f !== K.f && K.w > 0.12) { alvo = 0; vel = 22; }      // troca de pé: solta um antes de pegar o outro
+    else if (alvo) {
+      tx = (dx * c - dz * s) / hw; tz = (dx * s + dz * c) / hw; a = clamp(Math.atan2(n.nx * c - n.nz * s, n.nx * s + n.nz * c), -0.8, 0.8);
+      var g = K.w < 0.05 ? 1 : 1 - Math.exp(-dt * 30); K.f = f; K.x += (tx - K.x) * g; K.z += (tz - K.z) * g; K.a += (a - K.a) * g; if (q) { K.wx = dx; K.wz = dz; }
+    }
+    K.w += (alvo - K.w) * (1 - Math.exp(-dt * vel)); if (K.w < 0.02) return;
+    pe2(P0.q, P0.h, J, par, K.f < 0 ? 14 : 18, [K.x, 0.19, K.z], K.w, K.a, 0.5 * K.w, 0.955);
+  }
+  /* Pé de apoio: enquanto a sola está embaixo, o pé fica preso ao ponto do gramado em que pisou (até 17 cm de correção);
+   * quando sobe, a correção se desfaz aos poucos. par de estados em S.fn: ponto preso, erro e peso de cada pé. */
+  var fk = new Float32Array(90);
+  function peDe(pq, ph, J, par, A, o) { // tornozelo e ponta do pé no corpo
+    var L = [0, A, A + 1, A + 2, A + 3], i, j, k, p;
+    for (i = 0; i < 5; i++) { j = L[i]; k = j * 4; p = i ? L[i - 1] : -1; get(q1, pq, j); if (p < 0) { G.set(q1, 0); fk[0] = ph[0]; fk[1] = J[0][1] + ph[1]; fk[2] = J[0][2] + ph[2]; continue; } get(q2, G, p); mul(q3, q2, q1); G.set(q3, k); tv[0] = J[j][0] - J[p][0]; tv[1] = J[j][1] - J[p][1]; tv[2] = J[j][2] - J[p][2]; rot(q2, tv, ov); fk[j * 3] = fk[p * 3] + ov[0]; fk[j * 3 + 1] = fk[p * 3 + 1] + ov[1]; fk[j * 3 + 2] = fk[p * 3 + 2] + ov[2]; }
+    for (i = 0; i < 3; i++) { o[i] = fk[(A + 2) * 3 + i]; o[i + 3] = fk[(A + 3) * 3 + i]; } return o;
+  }
+  var pa = [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]];
+  function finca(p, S, L, P0, J, par, dt, vale) {
+    var F = S.fn || (S.fn = [{ on: 0, x: 0, z: 0, ex: 0, ez: 0 }, { on: 0, x: 0, z: 0, ex: 0, ez: 0 }]), hw = L.height * L.width, c = Math.cos(S.yaw), s = Math.sin(S.yaw), i, f, a;
+    if (!vale && !F[0].ex && !F[0].ez && !F[1].ex && !F[1].ez) { F[0].on = F[1].on = 0; return; }
+    for (i = 0; i < 2; i++) peDe(P0.q, P0.h, J, par, i ? 18 : 14, pa[i]);
+    for (i = 0; i < 2; i++) {
+      f = F[i]; a = pa[i]; var wx = p.x + (a[3] * c + a[5] * s) * hw, wz = p.z + (-a[3] * s + a[5] * c) * hw, solo = vale && a[4] < 0.085 && a[4] <= pa[1 - i][4] + (f.on ? 0.03 : 0.004);
+      if (solo) { if (!f.on) { f.on = 1; f.x = wx + f.ex; f.z = wz + f.ez; } var ex = f.x - wx, ez = f.z - wz, e = Math.sqrt(ex * ex + ez * ez); if (e > 0.17) { ex *= 0.17 / e; ez *= 0.17 / e; f.x = wx + ex; f.z = wz + ez; if (e > 0.6) { ex = ez = 0; f.on = 0; } } f.ex = ex; f.ez = ez; }
+      else { f.on = 0; var g = Math.exp(-dt * 13); f.ex *= g; f.ez *= g; if (Math.abs(f.ex) + Math.abs(f.ez) < 0.002) f.ex = f.ez = 0; }
+      if (f.ex || f.ez) pe2(P0.q, P0.h, J, par, i ? 18 : 14, [a[0] + (f.ex * c - f.ez * s) / hw, a[1], a[2] + (f.ex * s + f.ez * c) / hw], 1, 0, 0, 0.995, 1);
+    }
+  }
+  // Batida: o pé encontra a bola onde ela está. Bola no alto vira voleio: o corpo tomba e a perna sobe.
+  var TC = { shoot: 0.252, pass: 0.144, lob: 0.225 };
+  function batida(p, m, S, L, yaw, P0, J, par) {
+    var a = p.act, b = m && m.ball, f = S.pd || -1; if (!b || !TC[a.name]) return;
+    var t = a.t - (p.kick && p.kick.tc || TC[a.name]), q = P0.q, B = f > 0 ? 18 : 14;
+    if (t < 0.01) {
+      var c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, dx = b.x - p.x, dz = b.z - p.z;
+      S.bt = Math.sqrt(dx * dx + dz * dz) < 1.1 && b.y < 1.35 ? [(dx * c - dz * s) / hw, b.y / L.height, (dx * s + dz * c) / hw] : null;
+    }
+    if (!S.bt || t > 0.45) return;
+    var V = sm((S.bt[1] - 0.3) / 0.35) * sm((t + 0.24) / 0.2) * (1 - sm((t - 0.05) / 0.35)), T = S.bt, w = t < 0 ? sm((t + 0.13) / 0.11) : 1 - sm(t / 0.12);
+    if (V > 0.02) { var g = f * 0.42 * V; giro(q, 0, 0, 0, 1, g); giro(q, B, 0, 0, 1, -g); giro(q, 1, 0, 0, 1, g * 0.35); giro(q, 7, 0, 0, 1, 0.6 * V); giro(q, 11, 0, 0, 1, -0.6 * V); }
+    if (w > 0.02 && T[2] > -0.15) pe2(q, P0.h, J, par, f > 0 ? 14 : 18, [T[0], T[1] + 0.02, T[2] - 0.2], w, 0, 0.5 + 0.3 * V);
+  }
+  // Protegendo a bola: base baixa, tronco para trás e braços abertos segurando o marcador
+  function protege(S, D, P0, T1, sample, blend, w) {
+    sample(D.clips.ready, 0, false, T1); blend(P0, T1, w * 0.85); var q = P0.q;
+    giro(q, 1, 1, 0, 0, -0.1 * w); giro(q, 7, 0, 0, 1, 0.55 * w); giro(q, 11, 0, 0, 1, -0.55 * w); giro(q, 7, 1, 0, 0, 0.35 * w); giro(q, 11, 1, 0, 0, 0.35 * w);
+  }
+  // Tropeço: tronco cai para a frente, braços remam para achar o equilíbrio
+  // quedas por cima do clipe: 1 rola e levanta, 2 rola e fica segurando a canela, 3 cai de lado
+  function queda(P0, a) {
+    var f = a.t / a.dur, q = P0.q, l = a.k && a.k.mir ? -1 : 1, v = a.v, gx = 0, h = 0;
+    if (v === 1) { gx = 6.2832 * sm((f - 0.3) / 0.42); h = Math.abs(Math.sin(gx / 2)) * 0.04; }
+    else if (v === 2) { h = sm((f - 0.3) / 0.2) * (1 - sm((f - 0.74) / 0.2)); gx = 3.1416 * (sm((f - 0.3) / 0.2) + sm((f - 0.74) / 0.2));
+      giro(q, l > 0 ? 14 : 18, 1, 0, 0, -1.25 * h); giro(q, l > 0 ? 15 : 19, 1, 0, 0, 1.7 * h); giro(q, 1, 1, 0, 0, 0.5 * h); giro(q, 5, 1, 0, 0, 0.35 * h); h *= -0.02; }
+    else if (v === 3) { h = sm(f / 0.3) * (1 - sm((f - 0.7) / 0.28)); gx = 1.15 * h; giro(q, 14, 1, 0, 0, -0.5 * h); giro(q, 15, 1, 0, 0, 0.8 * h); h *= -0.05; }
+    else return;
+    giro(q, 0, 0, 0, 1, gx * l); P0.h[1] += h;
+  }
+  function tropeco(P0, a) {
+    var f = a.t / a.dur, w = sm(f / 0.25) * (1 - sm((f - 0.5) / 0.5)), q = P0.q, o = Math.sin(f * 9) * 0.35;
+    giro(q, 1, 1, 0, 0, 0.42 * w); giro(q, 2, 1, 0, 0, 0.22 * w); giro(q, 1, 0, 0, 1, o * 0.4 * w); giro(q, 5, 1, 0, 0, -0.3 * w);
+    giro(q, 7, 0, 0, 1, (0.95 + o) * w); giro(q, 11, 0, 0, 1, (-0.95 + o) * w); giro(q, 7, 1, 0, 0, 0.5 * w); giro(q, 11, 1, 0, 0, -0.4 * w); P0.h[1] -= 0.09 * w;
+    giro(q, 14, 1, 0, 0, -0.3 * w); giro(q, 15, 1, 0, 0, 0.5 * w); giro(q, 19, 1, 0, 0, 0.35 * w);
+  }
+  window.Keeper3D = { queda: queda, tropeco: tropeco, batida: batida, protege: protege, toque: toque, sola: sola, finca: finca, pose: pose, reach: reach, phase: phase, OWN: OWN };
+})();

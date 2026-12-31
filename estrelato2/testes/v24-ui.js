@@ -1,0 +1,22 @@
+const {chromium}=require('/opt/node22/lib/node_modules/playwright');const http=require('http'),fs=require('fs'),path=require('path');const R='/home/user/sim/futebol-arcade';
+const T={'.js':'text/javascript','.css':'text/css','.html':'text/html','.woff2':'font/woff2'};
+const srv=http.createServer((q,s)=>{let f=path.join(R,decodeURIComponent(q.url.split('?')[0]));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){s.writeHead(404);return s.end()}s.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream'});s.end(d)})}).listen(0);
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const er=[];
+const [w,h]=process.argv[2].split('x').map(Number);const p=await b.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>er.push(e.message));p.on('console',m=>m.type()==='error'&&er.push(m.text().slice(0,200)));
+await p.goto('http://localhost:'+srv.address().port+'/');await p.waitForSelector('.open',{timeout:50000});
+const tiro=async(n,t)=>{await p.waitForTimeout(t||400);await p.screenshot({path:__dirname+'/ui-'+w+'-'+n+'.png'})};
+const cl=async s=>{await p.locator(s).first().click({timeout:5000})};const D=(f,a)=>p.evaluate(f,a);
+await tiro('abre',2500);
+await cl('[data-a=copa]');await tiro('copanova');await cl('[data-a=csel][data-v=n-arg]');await cl('[data-a=cstart]');await tiro('copa');
+await cl('[data-a=csim]');await tiro('copa1');for(let i=0;i<9&&await p.locator('[data-a=csim]').count();i++)await cl('[data-a=csim]');await tiro('copafim');
+await cl('[data-a=modos]');await cl('[data-a=editar]');await cl('[data-a=ediv][data-v=ING]');await tiro('edit');
+await cl('[data-a=ejog]');await tiro('editj',2500);await cl('[data-a="elook-hair"][data-v="1"]');await cl('[data-a=enota][data-v="1"]');await p.fill('#nm','Jogador Teste');await p.press('#nm','Enter');await tiro('editj2',1500);await cl('[data-a=evolta].main');
+await cl('[data-a=eab][data-v=clu]');await cl('[data-v="shirt:#19c37d"]');await cl('[data-v="pattern:hoops"]');await tiro('editc');
+console.log('edições',await D(()=>[Editar.total(),localStorage.getItem('rumo-editar')]));
+await cl('[data-a=modos]');await D(()=>{__dbg.act.new()});await p.fill('#nm','Neto');await cl('[data-a=country][data-v=ARG]');await tiro('pais');
+await D(()=>{__dbg.S.step=3;__dbg.act.liga('EN')});await tiro('liga');
+await cl('[data-a=mk-offer]').catch(async()=>{await cl('.offers button')});await tiro('contrato');
+await D(()=>{const o=Career.startOffers({division:'ING2',pos:'ST'})[1];const C=Career.newCareer({name:'Neto',pos:'ST',foot:'R',height:180,app:{},country:'ARG',nat:'ARG',division:'ING2',clubId:o.clubId,seed:3,settings:{}});for(let i=0;i<4;i++){const f=Career.nextFixture(C);Career.applyResult(C,f,Career.simulateMatch(C,f))}__dbg.S.C=C;__dbg.S.div=null;__dbg.S.tab='home';__dbg.hub()});await tiro('home',2000);
+await D(()=>{__dbg.S.tab='comp';__dbg.S.sub.comp='table';__dbg.hub()});await tiro('tab');await D(()=>__dbg.act.cdiv('ESP2'));await tiro('tabesp2');
+const has=await D(()=>!!__dbg.S.C.comps.CDM);if(has){await D(()=>__dbg.act.cdiv('CDM'));await tiro('tabcdm')}
+console.log(w,'erros',er,await D(()=>__dbg.errors));await b.close();srv.close()})().catch(e=>{console.log('FALHA',e.message.slice(0,600));process.exit(1)});

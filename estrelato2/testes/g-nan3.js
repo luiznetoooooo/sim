@@ -1,0 +1,6 @@
+module.exports=async(p,shot)=>{const r=await p.evaluate(()=>{const d=Match._cur,m=d.m;go(200);d.render();const u=m.userPlayer;const mk=n=>{const k=Players3D.create({ref:u.ref,kit:m.teams[u.team].kit,quality:'media',team:0});d.scene.add(k.root);return k};
+const cam={position:new THREE.Vector3(3,1.5,3),fov:30},k=mk(),v={ref:u.ref,x:0,z:0,fx:0,fz:1,vx:0,vz:3,hasBall:true,onPitch:true,team:0};const mm={t:5,phase:'play',ball:{x:.1,y:.11,z:.6,vx:0,vy:0,vz:3}};
+v.tu={t:4.98,f:1,x:0,z:0,nx:0,nz:1};k.update(v,mm,.016,cam);v.tu=null;v.hasBall=false;for(let i=0;i<200;i++){mm.t+=.016;v.vz=1;k.update(v,mm,.016,cam)}
+const M=k.meshes[0].skeleton.boneMatrices;const ruins=new Set();for(let i=0;i<M.length;i++)if(M[i]!==M[i])ruins.add(i>>4);
+const c=d.camera||d.cam;c.fov=30;c.position.set(2.5,1.4,4);c.lookAt(0,.95,0);c.updateProjectionMatrix();c.updateMatrixWorld();m.players.forEach(()=>0);window.R3=()=>d.renderer.render(d.scene,c);R3();return[...ruins]});console.log('ossos invalidos 200 quadros depois',JSON.stringify(r));
+await p.evaluate(()=>{document.querySelectorAll('.hud').forEach(e=>e.style.display='none');R3();const u=document.querySelector('.match canvas').toDataURL('image/png');window.IMG=u});const b=await p.evaluate(()=>IMG);require('fs').writeFileSync(__dirname+'/nan3-'+(process.env.TAG)+'.png',Buffer.from(b.split(',')[1],'base64'))};
