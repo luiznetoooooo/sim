@@ -866,11 +866,16 @@
       if (S.ws > 0.02) { var left = ar > 0; if (left !== S.sm && S.ws > 0.1) cut = Math.max(cut, 0.2); S.sm = left; S.ps += vr * dt / (1.634 * L.height * lerp(0.6, 1.05, clamp(vr / 3.4, 0, 1))); sample(D.clips.side, S.ps, left, T1); var u0 = T1.q[0], u1 = T1.q[1], u2 = T1.q[2], u3 = T1.q[3]; T1.q[0] = u0 * 0.35; T1.q[2] = u2 * 0.35; u0 = 1 / Math.sqrt(T1.q[0] * T1.q[0] + u1 * u1 + T1.q[2] * T1.q[2] + u3 * u3); for (var qi = 0; qi < 4; qi++) T1.q[qi] *= u0; blend(P, T1, S.ws * 0.72, 0, 1); for (qi = 0; qi < 3; qi++) P.h[qi] = lerp(P.h[qi], T1.h[qi], S.ws * 0.12); blend(P, T1, S.ws * 0.3, 1, 14); blend(P, T1, S.ws * 0.72, 14, NB); }
       if (S.wb > 0.02) { S.pb += vr * dt / (2.216 * L.height * lerp(0.6, 1.1, clamp(vr / 2.6, 0, 1))); sample(D.clips.back, S.pb, false, T1); blend(P, T1, S.wb); }
       // arrancada e freada (captura): entram sozinhas quando a velocidade muda depressa, sem bola
-      S.cd -= dt; S.vm = Math.max(vr, S.vm - dt * 9); S.a2 += (clamp(acc, -14, 14) - S.a2) * (1 - Math.exp(-dt * 14)); var can = !p.act && !p.hasBall && S.ws + S.wb < 0.15 && !isGK;
-      if (!S.tr && can && dt < 0.06) { if (S.a2 < -6.5 && S.vm > 4.8 && vr > 1.2 && S.cd <= 0) { S.tr = 'brake'; S.cd = 2; S.trP = lerp(0.42, 0.18, clamp((vr - 3.5) / 3, 0, 1)); cut = 0.15; } else if (S.a2 > 3.6 && vr > 0.5 && vr < 2.2 && S.vm < 2.6) { S.tr = 'burst'; S.trP = 0.36; cut = 0.12; } }
+      S.cd -= dt; S.vm = Math.max(vr, S.vm - dt * 9); S.a2 += (clamp(acc, -14, 14) - S.a2) * (1 - Math.exp(-dt * 14)); var cb = p.hasBall ? 1 : 0, can = !p.act && !(p.kick && !p.kick.done) && !(p.prot > 0.3) && S.ws + S.wb < 0.15 && !isGK;
+      if (!S.tr && can && dt < 0.06) { if (S.a2 < (cb ? -5 : -6.5) && S.vm > (cb ? 4 : 4.8) && vr > 1.2 && S.cd <= 0) { S.tr = 'brake'; S.cd = cb ? 1.1 : 2; S.trP = lerp(0.42, 0.18, clamp((vr - 3.5) / 3, 0, 1)); cut = 0.15; } else if (S.a2 > 3.6 && vr > 0.5 && vr < 2.2 && S.vm < 2.6) { S.tr = 'burst'; S.trP = 0.36; cut = 0.12; } }
       if (S.tr) { S.trP += dt / D.clips[S.tr].dur; if (S.tr === 'burst') S.ph = (2.5 + (S.trP - 1) * 1.3) % 1; // a passada sai da arrancada já no pé certo
         if (!can || S.trP >= 1 || (S.tr === 'brake' ? S.acc > 1 || vr < 0.2 && S.trP > 0.85 : S.a2 < -1)) { S.tr = null; cut = Math.max(cut, 0.2); } else sample(D.clips[S.tr], S.trP, false, P); }
       v = vr;
+      // corte: finca a perna de fora, baixa o quadril e puxa o tronco para o lado novo; os braços abrem
+      var gq = !isGK && !p.act && vr > 1 ? sm01((Math.abs(S.turn) * Math.max(vr, 2.2) - 7) / 13) : 0; S.gw = (S.gw || 0) + (gq - (S.gw || 0)) * (1 - Math.exp(-dt * (gq > (S.gw || 0) ? 16 : 7))); if (gq > 0.05) S.gs = S.turn > 0 ? 1 : -1;
+      if (S.gw > 0.02) { var gw = S.gw * (S.tr ? 0.6 : 1), gs = S.gs || 1, fo = gs > 0 ? 72 : 56, de = gs > 0 ? 56 : 72;
+        P.h[1] -= 0.075 * gw; preRot(P.q, fo, 0, 0, 1, -gs * 0.34 * gw); preRot(P.q, fo + 4, 1, 0, 0, 0.22 * gw); preRot(P.q, de, 1, 0, 0, -0.3 * gw); preRot(P.q, de + 4, 1, 0, 0, 0.5 * gw);
+        preRot(P.q, SP1 * 4, 0, 1, 0, gs * 0.26 * gw); preRot(P.q, SP1 * 4, 1, 0, 0, 0.14 * gw); preRot(P.q, NECK * 4, 0, 1, 0, gs * 0.2 * gw); preRot(P.q, 28, 0, 0, 1, (gs > 0 ? 0.2 : 0.5) * gw); preRot(P.q, 44, 0, 0, 1, -(gs > 0 ? 0.5 : 0.2) * gw); }
       // inclinação: curva (força centrípeta) e aceleração
       var ln = clamp(-S.turn * v * 0.028, -0.34, 0.34), pt = clamp(S.acc * 0.022, -0.16, 0.2) * Math.min(1, v); S.lean += (ln - S.lean) * (1 - Math.exp(-dt * 8)); S.pitch += (pt - S.pitch) * (1 - Math.exp(-dt * 6));
       if (Math.abs(S.lean) > 0.004 || Math.abs(S.pitch) > 0.004) { preRot(P.q, 0, 0, 0, 1, S.lean); preRot(P.q, 0, 1, 0, 0, S.pitch); P.h[0] -= Math.sin(S.lean) * 0.9; P.h[2] += Math.sin(S.pitch) * 0.9; P.h[1] -= (1 - Math.cos(S.lean)) * 0.9; }

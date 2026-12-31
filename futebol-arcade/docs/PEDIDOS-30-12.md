@@ -149,3 +149,6 @@ Entrevista: fundo e figurantes desfocados na placa de vídeo (`desenha` em `inte
 
 ## v18
 Conquistas: 12 metas com quatro níveis (`CONQ` em `career.js`), XP ao subir, aviso no pós-jogo e aba em Carreira. Falta da Fase 3: menu no estilo FC Mobile (confirmar antes, substitui o atual) e desafios semanais.
+
+## v19: Fase 2 concluída
+Arrancada e freada (clipes `burst` e `brake`) agora também com a bola, e giro com apoio na perna de fora (`S.gw` em `players3d.js`).
