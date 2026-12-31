@@ -103,3 +103,5 @@
 #app img.emb, .m-in-top img.emb { object-fit: contain; background: #f6f8f1; padding: .3rem; clip-path: polygon(0 0, 100% 0, 100% 82%, 86% 100%, 0 100%); } .m-in-top img.emb { padding: 2px; }
 #app .lg-t { padding: 0 2.4rem 1rem; max-width: 70rem; } #app .lg { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); align-content: start; gap: 0 2.4rem; padding: 0 2.4rem 2rem; }
 #app .lg-i { border-top: .1rem solid var(--line); padding: .9rem 0; } #app .lg-b { position: relative; display: grid; grid-template-columns: 5rem minmax(0,1fr); column-gap: 1.2rem; align-items: center; min-height: 5.2rem; cursor: pointer; } #app .lg-b .emb { grid-row: span 2; width: 5rem; height: 5rem; } #app .lg-b b { align-self: end; font-size: 1.7rem; } #app .lg-b span { align-self: start; color: var(--gold); } #app .lg-b input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; font-size: 16px; } #app .lg-x { min-height: 4.4rem; padding-left: 6.2rem; text-decoration: underline; }
+
+#app img.emb[src$='/B.webp'], .m-in-top img.emb[src$='/B.webp'] { background: #0b3d24; }

@@ -190,3 +190,10 @@ Fora: liga europeia, estaduais jogáveis, seleção jogável, quedas novas, come
 - Comemorações: ninguém pula parado; abraço andando com `enlaca`/`afaga` (scenes.js). Palmas e aceno com o troféu presos ao tronco (`palmas`, `aceno`).
 - Menu: `passa` (aba desliza, tela em varrida) e `cortina` na entrada da partida (app.js).
 - Logos: Editar > Logos (imagem da pessoa); oficiais em `img/comp`, só com o link privado.
+
+## v26: movimentos de acervos gratuitos e logos reais
+- 35 clipes novos em `player-anim.js`. Corridas em três velocidades, 3 freadas, 3 arrancadas, virada, postura de marcação, 4 quedas completas, mancar depois de falta dura, 4 chutes, 2 lançamentos, 4 cabeceios, 7 comemorações.
+- Reações durante o jogo (`reacao` em `match.js`): só visuais, não entram na física.
+- Logos das competições em `img/comp/`: **fora do git, porque este repositório é público**. Ficam só no artifact privado. Tirar antes de abrir o link para outras pessoas. Estaduais seguem com emblema próprio.
+- Acervos para depois: pacote de futebol de Anderson Rohr (Gumroad, 21 clipes; não pode ser redistribuído solto, então os clipes também não podem ir para o git público), Cinevva (CC0), KinemIQ (CC0/CC BY), 100STYLE (CC BY).
+- Pendente: Início horizontal com calendário da semana e o celular.

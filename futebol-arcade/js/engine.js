@@ -1164,10 +1164,11 @@ function slideTick(m, p) {
 
 const inBox = (d, x, z) => d * x > FX - 16.5 && Math.abs(z) < 20.16; // d = direção de quem ataca
 
+const QUEDA_T = { 4: 2.3, 5: 1.9, 6: 1.6, 7: 2.2 }; // quedas gravadas: cair e levantar no tempo de verdade
 function foul(m, p, q, sev) {
   if (m.phase !== 'play') return;
   m.stats[p.team].fouls++; p.st.fouls++;
-  const jeito = Math.floor(m.t * 13 + Math.abs(q.x * 7)); q.act = { name: 'fall', t: 0, dur: 1.4, v: sev > .85 ? 2 : [1, 3, 0][jeito % 3], k: { mir: jeito % 2 > 0 } }; q.stun = 1.2; q.kick = null;
+  const jeito = Math.floor(m.t * 13 + Math.abs(q.x * 7)); const cai = hyp(q.vx, q.vz) > 4 ? [6, 5, 7, 6, 1] : [4, 7, 3, 5], vq = sev > .85 ? [2, 4][jeito % 2] : cai[jeito % cai.length]; q.act = { name: 'fall', t: 0, dur: QUEDA_T[vq] || 1.4, v: vq, k: { mir: jeito % 2 > 0 } }; q.stun = Math.max(1.2, q.act.dur - .35); q.kick = null;
   rate(m, p, -.12, 'Falta cometida'); rate(m, q, .06, 'Sofreu falta');
   const d = m.tm[q.team].dir, pen = inBox(d, q.x, q.z);
   const promising = d * q.x > offsideU(m, q.team) - 3 && d * q.x > 10;

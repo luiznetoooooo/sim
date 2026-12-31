@@ -419,23 +419,31 @@ async function start(opts) {
       if (d === 1 && atras) txt = tarde ? 'Virada no fim!' : 'Virou o jogo!'; else if (d === 1 && tarde) txt = 'Gol da vitória no fim!'; else if (!d && tarde) txt = 'Empate no fim!';
       if (!txt) return; hud.say && hud.say(txt); if (t === 0 && stadium.festa) stadium.festa({ papel: 10, sinalizador: 14, bandeirao: 14 });
     }
+    /* Reações durante o jogo, só no visual: quem perde o gol leva as mãos à cabeça, quem faz a falta reclama. Some se a bola voltar para perto. */
+    const reac = new Map(); let chutou = null;
+    const reage = (id, nome, dur, espera = 0) => { const p = m.players.find(q => q.ref.id === id && q.onPitch !== false); if (p && p.ref.pos !== 'GK') reac.set(p, { t0: simT + espera, dur, act: { name: nome, t: 0, dur, ph0: 0.08 } }); };
+    function reacao(p) {
+      const r = reac.get(p); if (!r) return null; const t = simT - r.t0; if (t < 0) return null;
+      if (t > r.dur || p.act || p.hasBall || p.kick || m.phase === 'goal' || m.phase === 'play' && Math.hypot(p.x - m.ball.x, p.z - m.ball.z) < 5) { reac.delete(p); return null; }
+      r.act.t = t; return r.act;
+    }
     function events() {
-      if (quaseT && m.phase !== 'goal' && simT - quaseT.t > 0.5) { const b = m.ball; if (simT - quaseT.t > 2.2) quaseT = null; else if (Math.abs(b.x) > FX && Math.abs(b.z) < 6.5 && b.y < 4.4) { quaseT = null; audio.uuh(); } }      // passou raspando
+      if (quaseT && m.phase !== 'goal' && simT - quaseT.t > 0.5) { const b = m.ball; if (simT - quaseT.t > 2.2) quaseT = null; else if (Math.abs(b.x) > FX && Math.abs(b.z) < 6.5 && b.y < 4.4) { quaseT = null; audio.uuh(); reage(chutou, 're_cabeca', 2.7, 0.1); } }      // passou raspando
       for (; logI < m.log.length; logI++) {
         const e = m.log[logI];
         if (cenas) cenas.event(e);
         hud.event(e); if (stadium.onEvent) stadium.onEvent({ ...e, ball: { x: m.ball.x, y: m.ball.y, z: m.ball.z } });
         switch (e.type) {
-          case 'shot': lastShotT = simT; quaseT = { t: simT, team: e.team }; break;
+          case 'shot': chutou = e.id; lastShotT = simT; quaseT = { t: simT, team: e.team }; break;
           case 'goal':
             quaseT = null; audio.net(); if (e.team === 1) audio.vaia(.8); else audio.roar(true); audio.whistle([0.5]); drama(e);
             if (!forward) Object.assign(director, { kind: 'gol', t: 0, ev: e, goalT: simT, cut: false, side: Math.sign(m.ball.x) || 1 });
             break;
-          case 'save': quaseT = null; audio.roar(false); if (e.team === 1) audio.uuh(); break;
+          case 'save': reage(chutou, Math.random() < 0.6 ? 're_cabeca' : 're_irrita', 2.5, 0.5); quaseT = null; audio.roar(false); if (e.team === 1) audio.uuh(); break;
           case 'chance': audio.roar(false); break;
-          case 'post': quaseT = null; audio.post(); audio.uuh(); break;
-          case 'foul': if (e.team === 1) audio.vaia(); audio.whistle([0.32]); break;
-          case 'penalty': case 'offside': audio.whistle([0.32]); break;
+          case 'post': reage(chutou, 're_cabeca', 2.8, 0.3); quaseT = null; audio.post(); audio.uuh(); break;
+          case 'foul': reage(e.id, ['re_calma', 're_bravo', 're_irrita'][Math.floor(Math.random() * 3)], 2.8, 0.9); if (e.team === 1) audio.vaia(); audio.whistle([0.32]); break;
+          case 'penalty': case 'offside': if (e.type === 'offside') reage(e.id, 're_irrita', 2.6, 0.4); audio.whistle([0.32]); break;
           case 'yellow': case 'red': audio.whistle([0.2, 0.3]); break;
           case 'halftime': audio.whistle([0.35, 0.6]); break;
           case 'fulltime': audio.whistle([0.3, 0.3, 0.8]); break;
@@ -498,7 +506,7 @@ async function start(opts) {
       for (const p of m.players) {
         const v = ensureView(p), dx = p.x - v.px, dz = p.z - v.pz, k = dx * dx + dz * dz > 4 ? 1 : alpha;
         v.x = lerp(v.px, p.x, k); v.z = lerp(v.pz, p.z, k); v.fx = lerp(v.pfx, p.fx, k); v.fz = lerp(v.pfz, p.fz, k);
-        v.vx = p.vx; v.vz = p.vz; v.act = p.act || null; v.onPitch = p.onPitch; vm.players.push(v);
+        v.vx = p.vx; v.vz = p.vz; v.act = p.act || reacao(p); v.onPitch = p.onPitch; vm.players.push(v);
         const gd = v.pgph == null ? 0 : p.gph - v.pgph; v.gph = p.gph - (gd - Math.round(gd)) * (1 - k);                       // fase da passada no mesmo instante da bola
       }
       vm.userPlayer = m.userPlayer ? ensureView(m.userPlayer) : null;

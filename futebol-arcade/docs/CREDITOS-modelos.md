@@ -29,3 +29,7 @@ retarget para esqueleto de 22 ossos. As texturas originais de tênis (com marcas
 Ossos: hips, spine1, spine2, chest, neck, head, clav/arm/fore/hand (L,R), thigh/shin/foot/toe (L,R).
 
 Caimento da camisa por pose (`js/assets/player-cloth.js`): simulação de tecido própria sobre o corpo do MakeHuman (CC0), sem recurso externo novo.
+
+## Movimentos novos (v26)
+- **CMU Graphics Lab Motion Capture Database** (mocap.cs.cmu.edu; conversão BVH em una-dinosauria/cmu-mocap): 26 movimentos de chute, lançamento, cabeceio, corrida, freada, arrancada, virada, marcação, queda, mancar e acrobacia. Arquivos usados incluem 74_05, 74_03, 10_06, 143_06, 118_12, 124_11, 127_23, 139_16 e 102_25. Os dados podem entrar em produtos, mas não ser revendidos como dados. Crédito pedido: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
+- **FreeMotionPack1**, J-Beardmore (github.com/J-Beardmore/FreeMotionPack1), CC0 1.0: 9 gestos (`re_*`, `fe_soco`, `fe_soco2`, `fe_dupla`).
