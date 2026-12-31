@@ -135,3 +135,7 @@ Falta na Fase 2: voleio e chute de primeira, disputa aérea, proteção de bola,
 
 ### Ajuste do goleiro (v14)
 Esquadro (`gkes`) para chute a até 6,5 m, armado antes da batida; espacate (`gkpe`) para rasteira aberta de perto; salto para o resto. Escolha em `keeper()` e `faceOff()`, poses em `keeper3d.js`.
+
+## Fase 2, parte 2 (v15)
+Feito: toque do pé na condução (`toque` em `keeper3d.js`, fase `p.gph`), bola que avança a cada toque, pé na bola em chute e passe, voleio, proteção de bola (`p.prot`), tropeço, marcador que sobe na bola aérea, chute rasteiro que corre no chão, goleiro com a perna nas rasteiras de qualquer distância.
+Falta: arrancadas, freadas e giros novos com a bola (dependem de clipes de movimento).

@@ -741,7 +741,7 @@
     // domínios: at como acima; o motor manda act.k = {dy: salto extra em m, mir: sai para a direita}
     peito: { c: ['peito'], half: 1, dom: 1, at: [0.343, 0.4] }, coxa: { c: ['coxa'], kick: 1, half: 1, dom: 1, at: [0.333, 0.4] }, dom_alto: { c: ['dom_alto'], kick: 1, half: 1, dom: 1, at: [0.355, 0.4] }, sola: { c: ['sola'], kick: 1, half: 1, dom: 1, at: [0.348, 0.45] }, dom_lado: { c: ['dom_lado'], half: 1, dom: 1, at: [0.348, 0.42] },
     puxada: { c: ['sola'], kick: 1, half: 1, dom: 1, at: [0.3, 0.4] }, corte: { c: ['dom_lado'], kick: 1, half: 1, dom: 1, at: [0.3, 0.4] }, pedalada: { c: ['dom_lado'], kick: 1, half: 1, dom: 1, at: [0.35, 0.4] },      // dribles do usuário
-    tackle: { c: ['tackle'], kick: 1 }, slide: { c: ['slide'], kick: 1 }, fall: { c: ['fall'] }, dive_l: { c: ['dive_l'] }, dive_r: { c: ['dive_l'], mir: 1 }, 'catch': { c: ['catch'], half: 1 }, save: { c: ['catch'], half: 1 }, punch: { c: ['header'], half: 1 }, throwin: { c: ['throwin'], half: 1 }, gkpe: { c: ['catch'] }, gkes: { c: ['catch'] }, gkmao: { c: ['catch'] },
+    tackle: { c: ['tackle'], kick: 1 }, slide: { c: ['slide'], kick: 1 }, fall: { c: ['fall'] }, dive_l: { c: ['dive_l'] }, dive_r: { c: ['dive_l'], mir: 1 }, 'catch': { c: ['catch'], half: 1 }, save: { c: ['catch'], half: 1 }, punch: { c: ['header'], half: 1 }, throwin: { c: ['throwin'], half: 1 }, tropeco: { c: ['br_tranco'], upper: 1, rate: 0.01 }, gkpe: { c: ['catch'] }, gkes: { c: ['catch'] }, gkmao: { c: ['catch'] },
     celebrate: { c: ['fe_ceu', 'fe_escudo', 'fe_ceu'], upper: 1, rate: 0.6 },
     // comemorações: braços por cima da corrida (upper) ou corpo inteiro (loop); joelho segue a duração da ação
     fe_aviao: { c: ['fe_aviao'], upper: 1, rate: 0.6, solto: 1 }, fe_ceu: { c: ['fe_ceu'], upper: 1, rate: 0.5, solto: 1 }, fe_escudo: { c: ['fe_escudo'], upper: 1, rate: 0.55, solto: 1 }, fe_abraco: { c: ['fe_abraco'], loop: 1, rate: 1.1 },
@@ -879,6 +879,11 @@
       var hk = 1 - Math.exp(-dt * 7), w = 1 - (S.actW > 0.5 && !S.actUpper ? 0.55 : 0); S.hy += (ty * w - S.hy) * hk; S.hp += (tp * 0.75 * w - S.hp) * hk;
       preRot(P.q, CHEST * 4, 0, 1, 0, S.hy * 0.14); preRot(P.q, NECK * 4, 1, 0, 0, S.hp * 0.4); preRot(P.q, NECK * 4, 0, 1, 0, S.hy * 0.38); preRot(P.q, HEAD * 4, 1, 0, 0, S.hp * 0.5); preRot(P.q, HEAD * 4, 0, 1, 0, S.hy * 0.42);
       if (isGK && window.Keeper3D) Keeper3D.reach(p, m, S, L, S.yaw, P, J, D.man.par, CLAV, dt);
+      if (!isGK && S.lod < 2 && window.Keeper3D) {
+        S.pr = (S.pr || 0) + ((p.prot > 0.3 ? 1 : 0) - (S.pr || 0)) * (1 - Math.exp(-dt * 9)); if (S.pr > 0.02) Keeper3D.protege(S, D, P, T1, sample, blend, S.pr);
+        if (p.act && p.act.name === 'tropeco') Keeper3D.tropeco(P, p.act); else if (p.act) { S.pd = foot ? 1 : -1; Keeper3D.batida(p, m, S, L, S.yaw, P, J, D.man.par); }
+      }
+      if (!isGK && p.hasBall && !p.act && !p.kick && vr > 0.7 && S.lod < 2 && window.Keeper3D) { S.pd = foot ? 1 : -1; Keeper3D.toque(p, m, S, L, S.yaw, P, J, D.man.par); }      // condução: o pé toca a bola a cada passada
       // na curva os braços abrem para equilibrar, o de fora um pouco mais
       var tl = (S.actW > 0.5 ? 0.25 : 1) * sm01((v - 2) / 2), tb = Math.min(0.3, Math.abs(S.lean) * 0.75) * tl; if (!isGK) { S.bola += ((p.hasBall ? 0.055 : 0) - S.bola) * hk; var ej = (1 - S.actW), eb = est.abre * ej + S.bola * tl; preRot(P.q, 28, 0, 0, 1, eb); preRot(P.q, 44, 0, 0, 1, -eb); preRot(P.q, 32, 0.755, 0.656, 0, -est.cot * ej); preRot(P.q, 48, 0.755, -0.656, 0, -est.cot * ej); } if (tb > 0.01) { preRot(P.q, 28, 0, 0, 1, tb * (S.lean > 0 ? 0.7 : 1.15)); preRot(P.q, 44, 0, 0, 1, -tb * (S.lean > 0 ? 1.15 : 0.7)); }
       if ((p.maos || p.jeito || S.mw) && window.Scenes2) Scenes2.corpo(p, S, L, P, J, D.man.par, CLAV, hands(V).eixo, dt);      // cenas: mãos presas a um ponto do mundo

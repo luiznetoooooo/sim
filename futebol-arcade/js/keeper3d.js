@@ -123,5 +123,67 @@
     }
     hands(P0.q, P0.h, J, par, clav, lx, ly, lz, S.gkw, side, solta ? 2 : perna ? (a.k.l > 0 ? 1 : 2) : own && a.k && a.k.um ? (a.name === 'dive_l') === (a.k.y > 1.2) ? 2 : 1 : 0);
   }
-  window.Keeper3D = { pose: pose, reach: reach, phase: phase, OWN: OWN };
+  // ---------- pé na bola: leva o tornozelo até o alvo (espaço do corpo) sem mudar o plano do joelho ----------
+  var CL = [0, 14, 15, 16, 18, 19, 20];
+  function pe2(pq, ph, J, par, A, T, w, yaw, ponta) {
+    var i, j, p, k;
+    for (i = 0; i < CL.length; i++) {
+      j = CL[i]; p = par[j]; k = j * 4; get(q1, pq, j);
+      if (p < 0) { G.set(q1, 0); P[0] = ph[0]; P[1] = J[0][1] + ph[1]; P[2] = J[0][2] + ph[2]; continue; }
+      get(q2, G, p); mul(q3, q2, q1); G.set(q3, k); tv[0] = J[j][0] - J[p][0]; tv[1] = J[j][1] - J[p][1]; tv[2] = J[j][2] - J[p][2]; rot(q2, tv, ov); P[j * 3] = P[p * 3] + ov[0]; P[j * 3 + 1] = P[p * 3 + 1] + ov[1]; P[j * 3 + 2] = P[p * 3 + 2] + ov[2];
+    }
+    var S = [P[A * 3], P[A * 3 + 1], P[A * 3 + 2]], E = [P[A * 3 + 3], P[A * 3 + 4], P[A * 3 + 5]], W = [P[A * 3 + 6], P[A * 3 + 7], P[A * 3 + 8]];
+    T = [W[0] + (T[0] - W[0]) * w, W[1] + (T[1] - W[1]) * w, W[2] + (T[2] - W[2]) * w];
+    var U = [S[0] - E[0], S[1] - E[1], S[2] - E[2]], F = [W[0] - E[0], W[1] - E[1], W[2] - E[2]], L1 = len(U), L2 = len(F), R = [T[0] - S[0], T[1] - S[1], T[2] - S[2]], d = clamp(len(R), 0.2, (L1 + L2) * 0.992);
+    var da = Math.acos(clamp((U[0] * F[0] + U[1] * F[1] + U[2] * F[2]) / (L1 * L2), -1, 1)) - Math.acos(clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1));
+    var n = [F[1] * U[2] - F[2] * U[1], F[2] * U[0] - F[0] * U[2], F[0] * U[1] - F[1] * U[0]], nl = len(n); if (nl < 0.01) { rot(get(f1, G, 0), [1, 0, 0], n); n = [-n[0], -n[1], -n[2]]; nl = 1; }
+    var sn = Math.sin(da / 2) / nl; q1[0] = n[0] * sn; q1[1] = n[1] * sn; q1[2] = n[2] * sn; q1[3] = Math.cos(da / 2); rot(q1, F, F);
+    var H = [E[0] + F[0] - S[0], E[1] + F[1] - S[1], E[2] + F[2] - S[2]], hl = len(H) || 1, rl = len(R) || 1;
+    q2[0] = (H[1] * R[2] - H[2] * R[1]) / (hl * rl); q2[1] = (H[2] * R[0] - H[0] * R[2]) / (hl * rl); q2[2] = (H[0] * R[1] - H[1] * R[0]) / (hl * rl); q2[3] = 1 + Math.max((H[0] * R[0] + H[1] * R[1] + H[2] * R[2]) / (hl * rl), -0.98); var ql = 1 / Math.sqrt(q2[0] * q2[0] + q2[1] * q2[1] + q2[2] * q2[2] + q2[3] * q2[3]); for (i = 0; i < 4; i++) q2[i] *= ql;
+    mul(a1, q2, get(f1, G, A)); mul(q1, q2, q1); mul(f1, q1, get([0, 0, 0, 1], G, A + 1));
+    setLocal(pq, A, get([0, 0, 0, 1], G, par[A]), a1, 1); setLocal(pq, A + 1, a1, f1, 1);
+    // o pé: vira de peito ou de lado e levanta a ponta, sem herdar o giro da canela
+    var y = yaw / 2, c = ponta / 2, g = mul([0, 0, 0, 1], [0, Math.sin(y), 0, Math.cos(y)], [Math.sin(c), 0, 0, Math.cos(c)]);
+    setLocal(pq, A + 2, f1, g, w * 0.85);
+  }
+  /* Toque da condução. r: ciclos até (-) ou desde (+) o toque. O pé vem por trás, encosta e empurra a bola,
+   * acompanhando-a um pouco; o lado do pé alterna entre peito e parte de fora. */
+  function toque(p, m, S, L, yaw, P0, J, par) {
+    var b = m && m.ball, f = p.look && p.look.foot === 'L' || (p.ref || L.ref || {}).foot === 'L' ? 1 : -1; if (!b || b.y > 0.4 || p.gph == null) return;
+    if (S.pd != null) f = S.pd;
+    var psi = (p.gph + (f < 0 ? 0.5 : 1)) % 1, r = psi > 0.5 ? psi - 1 : psi, w = r < 0 ? sm((r + 0.24) / 0.19) : 1 - sm((r - 0.03) / 0.15);
+    if (r > -0.3 && r < -0.24) S.lado = (S.nt = (S.nt || 0) + 0.21) % 1 < 0.5 ? 1 : 0;
+    if (w < 0.02) return;
+    var c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, dx = b.x - p.x, dz = b.z - p.z, lx = (dx * c - dz * s) / hw, lz = (dx * s + dz * c) / hw, atras = r < 0 ? 0.34 * sm(-r / 0.2) : 0;
+    if (lz < -0.1 || lz > 1.25) return;
+    toque.r = r;
+    pe2(P0.q, P0.h, J, par, f > 0 ? 14 : 18, [lx + f * (S.lado ? 0.05 : -0.01), 0.1 + atras * 0.35, lz - 0.262 - atras], w, f * (S.lado ? 0.5 : -0.3), 0.32 * (r < 0 ? 1 : 0.4));
+  }
+  // Batida: o pé encontra a bola onde ela está. Bola no alto vira voleio: o corpo tomba e a perna sobe.
+  var TC = { shoot: 0.252, pass: 0.144, lob: 0.225 };
+  function batida(p, m, S, L, yaw, P0, J, par) {
+    var a = p.act, b = m && m.ball, f = S.pd || -1; if (!b || !TC[a.name]) return;
+    var t = a.t - (p.kick && p.kick.tc || TC[a.name]), q = P0.q, B = f > 0 ? 18 : 14;
+    if (t < 0.01) {
+      var c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width, dx = b.x - p.x, dz = b.z - p.z;
+      S.bt = Math.sqrt(dx * dx + dz * dz) < 1.1 && b.y < 1.35 ? [(dx * c - dz * s) / hw, b.y / L.height, (dx * s + dz * c) / hw] : null;
+    }
+    if (!S.bt || t > 0.45) return;
+    var V = sm((S.bt[1] - 0.3) / 0.35) * sm((t + 0.24) / 0.2) * (1 - sm((t - 0.05) / 0.35)), T = S.bt, w = t < 0 ? sm((t + 0.13) / 0.11) : 1 - sm(t / 0.12);
+    if (V > 0.02) { var g = f * 0.42 * V; giro(q, 0, 0, 0, 1, g); giro(q, B, 0, 0, 1, -g); giro(q, 1, 0, 0, 1, g * 0.35); giro(q, 7, 0, 0, 1, 0.6 * V); giro(q, 11, 0, 0, 1, -0.6 * V); }
+    if (w > 0.02 && T[2] > -0.15) pe2(q, P0.h, J, par, f > 0 ? 14 : 18, [T[0], T[1] + 0.02, T[2] - 0.2], w, 0, 0.5 + 0.3 * V);
+  }
+  // Protegendo a bola: base baixa, tronco para trás e braços abertos segurando o marcador
+  function protege(S, D, P0, T1, sample, blend, w) {
+    sample(D.clips.ready, 0, false, T1); blend(P0, T1, w * 0.85); var q = P0.q;
+    giro(q, 1, 1, 0, 0, -0.1 * w); giro(q, 7, 0, 0, 1, 0.55 * w); giro(q, 11, 0, 0, 1, -0.55 * w); giro(q, 7, 1, 0, 0, 0.35 * w); giro(q, 11, 1, 0, 0, 0.35 * w);
+  }
+  // Tropeço: tronco cai para a frente, braços remam para achar o equilíbrio
+  function tropeco(P0, a) {
+    var f = a.t / a.dur, w = sm(f / 0.25) * (1 - sm((f - 0.5) / 0.5)), q = P0.q, o = Math.sin(f * 9) * 0.35;
+    giro(q, 1, 1, 0, 0, 0.42 * w); giro(q, 2, 1, 0, 0, 0.22 * w); giro(q, 1, 0, 0, 1, o * 0.4 * w); giro(q, 5, 1, 0, 0, -0.3 * w);
+    giro(q, 7, 0, 0, 1, (0.95 + o) * w); giro(q, 11, 0, 0, 1, (-0.95 + o) * w); giro(q, 7, 1, 0, 0, 0.5 * w); giro(q, 11, 1, 0, 0, -0.4 * w); P0.h[1] -= 0.09 * w;
+    giro(q, 14, 1, 0, 0, -0.3 * w); giro(q, 15, 1, 0, 0, 0.5 * w); giro(q, 19, 1, 0, 0, 0.35 * w);
+  }
+  window.Keeper3D = { tropeco: tropeco, batida: batida, protege: protege, toque: toque, pose: pose, reach: reach, phase: phase, OWN: OWN };
 })();
