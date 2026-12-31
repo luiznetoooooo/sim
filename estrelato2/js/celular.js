@@ -5,10 +5,10 @@
  * Não depende de tela: também roda em Node. */
 (function () {
   'use strict';
-  const AMIGOS = ['Dedé', 'Juninho', 'Betinho', 'Kaíque', 'Tico', 'Wesley'], QUEM = { pai: ['Pai', '#8a4b2a'], mae: ['Mãe', '#a63d63'], amigo: ['', '#2d6a8a'], elenco: ['Elenco', '#2f7a45'], agente: ['Empresário', '#54489a'] };
+  const AMIGOS = ['Dedé', 'Juninho', 'Betinho', 'Kaíque', 'Tico', 'Wesley'], QUEM = { pai: ['Pai', '#8a4b2a'], mae: ['Mãe', '#a63d63'], amigo: ['', '#2d6a8a'], elenco: ['Elenco', '#2f7a45'], agente: ['Empresário', '#54489a'], rival: ['Rival', '#a8322a'], fa: ['Pai do Theo', '#3a7d8c'] };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function base(C) { if (!C.cel) C.cel = { th: {}, un: {}, ask: {}, n: 0, arco: 0, am: AMIGOS[[...C.user.name + C.clubId].reduce((a, q) => a + q.charCodeAt(0), 0) % AMIGOS.length] }; return C.cel; }
-  const nome = (C, k) => k === 'amigo' ? base(C).am : QUEM[k][0];
+  const nome = (C, k) => k === 'amigo' ? base(C).am : k === 'rival' && typeof window !== 'undefined' && window.Rival ? window.Rival.NOME : QUEM[k][0];
   function diz(C, k, x, ops) { const c = base(C), T = c.th[k] || (c.th[k] = []); T.push({ x, d: C.date }); if (T.length > 24) T.shift(); c.un[k] = (c.un[k] || 0) + 1; if (ops) c.ask[k] = ops; c.ult = k; }
 
   /* O amigo da peneira segue a própria vida. Cada capítulo sai a cada poucos jogos e a sua resposta muda o rumo dele. */
@@ -27,6 +27,7 @@
     if (tipo !== 'jogo') return;
     c.n++; const R = d.rating, jogou = R != null, v = d.dif > 0 ? 1 : d.dif < 0 ? -1 : 0;
     const cap = ARCO[c.arco]; if (cap && c.n >= cap.n && !c.ask.amigo) { diz(C, 'amigo', cap.x(C, c.laco || 0), cap.o); c.arco++; }
+    if (c.menino && c.n >= c.menino) { c.menino = 0; diz(C, 'fa', 'Não sei se você lembra do Theo, o menino da camisa no túnel. Hoje ele fez o primeiro gol na escolinha. Comemorou igual a você.', [['Lembro sim. Manda um abraço nele!', 'Ele está pulando na sala. Obrigado, de verdade.', { fans: 6, cond: 6 }], ['Fala para ele que o próximo é meu.', 'Ele disse que vai cobrar!', { fans: 5, xp: 25 }]]); }
     if (d.lesao) diz(C, 'mae', `Vi você caindo e desliguei a televisão. Como está a perna?`, [['Vai passar logo, mãe.', 'Vou aí fazer sua sopa.', { cond: 4 }], ['Tá doendo.', 'Descansa. O futebol espera, a saúde não.', { cond: 5 }]]);
     else if (d.gols >= 3) diz(C, 'pai', `${d.gols} gols, meu filho. O bar inteiro sabe o seu nome. Eu fiz questão.`, [['Essa foi pra você, pai.', 'Agora tô chorando no balcão.', { fans: 1, cond: 4 }], ['Amanhã tem treino.', 'Esse é o meu garoto.', { coach: 2 }]]);
     else if (jogou && R >= 8) diz(C, um(C, ['pai', 'mae']), um(C, ['Que jogo! Gravei tudo na televisão, até os comerciais.', 'O vizinho que falava mal de você veio pedir camisa.', 'Você jogou como jogava na rua. Sem medo.']));
@@ -38,7 +39,7 @@
   const EF = { coach: 'Técnico', fans: 'Torcida', mates: 'Companheiros', cond: 'Condição', xp: 'XP' };
   function responde(C, k, i) {
     const c = base(C), o = (c.ask[k] || [])[i]; if (!o) return ''; delete c.ask[k]; const T = c.th[k] || (c.th[k] = []); T.push({ x: o[0], me: 1, d: C.date }, { x: o[1], d: C.date }); const e = o[2] || {}, u = C.user, out = [];
-    if (e.f) c.laco = (c.laco || 0) + e.f; ['coach', 'fans', 'mates'].forEach(r => { if (e[r]) C.rel[r] = Math.max(0, Math.min(100, C.rel[r] + e[r])); }); if (e.cond) u.condition = Math.max(5, Math.min(100, (u.condition == null ? 80 : u.condition) + e.cond)); if (e.xp) u.xp += e.xp; if (e.din) u.money = Math.max(0, u.money + e.din);
+    if (e.f) c.laco = (c.laco || 0) + e.f; ['coach', 'fans', 'mates'].forEach(r => { if (e[r]) C.rel[r] = Math.max(0, Math.min(100, C.rel[r] + e[r])); }); if (e.cond) u.condition = Math.max(5, Math.min(100, (u.condition == null ? 80 : u.condition) + e.cond)); if (e.riv && C.riv) C.riv.re += e.riv; if (e.xp) u.xp += e.xp; if (e.din) u.money = Math.max(0, u.money + e.din);
     for (const r in EF) if (e[r]) out.push(`${EF[r]} <b>${e[r] > 0 ? '+' : ''}${e[r]}</b>`); if (e.din) out.push('Você mandou uma chuteira nova'); return out.join(', ');
   }
   const naoLidas = C => Object.values(base(C).un).reduce((a, b) => a + b, 0);
@@ -47,7 +48,13 @@
   const IC = { msg: g('<path d="M4 4h16v12H11l-5 4v-4H4z" fill="currentColor"/>'), foto: g('<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>'), casa: g('<path d="M3 11l9-8 9 8v10H3zM9 21v-7h6v7"/>'), taca: g('<path d="M7 3h10v7a5 5 0 01-10 0zM7 5H3c0 4 1.500 6 4 6M17 5h4c0 4-1.500 6-4 6M12 15v4M7 21h10"/>'), alvo: g('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>'), papel: g('<path d="M6 2h9l4 4v16H6zM9 11h7M9 15h7"/>'), eng: g('<circle cx="12" cy="12" r="3.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>'), med: g('<path d="M8 3l4 6 4-6M12 9a6 6 0 100 12 6 6 0 000-12z"/>'), volta: g('<path d="M15 4l-8 8 8 8"/>') };
   function html(C, tela, h) {
     const c = base(C), [t, k] = String(tela || 'home').split(':'), n = naoLidas(C) + h.talks.length, topo = `<div class="cel-st"><b>${h.hora}</b><i></i></div>`; let b;
-    if (t === 'chat' && QUEM[k]) {
+    const volta = q => `<header class="cel-h"><button data-a="cel" data-v="home" aria-label="Voltar">${IC.volta}</button><b>${q}</b></header>`;
+    if (t === 'rival' && h.rival) {
+      const r = h.rival, m = Math.max(1, r.meus, r.gols), ln = (a, x, y, mx) => `<li><b>${x}</b><span>${a}<i><u style="width:${Math.round(50 * x / mx)}%"></u><s style="width:${Math.round(50 * y / mx)}%"></s></i></span><b>${y}</b></li>`;
+      b = `${volta('O duelo')}<div class="cel-d"><p><strong>${esc(C.user.name)}</strong><strong>${esc(r.nome)}</strong></p><p class="q"><span>${esc(h.clube(C.clubId))}</span><span>${esc(h.clube(r.clubId))}</span></p><ul>${ln('Gols na temporada', r.meus, r.gols, m)}${ln('Geral', C.user.ovr, r.ovr, 99)}${ln('Vitórias no confronto', r.d[0], r.d[2], Math.max(1, r.d[0], r.d[2]))}</ul><p class="t">${r.re > 3 ? 'Vocês viraram amigos fora de campo. Dentro dele, ninguém alivia.' : r.re < -1 ? 'A imprensa adora: os dois não se cumprimentam há meses.' : 'Saíram da mesma peneira, no mesmo dia. Só um pode ser o melhor da geração.'}</p>${c.th.rival ? '<button class="btn" data-a="cel" data-v="chat:rival">Conversa</button>' : ''}</div>`;
+    } else if (t === 'capas') {
+      b = `${volta('Suas capas')}${(C.capas || []).length ? `<ul class="cel-l cp">${C.capas.map((q, i) => `<li><button data-a="capa" data-v="${i}"><span><b>${esc(q.t)}</b><em>${h.data(q.d)}, contra o ${esc(q.op)}</em></span></button></li>`).join('')}</ul>` : '<p class="cel-v">Faça um jogo que mereça a primeira página.</p>'}`;
+    } else if (t === 'chat' && QUEM[k]) {
       delete c.un[k]; let dia = ''; const ops = c.ask[k];
       b = `<header class="cel-h"><button data-a="cel" data-v="msgs" aria-label="Voltar">${IC.volta}</button><b>${esc(nome(C, k))}</b></header><div class="cel-c">${(c.th[k] || []).map(m => { const s = m.d !== dia ? `<small>${h.data(m.d)}</small>` : ''; dia = m.d; return `${s}<p class="${m.me ? 'eu' : ''}">${esc(m.x)}</p>`; }).join('')}</div>${ops ? `<div class="cel-o">${ops.map((o, i) => `<button data-a="cel-r" data-v="${k}:${i}">${esc(o[0])}</button>`).join('')}</div>` : ''}`;
     } else if (t === 'msgs') {
@@ -56,9 +63,9 @@
     } else {
       const u = Object.keys(c.un)[0] ? (c.un[c.ult] ? c.ult : Object.keys(c.un)[0]) : null, T = u && c.th[u];
       const app = (a, v, cor, ic, l, q) => `<button data-a="${a}" data-v="${v}"><i style="background:${cor}">${ic}${q ? `<u>${q}</u>` : ''}</i>${l}</button>`;
-      b = `${T ? `<button class="cel-n" data-a="cel" data-v="chat:${u}"><i>${IC.msg}</i><span><b>${esc(nome(C, u))}</b><em>${esc(T[T.length - 1].x)}</em></span></button>` : '<div class="cel-n vz"></div>'}<div class="cel-a">${app('cel', 'msgs', 'linear-gradient(#4fd17f,#1f9a52)', IC.msg, 'Mensagens', n)}${app('cel-go', 'career:news', 'linear-gradient(#f0518b,#b8265f)', IC.foto, 'Arquiba')}${app('cel-go', 'player:shop', 'linear-gradient(#f2b93a,#c5841a)', IC.casa, 'Vida')}${app('cel-go', 'comp:', 'linear-gradient(#4f9df0,#2465b8)', IC.taca, 'Tabela')}${app('cel-go', 'career:des', 'linear-gradient(#f57a3c,#c44a17)', IC.alvo, 'Desafios', h.premios)}${app('cel-go', 'career:offers', 'linear-gradient(#8a7cf0,#5546b8)', IC.papel, 'Propostas', h.ofertas)}${app('cel-go', 'career:conq', 'linear-gradient(#e4c65a,#a6861e)', IC.med, 'Conquistas')}${app('cel-go', 'opts:', 'linear-gradient(#8d979c,#566066)', IC.eng, 'Ajustes')}</div>${h.jogo ? `<button class="cel-j" data-a="pre">${h.jogo}</button>` : ''}<p class="cel-f">${h.seg} seguidores</p>`;
+      b = `${T ? `<button class="cel-n" data-a="cel" data-v="chat:${u}"><i>${IC.msg}</i><span><b>${esc(nome(C, u))}</b><em>${esc(T[T.length - 1].x)}</em></span></button>` : '<div class="cel-n vz"></div>'}<div class="cel-a">${app('cel', 'msgs', 'linear-gradient(#4fd17f,#1f9a52)', IC.msg, 'Mensagens', n)}${app('cel-go', 'career:news', 'linear-gradient(#f0518b,#b8265f)', IC.foto, 'Arquiba')}${app('cel-go', 'player:shop', 'linear-gradient(#f2b93a,#c5841a)', IC.casa, 'Vida')}${app('cel-go', 'comp:', 'linear-gradient(#4f9df0,#2465b8)', IC.taca, 'Tabela')}${app('cel-go', 'career:des', 'linear-gradient(#f57a3c,#c44a17)', IC.alvo, 'Desafios', h.premios)}${app('cel-go', 'career:offers', 'linear-gradient(#8a7cf0,#5546b8)', IC.papel, 'Propostas', h.ofertas)}${app('cel-go', 'career:conq', 'linear-gradient(#e4c65a,#a6861e)', IC.med, 'Conquistas')}${h.rival ? app('cel', 'rival', 'linear-gradient(#e0523f,#9c2417)', IC.alvo, 'Rival') : ''}${app('cel', 'capas', 'linear-gradient(#f4f1e6,#cfc8b2);color:#20302a', IC.papel, 'Capas')}${app('cel-go', 'opts:', 'linear-gradient(#8d979c,#566066)', IC.eng, 'Ajustes')}</div>${h.jogo ? `<button class="cel-j" data-a="pre">${h.jogo}</button>` : ''}<p class="cel-f">${h.seg} seguidores</p>`;
     }
     return `<div class="cel" role="dialog" aria-modal="true" aria-label="Celular">${topo}<div class="cel-b ${t}">${b}</div><button class="cel-x" data-a="cel-x" aria-label="Fechar celular"></button></div>`;
   }
-  const A = { evento, html, responde, naoLidas, base, nome, ARCO }; if (typeof window !== 'undefined') window.Celular = A; if (typeof module !== 'undefined' && module.exports) module.exports = A;
+  const A = { diz, evento, html, responde, naoLidas, base, nome, ARCO }; if (typeof window !== 'undefined') window.Celular = A; if (typeof module !== 'undefined' && module.exports) module.exports = A;
 })();

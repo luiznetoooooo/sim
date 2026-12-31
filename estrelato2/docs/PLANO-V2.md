@@ -25,3 +25,9 @@ Artifact "Rumo ao Estrelato 2": slug 90cfb9ab-b63c-4c71-aa3f-f2e2f1d9f498, https
 Não enviar: docs, testes, tests, README. Enviar também o que o .gitignore esconde (img/comp, js/assets/player-pack.js).
 Feito: passada e condução refeitas, seis cenas de história, entrevistas em cenário 3D, Início novo, celular com conversas, companheiro não cola mais, calção.
 Próximo: rival, goleiro (poses), rostos/cabelo HD, estádio, capa de jornal, modo técnico se couber.
+
+## Lote 2 (31/12, madrugada)
+- js/rival.js: rival fictício da mesma peneira (Caíque Montenegro, linha 'riv' no elenco de outro clube da divisão), duelo direto, mensagens, notícias; capas do Diário da Bola (C.capas).
+- Cenas novas: rival (No túnel, antes do 1º duelo de cada temporada) e menino (A camisa), com retorno meses depois pelo celular.
+- Celular: apps Rival e Capas. Cabelo cacheado em espirais (cachos() em players3d.js).
+- Mergulhos do goleiro conferidos em seis alturas: bons.

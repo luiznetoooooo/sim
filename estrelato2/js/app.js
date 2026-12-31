@@ -463,7 +463,7 @@ act.sign = () => {
     const C = safe(() => mod.Career.newCareer({ name: m.name, pos: m.pos, foot: m.foot, height: m.height, app: m.app, country: m.country, nat: m.country, division: m.division, clubId: m.clubId, settings: Object.assign({}, DEFAULTS, { camera: camDefault(), side: 'direita' }) }), null, 'newCareer');
     if (!C) return toast('Não foi possível criar a carreira. Tente outro clube.');
     C.settings = Object.assign({}, DEFAULTS, { camera: camDefault() }, C.settings);
-    S.C = S.saved = C; S.tab = 'home'; S.offers = null; if (window.Celular) safe(() => Celular.evento(C, 'inicio'), 0, 'celular'); save(); historia(hub);
+    S.C = S.saved = C; S.tab = 'home'; S.offers = null; if (window.Rival) safe(() => Rival.cuida(C), 0, 'rival'); if (window.Celular) safe(() => Celular.evento(C, 'inicio'), 0, 'celular'); save(); historia(hub);
   });
 };
 function bindName() {
@@ -542,7 +542,7 @@ const POSS = { GK: 'GOL', CB: 'ZAG', LB: 'LE', RB: 'LD', CDM: 'VOL', CM: 'MC', C
 /* celular: aparelho por cima da tela atual (js/celular.js) */
 act.cel = v => {
   const C = S.C, cel = window.Celular; if (!cel) return; const nf = fx(safe(() => proxJogo(C), null, 'nextFixture')), T = safe(() => mod.Career.pendingTalks(C), [], 'talks').filter(t => t.role !== 'imprensa'), des = safe(() => mod.Career.challenges(C), null, 'desafios'), d = new Date();
-  const h = { talks: T, premios: des ? des.list.filter(x => x.done && !x.paid).length : 0, ofertas: safe(() => mod.Career.offers(C), [], 'offers').length, data: fmtDate, hora: `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`, seg: safe(() => Math.round(mod.Social.followers(C)).toLocaleString('pt-BR'), '0', 'seg'),
+  if (window.Rival) safe(() => Rival.cuida(C), 0, 'rival'); const h = { rival: window.Rival ? safe(() => Rival.info(C), null, 'rival') : null, clube: id => club(id).name, talks: T, premios: des ? des.list.filter(x => x.done && !x.paid).length : 0, ofertas: safe(() => mod.Career.offers(C), [], 'offers').length, data: fmtDate, hora: `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`, seg: safe(() => Math.round(mod.Social.followers(C)).toLocaleString('pt-BR'), '0', 'seg'),
     jogo: nf ? `<span>${kitSVG(kitOf(club(nf.h)))}<i>x</i>${kitSVG(kitOf(club(nf.a)))}</span><span class="ell"><em>Próximo jogo</em><b class="ell">${esc(club(isMe(nf.h) ? nf.a : nf.h).name)}</b></span>` : '' };
   let velho = $('.veil.cv'), novo = !velho; if (novo) { closeSheet(); velho = document.createElement('div'); velho.className = 'veil cv'; app().appendChild(velho); onEsc = act['cel-x']; velho.addEventListener('click', e => { if (e.target === velho) act['cel-x'](); }); }
   velho.innerHTML = cel.html(C, v, h); const c = $('.cel-c', velho); if (c) { c.scrollTop = 1e5; save(); }
@@ -605,7 +605,7 @@ async function interview(next) {
 async function historia(next, id) {
   const H = window.Historia, C = S.C; id = id || (H && safe(() => H.proxima(C), null, 'historia.proxima')); if (!id || onAir || settings().scenes === 'nenhuma') return next();
   onAir = true; closeSheet(); hero.pause(); const c = club(C.clubId), sel = safe(() => mod.Career.natId(C), null, 'nat'), n = sel && club(sel), lista = id === 'convocacao' && sel ? safe(() => mod.Career.elencoSel(sel).slice().sort((a, b) => b.ovr - a.ovr).slice(0, 11).map(p => p.name).concat(C.user.name), [], 'lista') : [];
-  try { await H.play({ id, root: stage(), C, kit: kitOf(c), club: { name: c.name, stadium: c.stadium, coach: coachName() }, nat: n && n.name, natKit: n && kitOf(n), lista, volta: C.user.injury ? fmtDate(C.user.injury.until) : '', low: settings().quality === 'baixa' }); } catch (e) { errors.push('historia ' + e.message); safe(() => H.marca(C, id), 0, 'marca'); }
+  try { await H.play({ id, root: stage(), C, kit: kitOf(c), club: { name: c.name, stadium: c.stadium, coach: coachName() }, riv: window.Rival && Rival.info(C), rivClube: window.Rival && Rival.info(C) ? club(Rival.info(C).clubId).name : '', rivKit: window.Rival && Rival.info(C) ? kitOf(club(Rival.info(C).clubId)) : null, nat: n && n.name, natKit: n && kitOf(n), lista, volta: C.user.injury ? fmtDate(C.user.injury.until) : '', low: settings().quality === 'baixa' }); } catch (e) { errors.push('historia ' + e.message); safe(() => H.marca(C, id), 0, 'marca'); }
   onAir = false; save(); const outra = safe(() => H.proxima(C), null, 'historia.proxima'); if (outra && outra !== id) return historia(next, outra); next();
 }
 act.talk = id => {
@@ -985,11 +985,22 @@ function vPre() {
       <div class="acts">${sel.status !== 'fora' ? `<button class="btn main" data-a="play" ${canPlay ? '' : 'disabled'}>${sel.status === 'banco' ? 'Jogar quando entrar' : 'Jogar a partida'}</button><button class="btn" data-a="moments" ${canPlay ? '' : 'disabled'}>Melhores momentos</button>` : ''}<button class="btn ${sel.status === 'fora' ? 'main' : 'quiet'}" data-a="sim">Pular para o resultado</button></div></div></div></section>`, 'pre');
 }
 act.home = () => { S.tab = 'home'; hub(); };
+/* primeira página do Diário da Bola (js/rival.js decide quando) */
+const fotos = new Map();
+async function jornal(c, next) {
+  const k = club(c.cl), id = c.d + c.t, el = document.createElement('div'); el.className = 'jor'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Capa do jornal'); const S0 = c.p ? `${c.p[0]} a ${c.p[1]}` : '';
+  el.innerHTML = `<article><header><span>${esc(fmtDate(c.d))}</span><b>Diário da Bola</b><span>Edição da manhã</span></header><h1 class="fit">${esc(c.t)}</h1><div class="jor-g"><figure><img alt="${esc(S.C.user.name)} em campo"></figure><section><p class="jor-l">${esc(c.s)}</p><p class="jor-p">${S0 ? `Placar final: <b>${S0}</b>.` : ''}</p><div class="jor-x">${'<i></i>'.repeat(9)}</div></section></div></article><button class="btn main">Continuar</button>`;
+  hero.pause(); app().appendChild(el); const im = $('img', el), fim = () => { el.remove(); onEsc = null; next(); }; $('button', el).onclick = fim; onEsc = fim;
+  const h1 = $('h1', el), lg = h1.scrollWidth, px = parseFloat(getComputedStyle(h1).fontSize); h1.style.fontSize = px * Math.min(1.25, h1.clientWidth / Math.max(1, (() => { const s = h1.style.cssText; h1.style.display = 'inline-block'; const w = h1.offsetWidth; h1.style.cssText = s; return Math.max(w, lg > h1.clientWidth ? lg : 0); })())) + 'px';
+  try { let u = fotos.get(id); if (!u && window.Historia && Historia.foto && window.Players3D) { u = await Historia.foto({ ref: Object.assign({}, S.C.user, { num: c.num }), kit: kitOf(k), clube: k.name, humor: c.h, low: settings().quality === 'baixa' }); fotos.set(id, u); } if (u) { im.src = u; im.classList.add('ok'); } } catch (e) { errors.push('jornal ' + e.message); }
+}
+act.capa = i => { const c = (S.C.capas || [])[+i]; if (!c) return; closeSheet(); jornal(c, () => { hub(); act.cel('capas'); }); };
 act.sim = () => { const f = S.fix, r = safe(() => mod.Career.simulateMatch(S.C, f.raw), null, 'simulateMatch'); if (!r) return toast('A simulação falhou. Tente de novo.'); finish(r); };
 let playing = false;
 act.moments = () => act.play({ highlights: true });          // só os lances do usuário (js/moments.js)
 act.play = async extra => {
-  if (playing) return; if (window.Historia && S.C && !S.C.apps && S.C.hist && !S.C.hist.estreia && settings().scenes !== 'nenhuma' && !(S.fix && S.fix.raw && S.fix.raw.sel)) { S.C.hist.estreia = 1; return historia(() => act.play(extra), 'estreia'); } playing = true;
+  if (playing) return; if (window.Rival && S.fix && S.fix.raw && S.C.hist && S.C.hist.rival !== S.C.season && settings().scenes !== 'nenhuma' && safe(() => Rival.enfrenta(S.C, S.fix.raw), false, 'rival')) { S.C.hist.rival = S.C.season; if (!S.C.apps) S.C.hist.estreia = 1; return historia(() => act.play(extra), 'rival'); }
+  if (window.Historia && S.C && !S.C.apps && S.C.hist && !S.C.hist.estreia && settings().scenes !== 'nenhuma' && !(S.fix && S.fix.raw && S.fix.raw.sel)) { S.C.hist.estreia = 1; return historia(() => act.play(extra), 'estreia'); } playing = true;
   const f = S.fix, args = Object.assign({}, S.spec, { settings: settings(), highlights: !!(extra && extra.highlights) });
   await cortina(() => { hero.drop(); app().classList.add('off'); inMatch = true; layout(); });
   let out = null, err = null;
@@ -1001,11 +1012,15 @@ act.play = async extra => {
 };
 const mineFx = x => isMe(x.h) || isMe(x.a);
 function finish(result) {
-  const f = S.fix, before = Object.assign({}, S.C.rel), ovr = S.C.user.ovr, div = divOf();
+  const f = S.fix, before = Object.assign({}, S.C.rel), nAw = (S.C.awards || []).length, ovr = S.C.user.ovr, div = divOf();
   const rep = safe(() => mod.Career.applyResult(S.C, f.raw, result), {}, 'applyResult');
   if (mod.Social && mod.Social.sync) safe(() => mod.Social.sync(S.C), 0, 'social.sync');
   if (window.Celular) safe(() => { const w = result.user || {}, my = isMeSide(f), g = result.score || [0, 0]; Celular.evento(S.C, 'jogo', { rating: rep.rating, gols: w.goals || 0, dif: (g[0] - g[1]) * (my ? -1 : 1), lesao: rep.injury, propostas: (rep.offers || []).length }); }, 0, 'celular');
-  S.post = { f, result, rep, before, ovr, div, round: rep.seasonEnd ? [] : safe(() => mod.Career.roundGames(S.C, f.raw.comp, f.round), [], 'roundGames').map(fx).sort((x, y) => (mineFx(y) ? 1 : 0) - (mineFx(x) ? 1 : 0)) };
+  let capa = null; if (window.Rival && !f.raw.sel) safe(() => {
+    const w = result.user, my = isMeSide(f), g = result.score || [0, 0], C = S.C, tot = (C.stats || []).reduce((a, s) => a + s.goals, 0), T = (C.awards || []).slice(nAw).find(a => /^Campe/i.test(a.title || '')), jogou = w && (w.minutes == null || w.minutes > 0);
+    Rival.depois(C, f.raw, result); capa = Rival.capa(C, { gols: jogou ? w.goals || 0 : 0, nota: jogou ? rep.rating : null, vermelho: jogou && w.red, dif: (g[0] - g[1]) * (my ? -1 : 1), placar: g, op: club(my ? f.h : f.a).name, titulo: T ? T.detail || T.text || T.title : rep.title || '', primeiro: jogou && w.goals > 0 && tot === w.goals });
+  }, 0, 'rival');
+  S.post = { capa, f, result, rep, before, ovr, div, round: rep.seasonEnd ? [] : safe(() => mod.Career.roundGames(S.C, f.raw.comp, f.round), [], 'roundGames').map(fx).sort((x, y) => (mineFx(y) ? 1 : 0) - (mineFx(x) ? 1 : 0)) };
   save(); vPost();
 }
 
@@ -1040,7 +1055,7 @@ const xpNeed = u => 92 + Math.max(0, u.age - 22) * 6;
 const xpBar = () => { const u = S.C.user, n = xpNeed(u); return `<div class="xpb">${bar(u.xp / n, 'xp', 'pt')}<p class="cap">Faltam ${Math.max(1, Math.ceil(n - u.xp))} XP para o próximo ponto</p></div>`; };
 const confetti = cs => `<div class="confetti" aria-hidden="true">${Array.from({ length: 46 }, () => { const r = Math.random; return `<i style="--x:${(r() * 100).toFixed(1)}%;--dx:${((r() - .5) * 16).toFixed(1)}rem;--r:${Math.round(r() * 1400 - 700)}deg;--t:${(2.2 + r() * 2).toFixed(2)}s;--d:${(.2 + r() * 1.1).toFixed(2)}s;--c:${esc(cs[Math.floor(r() * cs.length)] || '#ffd21f')}"></i>`; }).join('')}</div>`;
 const isMeSide = f => (isMe(f.h) ? 0 : 1);
-act['post-next'] = () => { const e = S.post.rep.seasonEnd; if (e) { if (pressTalks().length && window.Interview) { interview(() => vEnd(e)); return; } return vEnd(e); } S.tab = 'home'; const seg = () => historia(hub); if (pressTalks().length && window.Interview) { interview(seg); return; } seg(); };
+act['post-next'] = () => { const cp = S.post && S.post.capa; if (cp) { S.post.capa = null; return jornal(cp, act['post-next']); } const e = S.post.rep.seasonEnd; if (e) { if (pressTalks().length && window.Interview) { interview(() => vEnd(e)); return; } return vEnd(e); } S.tab = 'home'; const seg = () => historia(hub); if (pressTalks().length && window.Interview) { interview(seg); return; } seg(); };
 
 /* ================= fim de temporada ================= */
 function vEnd(e) {
