@@ -757,7 +757,7 @@
     peito: { c: ['peito'], half: 1, dom: 1, at: [0.343, 0.4] }, coxa: { c: ['coxa'], kick: 1, half: 1, dom: 1, at: [0.333, 0.4] }, dom_alto: { c: ['dom_alto'], kick: 1, half: 1, dom: 1, at: [0.355, 0.4] }, sola: { c: ['sola'], kick: 1, half: 1, dom: 1, at: [0.348, 0.45] }, dom_lado: { c: ['dom_lado'], half: 1, dom: 1, at: [0.348, 0.42] },
     puxada: { c: ['sola'], kick: 1, half: 1, dom: 1, at: [0.3, 0.4] }, corte: { c: ['dom_lado'], kick: 1, half: 1, dom: 1, at: [0.3, 0.4] }, pedalada: { c: ['dom_lado'], kick: 1, half: 1, dom: 1, at: [0.35, 0.4] },      // dribles do usuário
     elastico: { c: ['dom_lado'], kick: 1, half: 1, dom: 1, at: [0.3, 0.4] }, roleta: { c: ['sola'], kick: 1, half: 1, dom: 1, at: [0.3, 0.4] }, carretilha: { c: ['sola'], kick: 1, half: 1, dom: 1, at: [0.12, 0.4] },
-    tackle: { c: ['tackle'], kick: 1 }, slide: { c: ['slide'], kick: 1 }, fall: { c: ['fall'] }, dive_l: { c: ['dive_l'] }, dive_r: { c: ['dive_l'], mir: 1 }, 'catch': { c: ['catch'], half: 1 }, save: { c: ['catch'], half: 1 }, punch: { c: ['header'], half: 1 }, throwin: { c: ['throwin'], half: 1 }, tropeco: { c: ['br_tranco'], upper: 1, rate: 0.01 }, gkpe: { c: ['catch'] }, gkes: { c: ['catch'] }, gkmao: { c: ['catch'] },
+    tackle: { c: ['tackle'], kick: 1 }, slide: { c: ['slide'], kick: 1 }, fall: { c: ['fall'], mirK: 1 }, dive_l: { c: ['dive_l'] }, dive_r: { c: ['dive_l'], mir: 1 }, 'catch': { c: ['catch'], half: 1 }, save: { c: ['catch'], half: 1 }, punch: { c: ['header'], half: 1 }, throwin: { c: ['throwin'], half: 1 }, tropeco: { c: ['br_tranco'], upper: 1, rate: 0.01 }, gkpe: { c: ['catch'] }, gkes: { c: ['catch'] }, gkmao: { c: ['catch'] },
     celebrate: { c: ['fe_ceu', 'fe_escudo', 'fe_ceu'], upper: 1, rate: 0.6 },
     // comemorações: braços por cima da corrida (upper) ou corpo inteiro (loop); joelho segue a duração da ação
     fe_aviao: { c: ['fe_aviao'], upper: 1, rate: 0.6, solto: 1 }, fe_ceu: { c: ['fe_ceu'], upper: 1, rate: 0.5, solto: 1 }, fe_escudo: { c: ['fe_escudo'], upper: 1, rate: 0.55, solto: 1 }, fe_abraco: { c: ['fe_abraco'], loop: 1, rate: 1.1 },
@@ -889,7 +889,7 @@
       // ação
       var a = p.act, A = a && a.name && ACT[a.name];
       if (A) {
-        if (S.actN !== a.name || a.t < S.actT - 0.05) { S.actN = a.name; S.actClip = D.clips[A.c[(L.seed + Math.floor(a.dur * 97)) % A.c.length]]; S.actMir = A.mir ? true : A.dom && a.k && a.k.mir != null ? a.k.mir : A.kick ? foot : false; S.actPh = a.ph0 || 0; cut = A.kick ? 0.1 : a.name.indexOf('dive') === 0 ? 0.12 : A.loop || A.upper ? 0.3 : 0.16; }
+        if (S.actN !== a.name || a.t < S.actT - 0.05) { S.actN = a.name; S.actClip = D.clips[A.c[(L.seed + Math.floor(a.dur * 97)) % A.c.length]]; S.actMir = A.mir ? true : (A.dom || A.mirK) && a.k && a.k.mir != null ? a.k.mir : A.kick ? foot : false; S.actPh = a.ph0 || 0; cut = A.kick ? 0.1 : a.name.indexOf('dive') === 0 ? 0.12 : A.loop || A.upper ? 0.3 : 0.16; }
         S.actT = a.t; S.actUpper = !!A.upper || (!!A.half && v > 1.6 && !A.dom);
         S.actPh = A.upper || A.loop ? S.actPh + (A.passo ? Math.max(dt * A.rate * 0.6, vr * dt / stride * A.passo) : dt * A.rate) * (a.rt || 1) : clamp(a.t / (a.dur || 1), 0, 1); if (A.at) S.actPh = S.actPh < A.at[0] ? S.actPh / A.at[0] * A.at[1] : A.at[1] + (S.actPh - A.at[0]) / (1 - A.at[0]) * (1 - A.at[1]); S.actW = A.kick && !A.half && v > 1.5 ? 1 - sm01((S.actPh - 0.7) / 0.3) * 0.9 : A.dom ? (S.actPh < A.at[1] ? 1 : 1 - sm01((S.actPh - A.at[1]) / 0.45) * 0.92 * clamp((v - 0.8) / 2, 0, 1)) : 1; // correndo, o domínio não trava as pernas; o fim do chute já se dissolve na corrida
       } else { if (S.actN) cut = Math.max(cut, ACT[S.actN] && (ACT[S.actN].upper || ACT[S.actN].loop) ? 0.5 : 0.26); S.actN = null; S.actW = 0; }
@@ -907,7 +907,7 @@
       if (isGK && window.Keeper3D) Keeper3D.reach(p, m, S, L, S.yaw, P, J, D.man.par, CLAV, dt);
       if (!isGK && S.lod < 2 && window.Keeper3D) {
         S.pr = (S.pr || 0) + ((p.prot > 0.3 ? 1 : 0) - (S.pr || 0)) * (1 - Math.exp(-dt * 9)); if (S.pr > 0.02) Keeper3D.protege(S, D, P, T1, sample, blend, S.pr);
-        if (p.act && p.act.name === 'tropeco') Keeper3D.tropeco(P, p.act); else if (p.act) { S.pd = foot ? 1 : -1; Keeper3D.batida(p, m, S, L, S.yaw, P, J, D.man.par); }
+        if (p.act && p.act.name === 'tropeco') Keeper3D.tropeco(P, p.act); else if (p.act && p.act.name === 'fall') Keeper3D.queda(P, p.act); else if (p.act) { S.pd = foot ? 1 : -1; Keeper3D.batida(p, m, S, L, S.yaw, P, J, D.man.par); }
       }
       if (!isGK && (p.hasBall && !p.act && !p.kick || S.tq && S.tq.w > 0.02) && S.lod < 2 && window.Keeper3D) { S.pd = foot ? 1 : -1; Keeper3D.toque(p, m, S, L, S.yaw, P, J, D.man.par, dt); }      // condução: o pé toca a bola a cada passada
       // na curva os braços abrem para equilibrar, o de fora um pouco mais

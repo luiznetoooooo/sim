@@ -1150,7 +1150,7 @@ function slideTick(m, p) {
       const nice = m.rng() < .6 + p.a.defend * .3 + (1 - leve(m, p)) * .3;
       if (b.shot) { deflect(m, p, .3); return; }
       wonBall(m, p, o, false);
-      if (o && hyp(o.x - p.x, o.z - p.z) < 1.0) { if (nice) { o.act = { name: 'fall', t: 0, dur: 1.0 }; o.stun = .8; } else foul(m, p, o, .5); }
+      if (o && hyp(o.x - p.x, o.z - p.z) < 1.0) { if (nice) { o.act = { name: 'fall', t: 0, dur: 1.0, v: 3, k: { mir: o.z > 0 } }; o.stun = .8; } else foul(m, p, o, .5); }
     }
     return;
   }
@@ -1167,7 +1167,7 @@ const inBox = (d, x, z) => d * x > FX - 16.5 && Math.abs(z) < 20.16; // d = dire
 function foul(m, p, q, sev) {
   if (m.phase !== 'play') return;
   m.stats[p.team].fouls++; p.st.fouls++;
-  q.act = { name: 'fall', t: 0, dur: 1.4 }; q.stun = 1.2; q.kick = null;
+  const jeito = Math.floor(m.t * 13 + Math.abs(q.x * 7)); q.act = { name: 'fall', t: 0, dur: 1.4, v: sev > .85 ? 2 : [1, 3, 0][jeito % 3], k: { mir: jeito % 2 > 0 } }; q.stun = 1.2; q.kick = null;
   rate(m, p, -.12, 'Falta cometida'); rate(m, q, .06, 'Sofreu falta');
   const d = m.tm[q.team].dir, pen = inBox(d, q.x, q.z);
   const promising = d * q.x > offsideU(m, q.team) - 3 && d * q.x > 10;

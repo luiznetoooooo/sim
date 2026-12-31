@@ -542,8 +542,10 @@ function mount(root, ctx) {
   const panels = {
     intro(info) {
       const st = !m.userPlayer ? 'Você está fora desta partida' : m.userPlayer.onPitch !== false ? 'Você é titular' : 'Você começa no banco';
-      return open('m-intro', `<div class="m-in-top"><b>${esc(ctx.competition || 'Amistoso')}</b><span>${esc(info.venue || '')}</span></div><div class="m-in-cols">${lineupCol(home)}${lineupCol(away, true)}</div>` +
+      const TM = window.Temas && Temas.de(ctx.competition), q = open('m-intro', `<div class="m-in-top">${TM ? Temas.emblema(TM) : ''}<b>${esc(ctx.competition || 'Amistoso')}</b><span>${esc(info.venue || '')}</span></div><div class="m-in-cols">${lineupCol(home)}${lineupCol(away, true)}</div>` +
         `<div class="m-in-bot"><span>${st}</span><button class="m-pbtn main" data-v="ok">Começar</button></div>`, info.auto);
+      const el = document.querySelector('.m-intro'); if (TM && el) { const c = Temas.T[TM]; el.style.setProperty('--tc', c.c[0]); el.style.setProperty('--tn', c.pn); el.style.setProperty('--gold', c.o[1]); el.style.setProperty('--goldhi', c.o[0]); }
+      return q;
     },
     halftime(stats) {
       return open('half', `<div class="m-card"><h2>Intervalo</h2>${bigScore()}<div class="m-two"><div class="sts">${statRows(stats)}</div>${mine()}</div><div class="m-row"><button class="m-pbtn main" data-v="ok">Segundo tempo</button></div></div>`);

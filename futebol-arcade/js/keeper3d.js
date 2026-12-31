@@ -184,11 +184,21 @@
     giro(q, 1, 1, 0, 0, -0.1 * w); giro(q, 7, 0, 0, 1, 0.55 * w); giro(q, 11, 0, 0, 1, -0.55 * w); giro(q, 7, 1, 0, 0, 0.35 * w); giro(q, 11, 1, 0, 0, 0.35 * w);
   }
   // Tropeço: tronco cai para a frente, braços remam para achar o equilíbrio
+  // quedas por cima do clipe: 1 rola e levanta, 2 rola e fica segurando a canela, 3 cai de lado
+  function queda(P0, a) {
+    var f = a.t / a.dur, q = P0.q, l = a.k && a.k.mir ? -1 : 1, v = a.v, gx = 0, h = 0;
+    if (v === 1) { gx = 6.2832 * sm((f - 0.3) / 0.42); h = Math.abs(Math.sin(gx / 2)) * 0.04; }
+    else if (v === 2) { h = sm((f - 0.3) / 0.2) * (1 - sm((f - 0.74) / 0.2)); gx = 3.1416 * (sm((f - 0.3) / 0.2) + sm((f - 0.74) / 0.2));
+      giro(q, l > 0 ? 14 : 18, 1, 0, 0, -1.25 * h); giro(q, l > 0 ? 15 : 19, 1, 0, 0, 1.7 * h); giro(q, 1, 1, 0, 0, 0.5 * h); giro(q, 5, 1, 0, 0, 0.35 * h); h *= -0.02; }
+    else if (v === 3) { h = sm(f / 0.3) * (1 - sm((f - 0.7) / 0.28)); gx = 1.15 * h; giro(q, 14, 1, 0, 0, -0.5 * h); giro(q, 15, 1, 0, 0, 0.8 * h); h *= -0.05; }
+    else return;
+    giro(q, 0, 0, 0, 1, gx * l); P0.h[1] += h;
+  }
   function tropeco(P0, a) {
     var f = a.t / a.dur, w = sm(f / 0.25) * (1 - sm((f - 0.5) / 0.5)), q = P0.q, o = Math.sin(f * 9) * 0.35;
     giro(q, 1, 1, 0, 0, 0.42 * w); giro(q, 2, 1, 0, 0, 0.22 * w); giro(q, 1, 0, 0, 1, o * 0.4 * w); giro(q, 5, 1, 0, 0, -0.3 * w);
     giro(q, 7, 0, 0, 1, (0.95 + o) * w); giro(q, 11, 0, 0, 1, (-0.95 + o) * w); giro(q, 7, 1, 0, 0, 0.5 * w); giro(q, 11, 1, 0, 0, -0.4 * w); P0.h[1] -= 0.09 * w;
     giro(q, 14, 1, 0, 0, -0.3 * w); giro(q, 15, 1, 0, 0, 0.5 * w); giro(q, 19, 1, 0, 0, 0.35 * w);
   }
-  window.Keeper3D = { tropeco: tropeco, batida: batida, protege: protege, toque: toque, pose: pose, reach: reach, phase: phase, OWN: OWN };
+  window.Keeper3D = { queda: queda, tropeco: tropeco, batida: batida, protege: protege, toque: toque, pose: pose, reach: reach, phase: phase, OWN: OWN };
 })();

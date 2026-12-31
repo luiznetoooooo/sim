@@ -177,8 +177,8 @@
 .m-card .m-opts button[aria-pressed=true] { background: var(--gold); color: var(--ink); font-weight: 800; }
 .hud .m-pbtn.danger { color: #ff9c8f; box-shadow: inset 0 0 0 calc(1.5 * var(--u)) #ff6a5a; } .hud .m-card button:focus-visible { outline-color: #fff; }
 .m-mload i { background: linear-gradient(90deg, #0f5030, var(--gold), #0f5030); background-size: 200% 100%; }
-.m-in-top, .m-in-bot { background: #07301c; color: #f4f7ee; } .m-in-top span { color: #b9d0bd; }
-.m-in-cols section { background: rgba(7, 48, 28, .93); color: #f4f7ee; }
+.m-in-top .emb { width: calc(24 * var(--u)); height: calc(24 * var(--u)); margin: calc(-3 * var(--u)) 0; } .m-in-top { align-items: center; } .m-in-top, .m-in-bot { background: var(--tc, #07301c); color: #f4f7ee; } .m-in-top span { color: #b9d0bd; }
+.m-in-cols section { background: rgba(var(--tn, 7, 48, 28), .93); color: #f4f7ee; }
 .m-in-cols header span, .m-in-cols li em, .m-in-cols footer { color: #b9d0bd; } .m-in-cols li i, .m-in-cols footer b { color: var(--gold); }
 /* golpe escolhido arrastando o dedo no botão */
 .m-abtn.gesto, .m-abtn.gesto.down { background: var(--ink); color: var(--goldhi); box-shadow: inset 0 0 0 calc(2.5 * var(--u)) var(--goldhi); transform: scale(1.06); }

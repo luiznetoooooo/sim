@@ -65,12 +65,14 @@ const ATTR_LABEL = { pace: 'Velocidade', shoot: 'Finalização', pass: 'Passe', 
 const POSITIONS = ['GK', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'LM', 'RM', 'LW', 'RW', 'ST'];
 const POS_LABEL = { GK: 'Goleiro', CB: 'Zagueiro', LB: 'Lateral-esquerdo', RB: 'Lateral-direito', CDM: 'Volante', CM: 'Meia central', CAM: 'Meia-atacante',
   LM: 'Meia-esquerda', RM: 'Meia-direita', LW: 'Ponta-esquerda', RW: 'Ponta-direita', ST: 'Centroavante' };
-const DIVS = ['A', 'B', 'C', 'D'];
-const DIV_NAME = { A: 'Brasileirão Série A', B: 'Brasileirão Série B', C: 'Brasileirão Série C', D: 'Brasileirão Série D', CUP: 'Copa do Brasil', EST: 'Copa Estadual', LIB: 'Libertadores', SUL: 'Sul-Americana', INT: 'Exterior' };
-const CONT = ['LIB', 'SUL'], PAIS = { ARG: 'Argentina', URU: 'Uruguai', CHI: 'Chile', PAR: 'Paraguai', COL: 'Colômbia', ECU: 'Equador', PER: 'Peru', BOL: 'Bolívia', VEN: 'Venezuela' };
+const DIVS = ['A', 'B', 'C', 'D'], EUR = ['ING', 'ESP'], TODAS = DIVS.concat(EUR), grupoDe = d => DIVS.includes(d) ? 'BR' : d;
+const DIV_NAME = { A: 'Brasileirão Série A', B: 'Brasileirão Série B', C: 'Brasileirão Série C', D: 'Brasileirão Série D', CUP: 'Copa do Brasil', EST: 'Copa Estadual', LIB: 'Libertadores', SUL: 'Sul-Americana', INT: 'Exterior', ING: 'Premier League', ESP: 'La Liga', UF: 'Estadual', SEL: 'Seleção' };
+const CONT = ['LIB', 'SUL'], PAIS = { ARG: 'Argentina', URU: 'Uruguai', CHI: 'Chile', PAR: 'Paraguai', COL: 'Colômbia', ECU: 'Equador', PER: 'Peru', BOL: 'Bolívia', VEN: 'Venezuela', ING: 'Inglaterra', ESP: 'Espanha' };
+const FIRST_EN = 'Jack Harry Oliver George Charlie Thomas James William Jacob Alfie Oscar Leo Archie Joshua Ethan Samuel Daniel Benjamin Lewis Callum Connor Kieran Reece Jordan Marcus Aaron Dominic Tyler Ryan Nathan'.split(' '), LAST_EN = 'Ashworth Barlow Carter Dawson Ellis Fletcher Gibson Hartley Ingram Jennings Knowles Lawton Marsden Norris Osborne Pickering Radford Sheldon Thornton Underhill Vickers Walton Yardley Bradshaw Holloway Whitaker Prescott Langley Mercer Tindall'.split(' ');
+const UFN = { SP: 'Paulistão', RJ: 'Carioca', MG: 'Mineiro', RS: 'Gauchão', PR: 'Paranaense', SC: 'Catarinense', BA: 'Baianão', PE: 'Pernambucano', CE: 'Cearense', GO: 'Goianão', PA: 'Parazão', AM: 'Amazonense', MT: 'Mato-Grossense', MS: 'Sul-Mato-Grossense', ES: 'Capixaba', DF: 'Candangão', AL: 'Alagoano', SE: 'Sergipano', PB: 'Paraibano', RN: 'Potiguar', PI: 'Piauiense', MA: 'Maranhense', TO: 'Tocantinense', RO: 'Rondoniense', AC: 'Acreano', RR: 'Roraimense', AP: 'Amapaense' };
 const FIRST_ES = 'Santiago Mateo Nicolás Joaquín Facundo Franco Tomás Agustín Emiliano Gonzalo Matías Sebastián Juan Diego Cristian Luis Jhon Brayan Kevin Ángel Álvaro Iván Maximiliano Lautaro Ezequiel Rodrigo Federico Leandro Esteban Marcos'.split(' '), LAST_ES = 'González Rodríguez Fernández López Martínez Sánchez Romero Díaz Torres Ruiz Benítez Acosta Medina Herrera Aguirre Giménez Cabrera Rojas Vargas Quintero Mosquera Caicedo Paredes Villalba Ortiz Sosa Ferreyra Molina Castillo Ibarra Bravo Fuentes Salazar Zambrano'.split(' ');
 const DIV_SIZE = { A: 20, B: 20, C: 20, D: 96 };
-const DIV_LEVEL = { A: 75, B: 68, C: 63, D: 57, INT: 74 };
+const DIV_LEVEL = { A: 75, B: 68, C: 63, D: 57, INT: 74, ING: 79, ESP: 77 };
 const FORMS_FALLBACK = {
   '4-4-2': ['GK', 'LB', 'CB', 'CB', 'RB', 'LM', 'CM', 'CM', 'RM', 'ST', 'ST'],
   '4-3-3': ['GK', 'LB', 'CB', 'CB', 'RB', 'CM', 'CDM', 'CM', 'LW', 'ST', 'RW'],
@@ -207,13 +209,19 @@ function DB() {
     c.div = d; if (d !== 'D') c.rep = { A: 66, B: 52, C: 38 }[d] + hash(c.id) % 14;
     div[d].push(c);
   }
-  const ext = (typeof window !== 'undefined' && window.CONTINENTAL || []).map(e => { const k = spareClub([e[0], e[1], e[2], PAIS[e[3]] || e[3], e[7]], 'INT'); k.id = 'x-' + norm(e[0]); k.pais = e[3]; k.stadium = e[4]; k.capacity = e[5]; k.rep = e[6]; k.kits[0].shirt2 = e[8]; k.kits[0].pattern = e[9];
-    const claro = h => rgb(h).reduce((a, b) => a + b) > 480; k.kits[0].num = claro(e[7]) ? (claro(e[8]) ? '#111111' : e[8]) : '#ffffff'; k.kits[0].shorts = claro(e[7]) ? (claro(e[8]) ? '#111111' : e[8]) : e[7]; k.kits[0].socks = e[7]; k.kits[1] = claro(e[7]) ? { shirt: claro(e[8]) ? '#1b2a4a' : e[8], shirt2: e[7], pattern: 'solid', shorts: claro(e[8]) ? '#1b2a4a' : e[8], socks: claro(e[8]) ? '#1b2a4a' : e[8], num: '#ffffff' } : { shirt: '#ffffff', shirt2: e[7], pattern: 'solid', shorts: '#ffffff', socks: '#ffffff', num: e[7] }; by[k.id] = k; return k; });
+  const claro = h => rgb(h).reduce((a, b) => a + b) > 480;
+  // [nome, sigla, cidade, país, estádio, capacidade, força, cor 1, cor 2, desenho]
+  const fora = (e, d, id) => { const k = spareClub([e[0], e[1], e[2], PAIS[e[3]] || e[3], e[7]], d); k.id = id; k.pais = e[3]; k.stadium = e[4]; k.capacity = e[5]; k.rep = e[6]; k.kits[0].shirt2 = e[8]; k.kits[0].pattern = e[9]; k.kits[0].num = claro(e[7]) ? (claro(e[8]) ? '#111111' : e[8]) : '#ffffff'; k.kits[0].shorts = claro(e[7]) ? (claro(e[8]) ? '#111111' : e[8]) : e[7]; k.kits[0].socks = e[7];
+    k.kits[1] = claro(e[7]) ? { shirt: claro(e[8]) ? '#1b2a4a' : e[8], shirt2: e[7], pattern: 'solid', shorts: claro(e[8]) ? '#1b2a4a' : e[8], socks: claro(e[8]) ? '#1b2a4a' : e[8], num: '#ffffff' } : { shirt: '#ffffff', shirt2: e[7], pattern: 'solid', shorts: '#ffffff', socks: '#ffffff', num: e[7] }; by[k.id] = k; return k; };
+  const W = typeof window !== 'undefined' ? window : {}, ext = (W.CONTINENTAL || []).map(e => fora(e, 'INT', 'x-' + norm(e[0])));
+  for (const d of EUR) div[d] = ((W.EUROPA || {})[d] || []).map(e => fora([e[0], e[1], e[2], d].concat(e.slice(3)), d, 'e-' + norm(e[0])));
+  const sel = (W.SELECOES || []).map(e => fora([e[1], e[2], e[3], e[0].toUpperCase(), e[4], e[5], e[6], e[7], e[8], e[9]], 'SEL', 'n-' + e[0]));
+  if (sel[0]) { Object.assign(sel[0].kits[0], { shorts: '#1f4fc4', socks: '#ffffff', num: '#0b7a3b' }); sel[0].kits[1] = { shirt: '#1f4fc4', shirt2: '#ffffff', pattern: 'solid', shorts: '#ffffff', socks: '#1f4fc4', num: '#ffffff' }; sel[0].uf = 'RJ'; }
   while (spares.length < 10) spares.push(fic('D'));                // a Série C cresce até 2028: a D precisa de 8 clubes novos
-  DBC = { by, div, spares, ext, season: (raw.A && raw.A.season) || (raw.B && raw.B.season) || 2026, format: { C: raw.C && raw.C.format, D: raw.D && raw.D.format } };
+  DBC = { by, div, spares, ext, sel, season: (raw.A && raw.A.season) || (raw.B && raw.B.season) || 2026, format: { C: raw.C && raw.C.format, D: raw.D && raw.D.format } };
   return DBC;
 }
-function lvFromRep(rep, d) { return clamp({ A: 57, B: 53, C: 51, D: 50, INT: 55 }[d] + rep * { A: .25, B: .26, C: .27, D: .3, INT: .25 }[d], 48, 86); }
+function lvFromRep(rep, d) { return clamp({ A: 57, B: 53, C: 51, D: 50, INT: 55, ING: 55, ESP: 54 }[d] + rep * { A: .25, B: .26, C: .27, D: .3, INT: .25, ING: .29, ESP: .29 }[d], 48, 86); }
 
 /* ---------- Jogadores: linha compacta ---------- */
 // [id, nome, num, posIdx, idade, ovr, pot, canhoto, altura, pele, nat|0, fictício]
@@ -333,12 +341,12 @@ function standings(C, cp, ids, phase) {
   const rows = Object.values(t); rows.forEach(r => { r.gd = r.gf - r.ga; r.form = r.form.slice(-5); });
   return rows.sort((a, b) => b.pts - a.pts || b.w - a.w || b.gd - a.gd || b.gf - a.gf || C.clubs[b.clubId].rep - C.clubs[a.clubId].rep);
 }
-const mainPhase = { A: 'liga', B: 'liga', C: 'liga', D: 'grupos', EST: 'liga', LIB: 'grupos', SUL: 'grupos' };
+const mainPhase = { A: 'liga', B: 'liga', C: 'liga', D: 'grupos', EST: 'liga', LIB: 'grupos', SUL: 'grupos', ING: 'liga', ESP: 'liga' };
 function rankOf(C, cp, ids) { return standings(C, cp, ids, null).map(r => r.clubId); }
 
 function buildSeason(C) {
   const y = C.season, dv = d => shuffle(Object.keys(C.clubs).filter(id => C.clubs[id].div === d));
-  C.comps = {}; C.sc = { A: {}, B: {}, C: {}, D: {}, CUP: {}, EST: {}, LIB: {}, SUL: {} };
+  C.comps = {}; C.sc = { A: {}, B: {}, C: {}, D: {}, CUP: {}, EST: {}, LIB: {}, SUL: {}, ING: {}, ESP: {}, UF: {} };
   const mk = k => (C.comps[k] = { stage: mainPhase[k] || 'r64', rounds: [], groups: null, done: false, up: [], down: [], champ: null });
   const A = dv('A'), B = dv('B'), Cc = dv('C'), D = dv('D');
   addLeague(mk('A'), y, [A], true, 'liga', leagueDates(y, '01-28', '12-02', 2 * (A.length - 1), 0));
@@ -349,9 +357,11 @@ function buildSeason(C) {
   const d = mk('D'); d.groups = groupsD(C, D); addLeague(d, y, d.groups, true, 'grupos', leagueDates(y, '04-04', '06-14', 10, 0));
   // Copa do Brasil simplificada: 64 clubes
   const by = ids => ids.slice().sort((a, b) => C.clubs[b].rep - C.clubs[a].rep);
-  let q = by(A).concat(by(B), by(Cc)).slice(0, 52); q = q.concat(by(D).slice(0, 64 - q.length)); if (!q.includes(C.clubId)) q[63] = C.clubId;
+  let q = by(A).concat(by(B), by(Cc)).slice(0, 52); q = q.concat(by(D).slice(0, 64 - q.length)); const br = DIVS.includes(C.clubs[C.clubId].div); if (br && !q.includes(C.clubId)) q[63] = C.clubId;
   const cu = mk('CUP'); q = q.sort((a, b) => C.clubs[b].rep - C.clubs[a].rep); const lo = shuffle(q.slice(32));
-  buildCont(C, y, mk);
+  buildCont(C, y, mk); abreEuropa(C);
+  EUR.forEach((k, i) => { const L = dv(k); if (L.length > 3) addLeague(mk(k), y, [L], true, 'liga', leagueDates(y, '01-25', '11-29', 2 * (L.length - 1), 6)); });
+  if (br) estadual(C, y, mk);
   addKO(cu, 'r64', '1ª fase', q.slice(0, 32).map((x, i) => [x, lo[i]]), [onWd(y, CUPD[0], 3)]);
 }
 /* Libertadores e Sul-Americana: 6 brasileiros e 18 de fora em seis grupos; passam os dois primeiros e os quatro melhores terceiros.
@@ -367,7 +377,15 @@ function buildCont(C, y, mk) {
     addLeague(cp, y, cp.groups, true, 'grupos', CONTD.map(d => onWd(y, d, 3)));
   });
 }
-function batiza(C, id) { const p = DB().by[id].pais; for (const r of C.sq[id]) if (r[11] && !r[10]) { r[1] = pick(FIRST_ES) + ' ' + pick(LAST_ES); r[10] = p; } dirty(C, id); }
+function abreEuropa(C) { // clubes da Premier League e da La Liga entram na carreira uma vez só
+  for (const d of EUR) for (const k of DB().div[d] || []) if (!C.clubs[k.id]) { const lv = lvFromRep(k.rep, d); C.clubs[k.id] = { div: d, rep: k.rep, lv, f: null, coach: nomeDe(d) }; C.sq[k.id] = fillSquad(C, [], k.id, lv + 3); batiza(C, k.id); }
+}
+function estadual(C, y, mk) { // mata-mata de janeiro com oito clubes do estado (ou da região, se faltar)
+  const by = DB().by, me = by[C.clubId], uf = me.uf, br = Object.keys(C.clubs).filter(id => id !== C.clubId && DIVS.includes(C.clubs[id].div)), f = id => (by[id].uf === uf ? 1000 : REGION[by[id].uf] === REGION[uf] ? 300 : 0) + C.clubs[id].rep, L = br.sort((a, b) => f(b) - f(a)).slice(0, 7).concat(C.clubId).sort((a, b) => C.clubs[b].rep - C.clubs[a].rep);
+  if (L.length < 8) return; const cp = mk('UF'); cp.stage = 'qf'; cp.name = UFN[uf] || 'Estadual'; addKO(cp, 'qf', 'Quartas de final', [0, 1, 2, 3].map(i => [L[i], L[7 - i]]), [onWd(y, '01-10', 6)]);
+}
+const nomeDe = p => p === 'ING' ? pick(FIRST_EN) + ' ' + pick(LAST_EN) : p && p !== 'BRA' ? pick(FIRST_ES) + ' ' + pick(LAST_ES) : genName();
+function batiza(C, id) { const p = DB().by[id].pais; for (const r of C.sq[id]) if (r[11] && !r[10]) { r[1] = nomeDe(p); r[10] = p; } dirty(C, id); }
 function groupsD(C, ids) {
   const by = DB().by, g = {}; ids.forEach(id => { const k = by[id].group || by[id].grupo; if (k && C.season === DB().season) (g[k] = g[k] || []).push(id); });
   const fg = C.season === DB().season && DB().format.D && DB().format.D.groups;   // também aceita format.groups = [[ids]] ou {A1:[ids]} ou [{clubs:[ids]}]
@@ -383,7 +401,8 @@ function stageDone(C, k) { // avança a competição quando todas as rodadas ger
   const cp = C.comps[k], y = C.season, wkd = (md, w) => onWd(y, md, w), all = ids => rankOf(C, cp, ids);
   const seedPairs = ids => { const r = all(ids), o = []; for (let i = 0; i < r.length / 2; i++) o.push([r[i], r[r.length - 1 - i]]); return o; };
   const wins = key => koResult(cp, key).map(t => t.w), lose = key => koResult(cp, key).map(t => t.l);
-  if (k === 'A' || k === 'EST') { const r = standings(C, cp, cp.groups ? cp.groups[0] : divIds(C, k)); cp.champ = r[0].clubId; if (k === 'A') cp.down = r.slice(-4).map(x => x.clubId); cp.done = true; }
+  if (k === 'UF') { const s = cp.stage; if (s === 'final') { cp.champ = wins('final')[0]; cp.done = true; } else { addKO(cp, s === 'qf' ? 'sf' : 'final', s === 'qf' ? 'Semifinal' : 'Final', seedPairs(wins(s)), [wkd(s === 'qf' ? '01-15' : '01-20', s === 'qf' ? 4 : 2)]); cp.stage = s === 'qf' ? 'sf' : 'final'; } return; }
+  if (k === 'A' || k === 'EST' || EUR.includes(k)) { const r = standings(C, cp, cp.groups ? cp.groups[0] : divIds(C, k)); cp.champ = r[0].clubId; if (k === 'A') cp.down = r.slice(-4).map(x => x.clubId); cp.done = true; }
   else if (k === 'B') {
     if (cp.stage === 'liga') { const r = standings(C, cp, divIds(C, 'B'), 'liga').map(x => x.clubId); cp.champ = r[0]; cp.up = r.slice(0, 2); cp.down = r.slice(-4); addKO(cp, 'po', 'Playoff de acesso', [[r[2], r[5]], [r[3], r[4]]], [wkd('11-21', 6), wkd('11-28', 6)]); cp.stage = 'po'; }
     else { cp.up = cp.up.concat(wins('po')); cp.done = true; }
@@ -426,13 +445,13 @@ function startEST(C) { // copa estadual para o clube do usuário eliminado cedo 
   return true;
 }
 
-function compName(C, k) { return k === 'EST' && C.comps.EST ? C.comps.EST.name : DIV_NAME[k]; }
+function compName(C, k) { return (k === 'EST' || k === 'UF') && C.comps[k] ? C.comps[k].name : DIV_NAME[k]; }
 function viewFx(C, k, ri0, gi) {
   const r = C.comps[k].rounds[ri0], g = r.g[gi], by = DB().by, u = C.clubId, n = C.comps[k].rounds.length;
   const ko = !['liga', 'grupos', 'quad'].includes(r.p);
   return { id: k + '|' + ri0 + '|' + gi, comp: k, division: k, competition: compName(C, k), season: C.season, round: ri0 + 1, label: r.l, phase: r.p, leg: r.leg, date: r.d, home: g[0], away: g[1],
     homeName: by[g[0]].name, awayName: by[g[1]].name, homeShort: by[g[0]].short, awayShort: by[g[1]].short, played: g[2] != null, score: g[2] != null ? [g[2], g[3]] : null, pens: g[4] || null,
-    isUser: g[0] === u || g[1] === u, userHome: g[0] === u, importance: r1(r.p === 'final' ? 1 : ko ? .85 : r.p === 'quad' ? .85 : k === 'EST' ? .3 : CONT.includes(k) ? .8 : clamp(.45 + .35 * ri0 / Math.max(10, n), .45, .8)) };
+    isUser: g[0] === u || g[1] === u, userHome: g[0] === u, importance: r1(k === 'UF' ? (r.p === 'final' ? .85 : .5) : r.p === 'final' ? 1 : ko ? .85 : r.p === 'quad' ? .85 : k === 'EST' ? .3 : k === 'UF' ? .5 : CONT.includes(k) ? .8 : clamp(.45 + .35 * ri0 / Math.max(10, n), .45, .8)) };
 }
 function eachUserFx(C, clubId, fn) { for (const k in C.comps) C.comps[k].rounds.forEach((r, i) => { for (let j = 0; j < r.g.length; j++) if (r.g[j][0] === clubId || r.g[j][1] === clubId) fn(k, i, j, r); }); }
 function fixtures(C, o) {
@@ -474,6 +493,7 @@ function userScore(C, fx) { // nota do técnico para o usuário, na escala do ov
 }
 const say = (list, seed) => list[hash(seed) % list.length];
 function selection(C, fx) {
+  if (daSel(C, fx)) return comSel(C, fx, () => selection(C, fx));
   fx = fx || nextFixture(C); const u = C.user, id = C.clubId, cl = C.clubs[id], F = forms(), base = xiOf(C, id), slots = base.slots, key = C.season + (fx ? fx.id : '');
   const nm = coachName(C, id), US = userScore(C, fx);
   const cand = C.sq[id].filter(p => !outInfo(C, p[0])).map(p => ({ id: p[0], p: posOf(p), row: p, s: p[5] + (h01(p[0] + key) - .5) * 5 + (fx && fx.importance > .8 && p[4] > 28 ? .8 : 0) }));
@@ -515,7 +535,7 @@ function teamSpec(C, id, sel, kit) {
 }
 /* Esta partida pode dar o título? {nome, vantagem (gols da ida), empate (o empate basta)} ou null. */
 function decideTitulo(C, fx) {
-  const G = gameOf(C, fx.id); if (!G || G.g[2] != null) return null; const { k, r, g, j } = G, me = C.clubId, cp = C.comps[k], ut = g[0] === me ? 0 : 1, nome = k === 'CUP' ? 'Copa do Brasil' : DIV_NAME[k] || cp.name || '';
+  const G = gameOf(C, fx.id); if (!G || G.g[2] != null) return null; const { k, r, g, j } = G, me = C.clubId, cp = C.comps[k], ut = g[0] === me ? 0 : 1, nome = k === 'CUP' ? 'Copa do Brasil' : k === 'UF' ? cp.name : DIV_NAME[k] || cp.name || '';
   if (r.p === 'final') { if (r.leg === 1) return null; let v = 0; if (r.leg === 2) { const f = cp.rounds.find(x => x.p === 'final' && x.leg === 1).g[j], a = f[0] === me ? 0 : 1; v = f[2 + a] - f[3 - a]; } 
     // se der empate no agregado, a cena do apito final já precisa saber quem leva nos pênaltis: a disputa fica sorteada aqui
     if (!C.penFin || C.penFin.id !== fx.id) C.penFin = { id: fx.id, p: penalties(xiOf(C, g[0]).avg, xiOf(C, g[1]).avg) }; const q = C.penFin.p; return { nome, vantagem: v, empate: q[ut] > q[1 - ut], penaltis: true }; }
@@ -542,6 +562,7 @@ function uniformes(h, a) {
   return { hk, ak, hg, ag, juiz: j === JUIZ0 ? null : j };
 }
 function matchSpec(C, fx) {
+  if (daSel(C, fx)) return comSel(C, fx, () => matchSpec(C, fx));
   fx = fx || nextFixture(C); const ut = fx.home === C.clubId ? 0 : fx.away === C.clubId ? 1 : -1, sel = ut >= 0 ? selection(C, fx) : null, h = DB().by[fx.home], a = DB().by[fx.away];
   const { hk, ak, hg, ag, juiz } = uniformes(h, a);
   const w = wd(dn(fx.date)), t = h01(fx.id + fx.date);
@@ -552,6 +573,7 @@ function matchSpec(C, fx) {
 // por 90 min: desarmes, interceptações, cortes, passes decisivos, passes para a frente, bolas perdidas
 const SIMDEF = { GK: [0, .3, .5, 0, .5, .1], CB: [2.2, 2, 2.6, .1, 3, .5], FB: [2.1, 1.7, 1.1, .5, 3, 1], DM: [2.6, 1.9, .8, .4, 4, 1], CM: [1.7, 1.2, .3, .8, 4, 1.2], AM: [.9, .7, .1, 1.3, 2.6, 1.6], WG: [1, .7, .15, 1.1, 1.8, 1.9], ST: [.5, .4, .2, .6, .8, 1.8] };
 function simulateMatch(C, fx) {
+  if (daSel(C, fx)) { use(C); return comSel(C, fx, () => simulateMatch(C, fx)); }
   use(C); fx = fx || nextFixture(C); const ut = fx.home === C.clubId ? 0 : fx.away === C.clubId ? 1 : -1, sel = ut >= 0 ? selection(C, fx) : null;
   const T = [0, 1].map(t => { const id = t ? fx.away : fx.home; let L = t === ut ? sel.lineup : xiOf(C, id).rows.map(p => refOf(C, p)); L = L.map(p => ({ p, min: 90, from: 0 }));
     if (t === ut && sel.status === 'banco') { const s = L.filter(x => x.p.pos !== 'GK' || C.user.pos === 'GK').sort((x, y) => ((y.p.pos === C.user.pos) - (x.p.pos === C.user.pos)) || x.p.ovr - y.p.ovr)[0]; s.min = sel.subInMinute; L.push({ p: sel.bench.find(b => b.isUser), min: 90 - sel.subInMinute, from: sel.subInMinute }); }
@@ -619,7 +641,7 @@ function growthMul(C) { const u = C.user, a = u.age, f = a <= 19 ? 1.35 : a <= 2
 function gainAttr(C, k, amt, out) { const u = C.user; if (u.attrs[k] >= 99) return; amt *= u.attrs[k] > 85 ? .4 : u.attrs[k] > 75 ? .7 : 1; u.prog[k] = (u.prog[k] || 0) + amt; while (u.prog[k] >= 1 && u.attrs[k] < 99) { u.prog[k]--; u.attrs[k]++; if (out) out[k] = (out[k] || 0) + 1; } }
 function refreshUser(C) { const u = C.user; u.ovr = overall(u.pos, u.attrs); u.value = valueOf(u.ovr, u.age, C.rel ? C.rel.fans : 50, C.last ? recentAvg(C) : 6.5); return u.ovr; }
 function valueOf(ovr, age, fans, avg) { let v = 1.2e5 * Math.exp((ovr - 50) * .18); v *= age < 21 ? 1.7 : age < 24 ? 1.4 : age < 28 ? 1.1 : age < 31 ? .8 : age < 34 ? .4 : .15; v *= .85 + (fans || 50) * .003 + clamp(((avg || 6.5) - 6.5) * .2, -.2, .3); return round2sig(clamp(v, 5e4, 9e8)); }
-function salaryFor(ovr, div) { return round2sig(1700 * Math.exp((ovr - 50) * .155) * { A: 1.7, B: 1.15, C: .9, D: .8 }[div]); }
+function salaryFor(ovr, div) { return round2sig(1700 * Math.exp((ovr - 50) * .155) * { A: 1.7, B: 1.15, C: .9, D: .8, ING: 4.5, ESP: 3.6 }[div]); }
 function trainingPlans() { return PLANS.map(p => Object.assign({}, p, { attrs: p.attrs.slice() })); }
 function drills(C) { return DRILLS.map(d => Object.assign({}, d, { key: C ? keyAttrs(C.user.pos).slice(0, 3).includes(d.attr) : false })); }
 function setTraining(C, plan) { const id = plan && plan.id || plan; const p = PLANS.find(x => x.id === id); if (!p) return { ok: false, msg: 'Foco inválido.' }; C.plan = p.id; return { ok: true, msg: `Foco da semana: ${p.name}.` }; }
@@ -653,7 +675,7 @@ function mkOffer(C, id, type) {
 }
 function genOffers(C, n, type) {
   const u = C.user, t = seasonTotals(C), perf = t.games > 4 ? clamp((t.avg - 6.6) * 3, -3, 4) : 0, eff = u.ovr + perf + (u.age < 22 ? 2 : 0) + (C.rel.fans - 50) * .02, cr = C.clubs[C.clubId].rep, have = new Set(C.offers.map(o => o.clubId).concat(C.clubId, C.loan ? C.loan.from : []));
-  const L = Object.keys(C.clubs).filter(id => { if (have.has(id) || C.clubs[id].div === 'INT') return false; const g = eff - xiOf(C, id).avg; return type === 'emprestimo' ? g > -1 && g < 8 && C.clubs[id].rep <= cr : g > -5.5 && (g < 5 || C.clubs[id].rep >= 72) && C.clubs[id].rep >= cr - (C.wantOut ? 25 : 8); });
+  const L = Object.keys(C.clubs).filter(id => { if (have.has(id) || C.clubs[id].div === 'INT') return false; const g = eff - xiOf(C, id).avg; return type === 'emprestimo' ? g > -1 && g < 8 && C.clubs[id].rep <= cr : g > (EUR.includes(C.clubs[id].div) ? -4 : -5.5) && (g < 5 || C.clubs[id].rep >= 72) && C.clubs[id].rep >= cr - (C.wantOut ? 25 : 8); });
   const out = []; for (let i = 0; i < n && L.length; i++) { const id = weighted(L, x => Math.pow(C.clubs[x].rep, 1.6)); L.splice(L.indexOf(id), 1); const o = mkOffer(C, id, type || 'transferencia'); C.offers.push(o); out.push(o); }
   return out;
 }
@@ -763,7 +785,8 @@ function advance(C) { // joga o que falta até a próxima partida do usuário; d
 const INJ = [['Pancada no tornozelo', 7, 10], ['Desconforto muscular', 8, 16], ['Entorse leve', 14, 25], ['Estiramento na coxa', 21, 40]];
 
 function applyResult(C, fx, res) {
-  use(C); fx = fx && fx.id ? fx : nextFixture(C); const G = gameOf(C, fx.id), rep = { rating: null, xp: 0, points: 0, attrGains: {}, relDelta: { coach: 0, fans: 0, mates: 0 }, money: 0, news: [], objectives: [], injury: null, suspension: null, shootout: null, offers: [], calledUp: null, seasonEnd: null, next: null };
+  use(C); if (fx && fx.comp === 'SEL') return selResult(C, fx, res);
+  fx = fx && fx.id ? fx : nextFixture(C); const G = gameOf(C, fx.id), rep = { rating: null, xp: 0, points: 0, attrGains: {}, relDelta: { coach: 0, fans: 0, mates: 0 }, money: 0, news: [], objectives: [], injury: null, suspension: null, shootout: null, offers: [], calledUp: null, seasonEnd: null, next: null };
   if (!G || G.g[2] != null) { rep.next = nextFixture(C); return rep; }
   if (!C.lastPlayed) advance(C);                          // começo de temporada: põe as outras divisões em dia
   const u = C.user, k = G.k, ut = G.g[0] === C.clubId ? 0 : 1, sel = selection(C, fx), objs = matchObjectives(C, fx, sel), prev = dn(C.lastPlayed || C.date), today = dn(G.r.d), dec0 = decideTitulo(C, fx), seca0 = C.seca || 0, volta = !!C.parado;
@@ -824,9 +847,9 @@ function applyResult(C, fx, res) {
   refreshUser(C); rep.next = nx; return rep;
 }
 function coachWatch(C, rep) { // técnico pode cair
-  const l = fixtures(C, { played: true }).filter(f => f.comp !== 'CUP').slice(-6); if (l.length < 6 || (C.coachSince || 0) > C.week - 8) return;
+  const l = fixtures(C, { played: true }).filter(f => f.comp !== 'CUP' && f.comp !== 'UF').slice(-6); if (l.length < 6 || (C.coachSince || 0) > C.week - 8) return;
   const pts = l.reduce((s, f) => { const d = f.userHome ? f.score[0] - f.score[1] : f.score[1] - f.score[0]; return s + (d > 0 ? 3 : d === 0 ? 1 : 0); }, 0);
-  if (pts <= 3 && rand() < .35) { const old = coachName(C, C.clubId), nw = genName(); C.clubs[C.clubId].coach = nw; C.clubs[C.clubId].f = null; dirty(C, C.clubId); C.coachSince = C.week; C.rel.coach = r1(50 + (C.rel.coach - 50) * .25); C.role = null; addNews(C, 'clube', `${nw} assume o ${DB().by[C.clubId].name}`, `${old} deixou o cargo após a má fase. Todos começam do zero com o novo técnico.`, rep.news); }
+  if (pts <= 3 && rand() < .35) { const old = coachName(C, C.clubId), nw = nomeDe(DB().by[C.clubId].pais); C.clubs[C.clubId].coach = nw; C.clubs[C.clubId].f = null; dirty(C, C.clubId); C.coachSince = C.week; C.rel.coach = r1(50 + (C.rel.coach - 50) * .25); C.role = null; addNews(C, 'clube', `${nw} assume o ${DB().by[C.clubId].name}`, `${old} deixou o cargo após a má fase. Todos começam do zero com o novo técnico.`, rep.news); }
 }
 function market(C, rep) {
   const w = windowInfo(C), u = C.user; C.offers = C.offers.filter(o => o.type === 'renovacao' ? o.expires >= C.date : w.open && o.expires >= C.date);
@@ -839,19 +862,46 @@ function market(C, rep) {
 function callUp(C, rep, d0) { // seleção: convocações em datas-Fifa, resolvidas por simulação
   const u = C.user, y = C.season, W = ['03-23', '06-08', '09-07', '10-05', '11-09'].map(x => y + '-' + x), hit = W.find(x => x >= d0 && x <= C.date) || (C.date < d0 ? null : W.find(x => dn(x) - dn(C.date) >= 0 && dn(x) - dn(C.date) < 3)); if (!hit || C.capDate === hit || u.injury) return;
   const av = recentAvg(C, 8), main = u.ovr + (av - 6.8) * 3 >= 82, sub = !main && u.age <= 20 && u.ovr + (av - 6.8) * 3 >= 67; if (!main && !sub) return; C.capDate = hit;
-  const g = ri(1, 2), gl = poisson(GOALW[u.pos] * .045 * g); if (main) { u.caps += g; u.capGoals += gl; } else { u.caps20 = (u.caps20 || 0) + g; } rep.calledUp = { team: main ? 'Seleção Brasileira' : 'Seleção Sub-20', games: g, goals: gl };
-  u.energy = clamp(u.energy - 10, 0, 100); rel(C, { fans: main ? 4 : 2, coach: 1.5 }); if (main && u.caps === g) award(C, 'Primeira convocação', 'Seleção Brasileira', 'brasil'); addNews(C, 'selecao', `${u.name} é convocado para a ${rep.calledUp.team}`, `${g} jogo(s)${gl ? ` e ${gl} gol(s)` : ''} na data Fifa.`, rep.news);
+  if (C.selj) while (C.selj) { const f = selFixture(C); if (!f) break; selResult(C, f, simulateMatch(C, f)); }   // data anterior que ficou sem jogar
+  const g = ri(1, 2); rep.calledUp = { team: main ? 'Seleção Brasileira' : 'Seleção Sub-20', games: g, goals: 0 }; C.selj = { n: g, sub: !main, d: hit, k: ri(1, 1e6) };
+  rel(C, { fans: main ? 4 : 2, coach: 1.5 }); addNews(C, 'selecao', `${u.name} é convocado para a ${rep.calledUp.team}`, g > 1 ? 'São dois jogos na data Fifa.' : 'É um jogo na data Fifa.', rep.news);
+}
+/* Jogo da seleção: fora do calendário dos clubes. O elenco é montado na hora e não vai para o salvamento. */
+function selFixture(C) {
+  const q = C.selj, S = DB().sel; if (!q || !S || S.length < 2) return null; if (C.user.injury || q.n < 1) { C.selj = null; return null; }
+  const adv = S[1 + hash('sel' + q.k + q.n) % (S.length - 1)], casa = (q.k + q.n) % 2, h = casa ? S[0] : adv, a = casa ? adv : S[0];
+  return { id: 'SEL|' + q.k + '|' + q.n, comp: 'SEL', division: 'SEL', competition: q.sub ? 'Seleção Sub-20' : 'Seleção', season: C.season, round: 1, label: q.sub ? 'Sul-Americano' : 'Eliminatórias', phase: 'liga', leg: null, date: iso(dn(q.d) + (q.n > 1 ? 1 : 5)), home: h.id, away: a.id, homeName: h.name, awayName: a.name, homeShort: h.short, awayShort: a.short, played: false, score: null, pens: null, isUser: true, userHome: !!casa, importance: .7 };
+}
+function comSel(C, fx, fn) { // veste a camisa da seleção só durante a conta
+  const old = C.clubId, out = C.out, sub = fx.competition === 'Seleção Sub-20', sv = cur, ids = [fx.home, fx.away], by = DB().by, ord = DB().sel; cur = { rng: hash(fx.id + C.season), uid: 1 };
+  try {
+    const pool = []; for (const id in C.clubs) if (DIVS.includes(C.clubs[id].div)) for (const p of C.sq[id]) if (!p[10] && (!sub || p[4] <= 20)) pool.push(p); pool.sort((a, b) => b[5] - a[5]);
+    const cnt = {}, used = new Set([C.user.num]), rows = []; for (const p of pool) { const q = posOf(p); if ((cnt[q] = (cnt[q] || 0) + 1) > (NEED[q] || 1)) continue; const c = p.slice(); c[2] = freeNum(used, q); used.add(c[2]); rows.push(c); }
+    for (const id of ids) { const br = id === 'n-bra', lv = by[id].rep - (sub ? 15 : 0); C.clubs[id] = { div: 'SEL', rep: 80, lv, f: null, coach: nomeDe(br ? null : by[id].pais) }; C.sq[id] = fillSquad(C, br ? rows : [], id, lv + (br ? 0 : 1)); C.sq[id].forEach((p, i) => { if (!br) { p[0] = id + i; p[1] = nomeDe(by[id].pais); p[10] = by[id].pais; } }); }
+    cur = sv; C.clubId = 'n-bra'; C.out = {}; dirty(C, ...ids); return fn();
+  } finally { cur = sv; C.clubId = old; C.out = out; ids.forEach(id => { delete C.clubs[id]; delete C.sq[id]; }); dirty(C, ...ids); }
+}
+const daSel = (C, fx) => fx && fx.comp === 'SEL' && C.clubId !== 'n-bra';
+function selResult(C, fx, res) {
+  const u = C.user, x = res.user && (res.user.minutes == null || res.user.minutes > 0) ? res.user : null, ut = fx.home === 'n-bra' ? 0 : 1, gf = res.score[ut] | 0, ga = res.score[1 - ut] | 0, sub = fx.competition === 'Seleção Sub-20', opn = ut ? fx.homeName : fx.awayName;
+  const rep = { rating: null, xp: 0, points: 0, attrGains: {}, relDelta: {}, money: 0, news: [], objectives: [], injury: null, suspension: null, shootout: null, offers: [], calledUp: null, seasonEnd: null, next: null };
+  if (C.selj && --C.selj.n < 1) C.selj = null;
+  if (x) { const R = rep.rating = r1(clamp(+x.rating || 6.3, 0, 10)); if (sub) u.caps20 = (u.caps20 || 0) + 1; else { u.caps++; u.capGoals += x.goals || 0; if (u.caps === 1) award(C, 'Primeira convocação', 'Seleção Brasileira', 'brasil'); }
+    rep.xp = Math.round(12 + Math.max(0, R - 5.4) * 13); u.xp += rep.xp; const need = 92 + Math.max(0, u.age - 22) * 6; while (u.xp >= need) { u.xp -= need; u.points++; rep.points++; } u.energy = r1(clamp(u.energy - (x.minutes == null ? 90 : x.minutes) / 90 * 12, 0, 100));
+    rep.relDelta = rel(C, { fans: (R - 6.3) * 1.5 + (x.goals || 0) * 1.5 }); if (x.goals) addNews(C, 'selecao', `${u.name} marca pela ${fx.competition}`, `Foi ${gf} a ${ga} contra: ${opn}.`, rep.news); }
+  rep.chapters = checkChapters(C); for (const c of rep.chapters) { rep.xp += c.xp; rep.points += ganhaXp(C, c.xp); }
+  refreshUser(C); rep.next = nextFixture(C); return rep;
 }
 
 /* ---------- Virada de temporada ---------- */
 function endSeason(C) {
   const by = DB().by, me = C.clubId, div = C.clubs[me].div, u = C.user, cs = C.comps, news = [], N = (t, a, b) => addNews(C, t, a, b, news), from = u.ovr; C.date = C.season + '-12-10';
   const st0 = C.stats.filter(s => s.season === C.season).reduce((a, s) => [a[0] + s.starts, a[1] + s.games], [0, 0]); C.starts0 = st0[1] ? st0[0] / st0[1] : 0;
-  const sum = seasonSummary(C), up = {}, down = {}, champions = {}; DIVS.forEach(d => { up[d] = cs[d].up.slice(); down[d] = cs[d].down.slice(); champions[d] = cs[d].champ; }); champions.CUP = cs.CUP.champ; for (const k of CONT) if (cs[k]) champions[k] = cs[k].champ;
+  const sum = seasonSummary(C), up = {}, down = {}, champions = {}; TODAS.forEach(d => { if (!cs[d]) { up[d] = []; down[d] = []; return; } up[d] = cs[d].up.slice(); down[d] = cs[d].down.slice(); champions[d] = cs[d].champ; }); champions.CUP = cs.CUP.champ; for (const k of CONT) if (cs[k]) champions[k] = cs[k].champ;
   { const q = standings(C, cs.A, divIds(C, 'A')).map(r => r.clubId), cp = champions.CUP; if (cp && C.clubs[cp].div === 'A' && !down.A.includes(cp) && q.indexOf(cp) > 5) { q.splice(q.indexOf(cp), 1); q.splice(5, 0, cp); } C.cont = { LIB: q.slice(0, 6), SUL: q.slice(6, 12) }; }
-  if (cs.EST) champions.EST = cs.EST.champ;
+  if (cs.EST) champions.EST = cs.EST.champ; if (cs.UF) champions.UF = cs.UF.champ;
   const T = seasonTotals(C), aw = [], A = (a, b, i) => aw.push(award(C, a, b, i)), mainGames = fixtures(C, { clubId: me, division: div, played: true }).length, reg = T.games >= mainGames * .5;
-  if (T.games) { if (champions[div] === me) A('Campeão', DIV_NAME[div]); if (champions.CUP === me) A('Campeão', 'Copa do Brasil'); for (const k of CONT) if (champions[k] === me) A('Campeão', DIV_NAME[k]); if (champions.EST === me) A('Campeão', cs.EST.name); if (up[div].includes(me) && champions[div] !== me) A('Acesso', DIV_NAME[div], 'acesso'); }
+  if (T.games) { if (champions[div] === me) A('Campeão', DIV_NAME[div]); if (champions.CUP === me) A('Campeão', 'Copa do Brasil'); for (const k of CONT) if (champions[k] === me) A('Campeão', DIV_NAME[k]); if (champions.EST === me) A('Campeão', cs.EST.name); if (champions.UF === me) A('Campeão', cs.UF.name); if (up[div].includes(me) && champions[div] !== me) A('Acesso', DIV_NAME[div], 'acesso'); }
   const sc = topScorers(C, div, 5), lead = sc[0]; if (sc.some(s => s.isUser && s.goals === lead.goals && s.goals > 0)) A('Artilheiro', `${lead.goals} gols na ${DIV_NAME[div]}`, 'chuteira');
   if (reg && T.avg >= 7.8) A('Melhor jogador', DIV_NAME[div], 'bola'); if (reg && T.avg >= 7.35) A('Seleção do campeonato', `${DIV_NAME[div]}, média ${String(T.avg).replace('.', ',')}`, 'estrela'); if (reg && u.age <= 21 && T.avg >= 6.95 && !C.awards.some(a => a.title === 'Revelação')) A('Revelação', DIV_NAME[div], 'estrela');
   const ob = sobjState(C).map(o => { if (o.done) { u.points += 1; } return o; }), nd = ob.filter(o => o.done).length; rel(C, { coach: (nd - 1) * 3, fans: up[div].includes(me) || champions[div] === me ? 10 : down[div].includes(me) ? -10 : 0, mates: 1 });
@@ -870,14 +920,14 @@ function endSeason(C) {
   // contrato e empréstimo
   if (C.loan) { const back = C.loan.from, o = by[back].name; C.loan = null; C.clubId = back; C.user.num = freeNum(new Set(C.sq[back].map(p => p[2])), u.pos, u.num); C.rel = { coach: clamp(46 + (T.avg - 6.6) * 12, 30, 65), fans: 48, mates: 46 }; C.apps = Math.min(C.apps, 6); u.salary = C.contract.salary; N('mercado', `${u.name} volta ao ${o}`, 'Fim do empréstimo.'); }
   if (C.contract.until < C.season) { C.contract.until = C.season; u.salary = C.contract.salary = round2sig(Math.max(u.salary, salaryFor(u.ovr, C.clubs[C.clubId].div) * .8)); N('mercado', 'Vínculo prorrogado por um ano', 'Sem novo acordo, valeu a cláusula de extensão.'); }
-  C.apps = Math.min(C.apps, 30); C.role = null; C.renewed = 0; C.offers = []; C.talks = []; C.out = {}; C.numAsk = []; u.injury = null; u.suspended = 0; u.yellows = 0; u.energy = 100; u.form = r1(u.form * .4); u.condition = 60; C.lastPlayed = null; C.capDate = null; C.trainingLeft = 2; C.trainWeek = 0; C.coachSince = 0;
+  C.apps = Math.min(C.apps, 30); C.role = null; C.renewed = 0; C.offers = []; C.talks = []; C.out = {}; C.numAsk = []; u.injury = null; u.suspended = 0; u.yellows = 0; u.energy = 100; u.form = r1(u.form * .4); u.condition = 60; C.lastPlayed = null; C.capDate = null; C.selj = null; C.trainingLeft = 2; C.trainWeek = 0; C.coachSince = 0;
   C.rel.coach = r1(50 + (C.rel.coach - 50) * .85); newStatRow(C); buildSeason(C); setSeasonObjectives(C); C.seasonOvr = u.ovr;
   const pr = clamp(.35 + (T.avg - 6.8) * .6 + (C.wantOut ? .4 : 0), .1, 1); if (rand() < pr) genOffers(C, T.avg >= 7.2 ? 3 : ri(1, 2)); if (u.age < 24 && !C.loan && (C.rel.coach < 42 || C.starts0 < .3)) genOffers(C, 1, 'emprestimo'); C.offers.forEach(o => N('mercado', `${o.name} quer ${u.name}`, o.text));
   C.date = C.season + '-01-06'; res.newDivision = C.clubs[C.clubId].div; res.ovrTo = u.ovr; res.age = u.age; res.offers = C.offers.slice(); return res; // a pré-temporada fica em janeiro, com a janela aberta; os jogos anteriores ao do usuário rodam no próximo applyResult
 }
 function evolveClubs(C, me) {
   const ids = Object.keys(C.clubs), pool = {};
-  for (const id of ids) { const c = C.clubs[id], keep = []; c.lv += (DIV_LEVEL[c.div] - c.lv) * .06; if (c.coach || rand() < .3) c.coach = rand() < .6 ? c.coach : genName(); c.f = rand() < .3 ? null : c.f;
+  for (const id of ids) { const c = C.clubs[id], keep = []; c.lv += (DIV_LEVEL[c.div] - c.lv) * .06; if (c.coach || rand() < .3) c.coach = rand() < .6 ? c.coach : nomeDe(DB().by[id].pais); c.f = rand() < .3 ? null : c.f;
     for (const p of C.sq[id]) { p[4]++; const a = p[4]; if ((a >= 40) || (a >= 35 && rand() < (a - 33) * .16)) continue;
       if (a <= 24) p[5] = Math.min(p[6], p[5] + ri(0, 3)); else if (a <= 28) p[5] = clamp(p[5] + ri(-1, 1), 40, Math.max(p[5], p[6])); else if (a <= 31) p[5] -= ri(0, 1); else p[5] -= ri(0, 3); if (p[5] < 40) continue; keep.push(p); }
     C.sq[id] = keep; }
@@ -885,7 +935,7 @@ function evolveClubs(C, me) {
   const order = ids.slice().sort((a, b) => C.clubs[b].lv - C.clubs[a].lv);
   for (const id of order) { const c = C.clubs[id], rows = C.sq[id]; fillSquad(C, rows, id, c.lv - 1); dirty(C, id);
     for (let t = 0; t < 5; t++) { const x = xiOf(C, id); if (x.avg >= c.lv - .4) break; let w = 0; x.rows.forEach((p, i) => { if (p[5] < x.rows[w][5]) w = i; }); const pos = posOf(x.rows[w]), min = x.rows[w][5] + 2;
-      let hit = null; const L = pool[pos] || []; for (let q = 0; q < 25 && L.length; q++) { const z = L[Math.floor(rand() * L.length)]; if (z[1] !== id && (C.clubs[z[1]].div === 'INT') === (c.div === 'INT') && z[0][5] >= min && z[0][5] <= c.lv + 7 && C.clubs[z[1]].lv < c.lv - 1 && C.sq[z[1]].length > 21) { hit = z; break; } }
+      let hit = null; const L = pool[pos] || []; for (let q = 0; q < 25 && L.length; q++) { const z = L[Math.floor(rand() * L.length)]; if (z[1] !== id && grupoDe(C.clubs[z[1]].div) === grupoDe(c.div) && z[0][5] >= min && z[0][5] <= c.lv + 7 && C.clubs[z[1]].lv < c.lv - 1 && C.sq[z[1]].length > 21) { hit = z; break; } }
       const used = new Set(rows.map(p => p[2])); if (id === me) used.add(C.user.num);
       if (hit) { const o = hit[1]; C.sq[o] = C.sq[o].filter(p => p !== hit[0]); dirty(C, o); hit[1] = id; hit[0][2] = freeNum(used, pos, hit[0][2]); rows.push(hit[0]); } else rows.push(genPlayer('g' + (C.uid++), pos, Math.max(min, c.lv + 1 + gauss() * 2), ri(21, 28), freeNum(used, pos)));
       dirty(C, id); }
@@ -893,7 +943,7 @@ function evolveClubs(C, me) {
     const used = new Set(rows.map(p => p[2])); if (id === me) used.add(C.user.num); for (let j = 0; j < 2; j++) { const pos = pick(POSITIONS.filter(p => p !== 'LM' && p !== 'RM')), n = freeNum(used, pos); used.add(n); rows.push(genPlayer('g' + (C.uid++), pos, c.lv - ri(7, 13), ri(17, 19), n)); }
     if (rows.length > 28) { const cnt = {}; rows.sort((a, b) => (b[5] + (b[4] < 22 ? 6 : 0)) - (a[5] + (a[4] < 22 ? 6 : 0))); C.sq[id] = rows.filter(p => { const q = posOf(p); cnt[q] = (cnt[q] || 0) + 1; return cnt[q] <= (NEED[q] || 2) + 1; }).slice(0, 30); }
   }
-  for (const id of ids) { fillSquad(C, C.sq[id], id, C.clubs[id].lv - 1); if (C.clubs[id].div === 'INT') batiza(C, id); } dirty(C); rt(C).attrs = {};
+  for (const id of ids) { fillSquad(C, C.sq[id], id, C.clubs[id].lv - 1); if (!DIVS.includes(C.clubs[id].div)) batiza(C, id); } dirty(C); rt(C).attrs = {};
   // o número do usuário não pode duplicar
   const own = C.sq[C.clubId].find(p => p[2] === C.user.num); if (own) own[2] = freeNum(new Set(C.sq[C.clubId].map(p => p[2])), posOf(own));
 }
@@ -901,9 +951,9 @@ function evolveClubs(C, me) {
 /* ---------- Consultas ---------- */
 function clubById(C, id) { const k = DB().by[id], c = C && C.clubs[id]; if (!k) return null; const { players, div, ...s } = k; return Object.assign({}, s, { rep: Math.round(c ? c.rep : k.rep), division: c ? c.div : k.div, divisionName: DIV_NAME[c ? c.div : k.div], coach: C && c ? coachName(C, id) : k.coach, level: c ? Math.round(xiOf(C, id).avg) : null, formation: c ? (xiOf(C, id), c.f) : null, fictional: !!k.fictional }); }
 function squad(C, id) { id = id || C.clubId; const L = (C.sq[id] || []).map(p => Object.assign(refOf(C, p), { value: valueOf(p[5], p[4], 50, 6.6), out: id === C.clubId ? outInfo(C, p[0]) : null })); if (id === C.clubId) L.push(Object.assign(userRef(C), { value: C.user.value, out: C.user.injury ? 'Lesionado' : C.user.suspended ? 'Suspenso' : null })); return L.sort((a, b) => POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) || b.ovr - a.ovr); }
-function zoneOf(C, k, i, n, ph) { if (k === 'A') return i === 0 ? 'titulo' : i < 6 ? 'libertadores' : i < 12 ? 'sulamericana' : i >= n - 4 ? 'rebaixamento' : null; if (k === 'B') return i < 2 ? 'acesso' : i < 6 ? 'playoff' : i >= n - 4 ? 'rebaixamento' : null; if (k === 'C') return ph === 'quad' ? (i < 2 ? 'acesso' : null) : C.comps.C.groups.length > 1 ? (i < 4 ? 'classifica' : i >= n - 3 ? 'rebaixamento' : null) : i < 8 ? 'classifica' : i >= n - 2 ? 'rebaixamento' : null; if (k === 'D') return i < 4 ? 'classifica' : null; if (CONT.includes(k)) return i < 2 ? 'classifica' : null; return i === 0 ? 'titulo' : null; }
+function zoneOf(C, k, i, n, ph) { if (EUR.includes(k)) return i === 0 ? 'titulo' : null; if (k === 'A') return i === 0 ? 'titulo' : i < 6 ? 'libertadores' : i < 12 ? 'sulamericana' : i >= n - 4 ? 'rebaixamento' : null; if (k === 'B') return i < 2 ? 'acesso' : i < 6 ? 'playoff' : i >= n - 4 ? 'rebaixamento' : null; if (k === 'C') return ph === 'quad' ? (i < 2 ? 'acesso' : null) : C.comps.C.groups.length > 1 ? (i < 4 ? 'classifica' : i >= n - 3 ? 'rebaixamento' : null) : i < 8 ? 'classifica' : i >= n - 2 ? 'rebaixamento' : null; if (k === 'D') return i < 4 ? 'classifica' : null; if (CONT.includes(k)) return i < 2 ? 'classifica' : null; return i === 0 ? 'titulo' : null; }
 function rowsView(C, k, ids, ph) { const by = DB().by; return standings(C, C.comps[k], ids, ph).map((r, i) => Object.assign({ pos: i + 1, name: by[r.clubId].name, short: by[r.clubId].short }, r, { zone: zoneOf(C, k, i, ids.length, ph), isUser: r.clubId === C.clubId })); }
-function groups(C, k) { k = k || C.clubs[C.clubId].div; const cp = C.comps[k]; if (!cp || k === 'CUP') return []; if (CONT.includes(k)) return cp.groups.map((g, i) => ({ id: 'G' + i, label: 'Grupo ' + 'ABCDEF'[i], rows: rowsView(C, k, g, 'grupos') })); const L = [], ph = mainPhase[k]; if (cp.quad) cp.quad.forEach((g, i) => L.push({ id: 'Q' + i, label: 'Quadrangular ' + 'BC'[i], rows: rowsView(C, 'C', g, 'quad') })); const gs = cp.groups || [divIds(C, k)]; gs.forEach((g, i) => L.push({ id: 'G' + i, label: gs.length > 1 ? 'Grupo ' + (k === 'D' ? 'A' + (i + 1) : 'AB'[i]) : k === 'C' ? 'Primeira fase' : 'Classificação', rows: rowsView(C, k, g, ph) })); return L; }
+function groups(C, k) { k = k || C.clubs[C.clubId].div; const cp = C.comps[k]; if (!cp || k === 'CUP' || k === 'UF') return []; if (CONT.includes(k)) return cp.groups.map((g, i) => ({ id: 'G' + i, label: 'Grupo ' + 'ABCDEF'[i], rows: rowsView(C, k, g, 'grupos') })); const L = [], ph = mainPhase[k]; if (cp.quad) cp.quad.forEach((g, i) => L.push({ id: 'Q' + i, label: 'Quadrangular ' + 'BC'[i], rows: rowsView(C, 'C', g, 'quad') })); const gs = cp.groups || [divIds(C, k)]; gs.forEach((g, i) => L.push({ id: 'G' + i, label: gs.length > 1 ? 'Grupo ' + (k === 'D' ? 'A' + (i + 1) : 'AB'[i]) : k === 'C' ? 'Primeira fase' : 'Classificação', rows: rowsView(C, k, g, ph) })); return L; }
 function table(C, k, gid) { k = k || C.clubs[C.clubId].div; const G = groups(C, k); if (!G.length) return []; if (gid) { const g = G.find(x => x.id === gid); return g ? g.rows : []; } const main = G.filter(g => g.id[0] === 'G'); return (main.find(g => g.rows.some(r => r.isUser)) || main[0]).rows; }
 function myRow(C) { return table(C, C.clubs[C.clubId].div).find(r => r.isUser) || null; }
 const PHASE = { r64: '2ª fase', r32: '3ª fase', r16: 'oitavas de final', qf: 'quartas de final', sf: 'semifinal', po: 'playoff de acesso', final: 'final', quad: 'quadrangular' };
@@ -986,9 +1036,9 @@ const news = C => C.news.slice(); const awards = C => C.awards.slice().reverse()
 function leagues() { const d = DB(); return DIVS.map(x => ({ id: x, name: DIV_NAME[x], clubs: d.div[x].length, real: d.div[x].filter(c => c.realSquad).length })); }
 
 /* ---------- Início ---------- */
-const START = { A: 63, B: 60, C: 58, D: 55 };
+const START = { A: 63, B: 60, C: 58, D: 55, ING: 70, ESP: 69 };
 function startOffers(o) {
-  o = o || {}; const d = DIVS.includes(o.division) ? o.division : 'D', pos = POSITIONS.includes(o.pos) ? o.pos : 'ST', L = DB().div[d].slice().sort((a, b) => b.rep - a.rep), sv = cur; cur = { rng: hash(d + pos), uid: 1 };
+  o = o || {}; const d = TODAS.includes(o.division) && DB().div[o.division].length ? o.division : 'D', pos = POSITIONS.includes(o.pos) ? o.pos : 'ST', L = DB().div[d].slice().sort((a, b) => b.rep - a.rep), sv = cur; cur = { rng: hash(d + pos), uid: 1 };
   const n = L.length, want = [.12, .35, .55, .72, .88], seen = new Set(), out = [];
   for (const w of want) { let i = Math.min(n - 1, Math.round(w * n) + ri(-1, 1)); i = Math.max(0, i); while (seen.has(i)) i = (i + 1) % n; seen.add(i); const k = L[i], rows = (k.players || []).filter(p => p.ovr > 0).slice().sort((a, b) => b.ovr - a.ovr).slice(0, 11), lv = rows.length > 8 ? rows.reduce((a, b) => a + b.ovr, 0) / rows.length : lvFromRep(k.rep, d);
     const rv = (k.players || []).filter(p => FIT[pos][p.pos] >= .96).sort((a, b) => (b.ovr || 0) - (a.ovr || 0)).slice(0, 3), role = START[d] - lv > -6 ? 'rodizio' : 'promessa', used = new Set((k.players || []).map(p => p.num));
@@ -997,10 +1047,11 @@ function startOffers(o) {
   cur = sv; return out;
 }
 function newCareer(o) {
-  o = o || {}; const db = DB(); let d = DIVS.includes(o.division) ? o.division : 'D'; const pos = POSITIONS.includes(o.pos) ? o.pos : 'ST'; let cid = o.clubId && db.by[o.clubId] ? o.clubId : null; if (cid && !DIVS.some(x => db.div[x].some(c => c.id === cid && (d = x)))) cid = null; if (!cid) cid = startOffers({ division: d, pos })[3].clubId;
+  o = o || {}; const db = DB(); let d = TODAS.includes(o.division) && db.div[o.division].length ? o.division : 'D'; const pos = POSITIONS.includes(o.pos) ? o.pos : 'ST'; let cid = o.clubId && db.by[o.clubId] ? o.clubId : null; if (cid && !TODAS.some(x => db.div[x].some(c => c.id === cid && (d = x)))) cid = null; if (!cid) cid = startOffers({ division: d, pos })[3].clubId;
   const C = { v: V, rng: o.seed != null ? o.seed | 0 : (Date.now() ^ Math.floor(Math.random() * 2e9)) | 0, uid: 1, country: o.country || 'BRA', season: db.season, week: 1, date: db.season + '-01-06', clubId: cid, clubs: {}, sq: {}, comps: {}, sc: {}, settings: Object.assign({ matchMinutes: 6, difficulty: 2, camera: null, quality: 'media', sound: true, side: 'direita' }, o.settings),
     rel: { coach: 45, fans: 45, mates: 45 }, role: null, loan: null, wantOut: null, buzz: 0, offers: [], talks: [], talkCd: {}, news: [], awards: [], stats: [], past: [], sobj: [], out: {}, last: [], apps: 0, benchRun: 0, startRun: 0, plan: 'equilibrado', trainingLeft: 2, trainWeek: 0, numAsk: [], lastPlayed: null };
   use(C); for (const x of DIVS) for (const k of db.div[x]) { C.clubs[k.id] = { div: x, rep: k.rep, lv: 0, f: null, coach: null }; C.sq[k.id] = initRows(C, k); C.clubs[k.id].lv = r1(xiOf(C, k.id).avg); }
+  abreEuropa(C);
   const sov = clamp(START[d] + Math.round((C.clubs[cid].lv - DIV_LEVEL[d]) * .2), 53, 66), name = String(o.name || 'Novato').trim().slice(0, 24) || 'Novato', at = attrsFor('user' + name, pos, sov);
   C.user = { id: 'user', name, pos, foot: o.foot === 'L' ? 'L' : 'R', height: clamp(+o.height || HGT[pos], 155, 205), app: Object.assign({ skin: 2, hair: 1, hairColor: 0, beard: 0, boots: 0, sleeves: 'curta' }, o.app), nat: o.nat || 'BRA', num: 0, ovr: sov, pot: ri(83, 90), attrs: at, prog: {}, age: 17, value: 0, salary: salaryFor(sov, d), money: 5000, energy: 100, form: 0, condition: 55, points: 3, xp: 0, injury: null, yellows: 0, suspended: 0, caps: 0, capGoals: 0 };
   C.user.num = freeNum(new Set(C.sq[cid].map(p => p[2])), pos); C.contract = { clubId: cid, until: C.season + 2, salary: C.user.salary }; refreshUser(C); C.seasonOvr = C.user.ovr; newStatRow(C); buildSeason(C); setSeasonObjectives(C);
@@ -1011,7 +1062,7 @@ function setAppearance(C, app) { Object.assign(C.user.app, app); return { ok: tr
 function setSettings(C, s) { Object.assign(C.settings, s); return C.settings; }
 function setName(C, n) { n = String(n || '').trim().slice(0, 24); if (n.length < 2) return { ok: false, msg: 'Nome muito curto.' }; C.user.name = n; return { ok: true, msg: 'Nome atualizado.' }; }
 
-return { chapters, bootsLocked, challenges, claimChallenge, clubsIn: d => (DB().div[d] || []).map(c => ({ id: c.id, name: c.name })), clubDiv: id => DIVS.find(d => DB().div[d].some(c => c.id === id)) || null, achievements, V, ATTRS, ATTR_LABEL, POSITIONS, POS_LABEL, DIV_NAME, newCareer, startOffers, migrate, leagues, clubById, squad, table, groups, knockouts, fixtures, nextFixture, roundGames, topScorers, selection, matchSpec, applyResult, simulateMatch,
+return { selFixture, chapters, bootsLocked, challenges, claimChallenge, clubsIn: d => (DB().div[d] || []).map(c => ({ id: c.id, name: c.name })), clubDiv: id => DIVS.find(d => DB().div[d].some(c => c.id === id)) || null, achievements, V, ATTRS, ATTR_LABEL, POSITIONS, POS_LABEL, DIV_NAME, newCareer, startOffers, migrate, leagues, clubById, squad, table, groups, knockouts, fixtures, nextFixture, roundGames, topScorers, selection, matchSpec, applyResult, simulateMatch,
   trainingPlans, setTraining, drills, train, attrCost, spendPoint, offers, acceptOffer, rejectOffer, requestTransfer, availableNumbers, numberList, requestNumber, talk, pendingTalks, news, objectives, awards, careerTotals, seasonSummary, windowInfo, formArrow, relLabels, potentialLabel, shop, buy, setAppearance, setSettings, setName, userTrust,
   money, _reset() { DBC = null; ENG = null; } };
 })();
