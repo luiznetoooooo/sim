@@ -329,6 +329,24 @@
       var d = (P[i * 3] - h[0]) * ux + (P[i * 3 + 1] - h[1]) * uy + (P[i * 3 + 2] - h[2]) * uz, f = 1 - 0.32 * sm01((d - 0.012) / 0.03); P[i * 3] = h[0] + ux * d + (P[i * 3] - h[0] - ux * d) * f; P[i * 3 + 1] = h[1] + uy * d + (P[i * 3 + 1] - h[1] - uy * d) * f; P[i * 3 + 2] = h[2] + uz * d + (P[i * 3 + 2] - h[2] - uz * d) * f;
     }
   }
+  // cachos: cada tufo da malha vira espirais de fio, com tamanho, giro e queda próprios
+  function cachos(P, U, S, W, I) {
+    var n = P.length / 3, pai = new Int32Array(n), i, k, j, r = rng(77), g = {}, T = [], K = 5, A = 13, R = 3; function acha(x) { while (pai[x] !== x) x = pai[x] = pai[pai[x]]; return x; }
+    for (i = 0; i < n; i++) pai[i] = i; var mapa = {}; for (i = 0; i < n; i++) { k = Math.round(P[i * 3] * 5000) + ',' + Math.round(P[i * 3 + 1] * 5000) + ',' + Math.round(P[i * 3 + 2] * 5000); if (mapa[k] == null) mapa[k] = i; else pai[acha(i)] = acha(mapa[k]); }
+    for (i = 0; i < I.length; i += 3) { pai[acha(I[i])] = acha(I[i + 1]); pai[acha(I[i + 1])] = acha(I[i + 2]); }
+    for (i = 0; i < n; i++) { k = acha(i); (g[k] || (g[k] = [])).push(i); } var cx = 0, cy = 0, cz = 0; for (i = 0; i < n; i++) { cx += P[i * 3] / n; cy += P[i * 3 + 1] / n; cz += P[i * 3 + 2] / n; } cy -= 0.055;
+    Object.keys(g).forEach(function (q) { var L = g[q], x = 0, y = 0, z = 0; if (L.length < 5) return; L.forEach(function (v) { x += P[v * 3]; y += P[v * 3 + 1]; z += P[v * 3 + 2]; }); T.push([x / L.length, y / L.length, z / L.length, L[0]]); });
+    var m = T.length * K * A * R, o = { n: m, P: new Float32Array(m * 3), N: new Int8Array(m * 3), U: new Uint16Array(m * 2), S: new Uint8Array(m * 4), W: new Uint8Array(m * 4), I: new Uint16Array(T.length * K * (A - 1) * R * 6) }, v = 0, t = 0;
+    T.forEach(function (c) { for (k = 0; k < K; k++) {
+      var d = new THREE.Vector3(c[0] - cx, c[1] - cy, c[2] - cz).normalize(), e = (d.x += (r() - 0.5) * 0.9, d.y += (r() - 0.5) * 0.7, d.z += (r() - 0.5) * 0.9, d.normalize(), new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5)).cross(d).normalize(), f = new THREE.Vector3().crossVectors(d, e), of = 0.0135 * Math.sqrt(r()), oa = r() * 6.283, raio = 0.0046 + r() * 0.0026, volta = (r() < 0.5 ? -1 : 1) * (1.5 + r() * 0.8) * 6.283, alt = 0.017 + r() * 0.011, fase = r() * 6.283, base = v, H = [];
+      for (i = 0; i < A; i++) { var u = i / (A - 1), w = fase + u * volta, rr = raio * (0.55 + 0.6 * Math.sin(u * 2.7)), a = of * Math.cos(oa) + rr * Math.cos(w), b = of * Math.sin(oa) + rr * Math.sin(w), h = -0.013 + alt * u, dr = -0.010 * u * u; H.push(new THREE.Vector3(c[0] + e.x * a + f.x * b + d.x * h, c[1] + e.y * a + f.y * b + d.y * h + dr, c[2] + e.z * a + f.z * b + d.z * h)); }
+      for (i = 0; i < A; i++) { var tg = new THREE.Vector3().subVectors(H[Math.min(A - 1, i + 1)], H[Math.max(0, i - 1)]).normalize(), p1 = new THREE.Vector3().crossVectors(tg, d).normalize(), p2 = new THREE.Vector3().crossVectors(tg, p1), gr = 0.0023 * (i === A - 1 ? 0.35 : 1);
+        for (j = 0; j < R; j++) { var an = j * 6.283 / R, nx = p1.x * Math.cos(an) + p2.x * Math.sin(an), ny = p1.y * Math.cos(an) + p2.y * Math.sin(an), nz = p1.z * Math.cos(an) + p2.z * Math.sin(an); o.P[v * 3] = H[i].x + nx * gr; o.P[v * 3 + 1] = H[i].y + ny * gr; o.P[v * 3 + 2] = H[i].z + nz * gr;
+          var q = [nx + d.x * 0.7, ny + d.y * 0.7, nz + d.z * 0.7], l = 127 / Math.hypot(q[0], q[1], q[2]); o.N[v * 3] = q[0] * l; o.N[v * 3 + 1] = q[1] * l; o.N[v * 3 + 2] = q[2] * l; o.U[v * 2] = U[c[3] * 2] + i * 6; o.U[v * 2 + 1] = U[c[3] * 2 + 1] + j * 6; for (var y = 0; y < 4; y++) { o.S[v * 4 + y] = S[c[3] * 4 + y]; o.W[v * 4 + y] = W[c[3] * 4 + y]; } v++; } }
+      for (i = 0; i < A - 1; i++) for (j = 0; j < R; j++) { var a0 = base + i * R + j, a1 = base + i * R + (j + 1) % R; o.I[t++] = a0; o.I[t++] = a1; o.I[t++] = a0 + R; o.I[t++] = a1; o.I[t++] = a1 + R; o.I[t++] = a0 + R; }
+    } });
+    return o;
+  }
   function geometry(names, lod, variant) {
     var key = names.join('+') + '|' + lod + '|' + variant; if (geoCache[key]) return geoCache[key];
     var ps = names.map(function (x) { return part(x === 'pulso' ? 'arms' : x, lod, variant); }), nv = 0, ni = 0;
@@ -343,6 +361,7 @@
     });
     if (names[0] === 'shirt' || names[0] === 'long') fitKit(names, lod, variant, P, N, U, S, W, I, ps);
     if (names[0] === 'core') hideThigh(P, ps[0].n);
+    if (names[0] === 'h_curls' && lod === 0) { var cz = cachos(P, U, S, W, I); P = cz.P; N = cz.N; U = cz.U; S = cz.S; W = cz.W; I = cz.I; nv = cz.n; ni = I.length; }
     if (names.indexOf('pulso') > 0) stub(P, I, D.man.joints[variant], ps, names.indexOf('pulso'));
     if (names.indexOf('arms') > 0) hideArm(P, I, D.man.joints[variant], ps, names.indexOf('arms'));
     var g = new THREE.BufferGeometry();
