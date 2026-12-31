@@ -693,9 +693,23 @@
     var s = q[k + 3] < 0 ? -1 : 1, x = q[k] * s, y = q[k + 1] * s, z = q[k + 2] * s, n = Math.sqrt(x * x + y * y + z * z); if (n < 0.03) return;
     var h = Math.min(1.1, Math.atan2(n, q[k + 3] * s) + mais / 2), g = Math.sin(h) / n; q[k] = x * g; q[k + 1] = y * g; q[k + 2] = z * g; q[k + 3] = Math.cos(h);
   }
+  var PULSO = { clap: 1, palmas_alto: 1, trofeu: 1, trofeu_alto: 1, taca: 1, vamos: 1, wave: 1, celebrate: 1 };
+  /* Palmas: as mãos se encontram de verdade, na frente do peito (ou acima da cabeça), presas ao tronco. */
+  function palmas(S, L, dt, alto) {
+    var M = S.pal || (S.pal = { t: L.seed % 5, L: { j: 3, o: [0, 0, 0], n: [-1, 0, 0], d: [0, 1, 0], v: 10 }, R: { j: 3, o: [0, 0, 0], n: [1, 0, 0], d: [0, 1, 0], v: 10 } }), h = (L.seed * 0.37) % 1, i, y, z, g, q;
+    M.t += dt * (alto ? 2.3 : 2.7 + h * 0.7); q = M.t % 1; g = q < 0.3 ? 1 - q / 0.3 : (q - 0.3) / 0.7; g = 0.008 + (alto ? 0.13 : 0.1) * g * g * (3 - 2 * g);
+    y = alto ? 0.47 + h * 0.06 : 0.02 + h * 0.09; z = alto ? 0.27 : 0.33;
+    for (i = 0; i < 2; i++) { var a = i ? M.R : M.L, s = i ? -1 : 1; a.o[0] = s * g; a.o[1] = y - g * 0.25; a.o[2] = z; a.n[0] = -s; a.n[1] = -g * 1.2; a.n[2] = 0; a.d[0] = -s * 0.1; a.d[1] = alto ? 0.95 : 0.72; a.d[2] = alto ? 0.25 : 0.68; a.cot = alto ? [0.8, -0.35, 0.1] : [0.6, -0.8, -0.1]; }
+    return M;
+  }
+  /* Troféu na direita: a esquerda acena aberta para a torcida, com o cotovelo dobrado. */
+  function aceno(S, dt) {
+    var M = S.ace || (S.ace = { t: 0, L: { j: 3, o: [0, 0, 0], n: [0, 0, 1], d: [0.2, 1, 0], cot: [0.9, -0.5, 0], v: 5 } }), s = Math.sin((M.t += dt) * 6.5);
+    M.L.o[0] = 0.40 + 0.05 * s; M.L.o[1] = 0.44; M.L.o[2] = 0.16; M.L.d[0] = 0.12 + 0.3 * s; return M;
+  }
   function soltaBracos(q, n, w, ph, seed) {
     var j, k, s, l, t = ph * 6.2832 + (seed % 7), a = ALTO[n] || 0;
-    for (j = 0; j < 2; j++) { k = j ? 52 : 36; s = q[k + 3] < 0 ? -1 : 1; l = 1 - 0.75 * w; q[k] *= l; q[k + 1] *= l; q[k + 2] *= l; q[k + 3] = s * Math.sqrt(Math.max(0, 1 - q[k] * q[k] - q[k + 1] * q[k + 1] - q[k + 2] * q[k + 2])); if (s < 0) { q[k] = q[k]; } }
+    for (j = 0; j < 2; j++) { k = j ? 52 : 36; s = q[k + 3] < 0 ? -1 : 1; l = 1 - 0.92 * w; q[k] *= l; q[k + 1] *= l; q[k + 2] *= l; q[k + 3] = s * Math.sqrt(Math.max(0, 1 - q[k] * q[k] - q[k + 1] * q[k + 1] - q[k + 2] * q[k + 2])); if (s < 0) { q[k] = q[k]; } }
     if (!a) return; var e = Math.sin(t), f = Math.sin(t * 0.5 + 1.1 + seed);
     dobra(q, 32, (0.38 + 0.26 * e) * a * w); dobra(q, 48, (0.46 - 0.28 * f) * a * w);
     preRot(q, 28, 0, 0, 1, 0.09 * f * a * w); preRot(q, 44, 0, 0, 1, -0.11 * e * a * w);
@@ -922,7 +936,7 @@
       if (S.actN === 'carretilha') { // o calcanhar levanta a bola por trás do corpo
         var cw = Math.sin(Math.PI * clamp((a.t / a.dur) / 0.55, 0, 1)), cp = foot ? 72 : 56; preRot(P.q, SP1 * 4, 1, 0, 0, 0.3 * cw); preRot(P.q, cp, 1, 0, 0, 0.35 * cw); preRot(P.q, cp + 4, 1, 0, 0, 1.5 * cw);
       } else if (S.actN === 'elastico') { var ew = Math.sin(Math.PI * clamp(a.t / a.dur, 0, 1)), el = a.k && a.k.mir ? 1 : -1; preRot(P.q, 0, 0, 0, 1, el * 0.2 * ew); preRot(P.q, SP1 * 4, 0, 0, 1, -el * 0.3 * ew); }
-      if (S.actW > 0.02 && S.actN && S.actN.indexOf('fe_') === 0) soltaBracos(P.q, S.actN, S.actW, S.ph, L.seed);
+      if (S.actW > 0.02 && S.actN && (S.actN.indexOf('fe_') === 0 || PULSO[S.actN])) soltaBracos(P.q, S.actN, S.actW, S.ph, L.seed);
       if (p.seat) P.h[1] += p.seat;
       In.run(P, cut, dt);
       // olhar para a bola
@@ -938,8 +952,9 @@
       // na curva os braços abrem para equilibrar, o de fora um pouco mais
       var tl = (S.actW > 0.5 ? 0.25 : 1) * sm01((v - 2) / 2), tb = Math.min(0.3, Math.abs(S.lean) * 0.75) * tl; if (!isGK) { S.bola += ((p.hasBall ? 0.055 : 0) - S.bola) * hk; var ej = (1 - S.actW), eb = est.abre * ej + S.bola * tl; preRot(P.q, 28, 0, 0, 1, eb); preRot(P.q, 44, 0, 0, 1, -eb); preRot(P.q, 32, 0.755, 0.656, 0, -est.cot * ej); preRot(P.q, 48, 0.755, -0.656, 0, -est.cot * ej); } if (tb > 0.01) { preRot(P.q, 28, 0, 0, 1, tb * (S.lean > 0 ? 0.7 : 1.15)); preRot(P.q, 44, 0, 0, 1, -tb * (S.lean > 0 ? 1.15 : 0.7)); }
       // pé de apoio fincado no gramado: some o deslize entre a passada e o deslocamento
-      if (S.lod < 2 && window.Keeper3D && !(isGK && live)) Keeper3D.finca(p, S, L, P, J, D.man.par, dt, !p.seat && !p.kick && !(p.hasBall && live) && (!p.act || !A || S.actUpper || A.loop || S.actW < 0.05) && S.actN !== 'fe_giro' && S.actN !== 'sit' && S.actN !== 'gk_chao' && S.actN !== 'senta_chao' && S.actN !== 'fe_remo');
-      if ((p.maos || p.jeito || S.mw) && window.Scenes2) Scenes2.corpo(p, S, L, P, J, D.man.par, CLAV, hands(V).eixo, dt);      // cenas: mãos presas a um ponto do mundo
+      if (S.lod < 2 && window.Keeper3D && !(isGK && live)) Keeper3D.finca(p, S, L, P, J, D.man.par, dt, !(live && v > 2.4) && !p.seat && !p.kick && !(p.hasBall && live) && (!p.act || !A || S.actUpper || A.loop || S.actW < 0.05) && S.actN !== 'fe_giro' && S.actN !== 'sit' && S.actN !== 'gk_chao' && S.actN !== 'senta_chao' && S.actN !== 'fe_remo');
+      S.palmas = !p.maos && S.lod < 2 && S.actW > 0.4 && (S.actN === 'clap' || S.actN === 'palmas_alto') ? palmas(S, L, dt, S.actN !== 'clap') : S.lod < 2 && S.actN === 'trofeu_alto' && !(p.maos && p.maos.L) ? aceno(S, dt) : null;
+      if ((p.maos || S.palmas || p.jeito || S.mw) && window.Scenes2) Scenes2.corpo(p, S, L, P, J, D.man.par, CLAV, hands(V).eixo, dt);      // cenas: mãos presas a um ponto do mundo
       computeBones(P, J, skel.boneMatrices, 1); panoMola(skel.boneMatrices, mola, dt); if (!isGK && S.lod < 2) poseHands(skel.boneMatrices, hand, V, o.hand || p.dedos || handShape(S.actN, S.tr, v, S.wb + S.ws > 0.4), dt);
       skel.boneTexture && (skel.boneTexture.needsUpdate = true);
       // sombra de contato acompanha o quadril

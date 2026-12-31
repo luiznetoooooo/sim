@@ -65,7 +65,7 @@
 .baixo #app .open .drips { display: none; } #app .boot { background: linear-gradient(#04261a, #075231 62%, #0b6b3b); }
 
 /* ---------- tema da competição (js/data/temas.js) ---------- */
-#app[data-tema]:not([data-tema=""]) { background: var(--arte) center / cover no-repeat, linear-gradient(160deg, var(--t1), var(--t2) 58%, var(--t3)); }
+#app[data-tema]:not([data-tema=""]) { background: var(--marca, none) 97% 34% / auto 62% no-repeat, var(--arte) center / cover no-repeat, linear-gradient(160deg, var(--t1), var(--t2) 58%, var(--t3)); }
 #app[data-tema]:not([data-tema=""]) .screen, #app[data-tema]:not([data-tema=""]) .liso { background: none; }
 #app .emb { flex: none; display: inline-block; width: 3.4rem; height: 3.4rem; vertical-align: middle; } #app .emb.g { width: 4.6rem; height: 4.6rem; }
 #app .hm-h .emb { width: 3rem; height: 3rem; margin: -.4rem .2rem -.4rem 0; } #app .hm-h > b { flex: 1; align-self: center; } #app .hm-h em { align-self: center; }
@@ -94,3 +94,12 @@
 .baixo #app .modos { width: 66%; gap: .6rem; } .baixo #app .modo { height: 25vh; padding-top: .6rem; } .baixo #app .modo b { font-size: 2.3rem; } .baixo #app .modo span { margin-top: .2rem; font-size: 1.25rem; } .baixo #app .modo em { min-height: 3rem; font-size: 1.5rem; }
 #app .ed-f { display: flex; flex-direction: column; min-height: 0; } #app .ed-f .look { padding-bottom: 1.4rem; } #app .ed-f .mk-foot { position: static; padding-top: .8rem; flex: none; }
 .baixo #app .rail .embs.e4 { grid-template-columns: repeat(6, minmax(0,1fr)); padding-right: 1rem; } .baixo #app .rail .embs.e4 .emb { width: 2.2rem; height: 2.2rem; }
+
+/* transições e logos */
+#app .vai { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; } #app .vai .body, #app .vai .screen { height: 100%; animation: none; } #app .vai * { animation: none !important; }
+#app .faixa { position: absolute; top: -5%; left: 0; width: 100%; height: 110%; z-index: 7; pointer-events: none; background: linear-gradient(90deg, transparent 38%, var(--gold) 38% 46%, var(--ink) 46% 49%, var(--gold) 49% 51%, transparent 51%); }
+#app .veil.sai { pointer-events: none; }
+#stage .cortina { position: absolute; inset: 0; z-index: 60; display: grid; grid-template-columns: repeat(6, 1fr); overflow: hidden; pointer-events: auto; } #stage .cortina i { background: #0b5a31; margin: 0 -1px; box-shadow: inset 0 .6rem #ffd21f, inset 0 -.6rem #ffd21f; } #stage .cortina i:nth-child(2n) { background: #0a4c2a; }
+#app img.emb, .m-in-top img.emb { object-fit: contain; background: #f6f8f1; padding: .3rem; clip-path: polygon(0 0, 100% 0, 100% 82%, 86% 100%, 0 100%); } .m-in-top img.emb { padding: 2px; }
+#app .lg-t { padding: 0 2.4rem 1rem; max-width: 70rem; } #app .lg { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); align-content: start; gap: 0 2.4rem; padding: 0 2.4rem 2rem; }
+#app .lg-i { border-top: .1rem solid var(--line); padding: .9rem 0; } #app .lg-b { position: relative; display: grid; grid-template-columns: 5rem minmax(0,1fr); column-gap: 1.2rem; align-items: center; min-height: 5.2rem; cursor: pointer; } #app .lg-b .emb { grid-row: span 2; width: 5rem; height: 5rem; } #app .lg-b b { align-self: end; font-size: 1.7rem; } #app .lg-b span { align-self: start; color: var(--gold); } #app .lg-b input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; font-size: 16px; } #app .lg-x { min-height: 4.4rem; padding-left: 6.2rem; text-decoration: underline; }

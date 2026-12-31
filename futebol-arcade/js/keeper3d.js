@@ -134,9 +134,11 @@
     }
     var S = [P[A * 3], P[A * 3 + 1], P[A * 3 + 2]], E = [P[A * 3 + 3], P[A * 3 + 4], P[A * 3 + 5]], W = [P[A * 3 + 6], P[A * 3 + 7], P[A * 3 + 8]];
     T = [W[0] + (T[0] - W[0]) * w, W[1] + (T[1] - W[1]) * w, W[2] + (T[2] - W[2]) * w];
-    var U = [S[0] - E[0], S[1] - E[1], S[2] - E[2]], F = [W[0] - E[0], W[1] - E[1], W[2] - E[2]], L1 = len(U), L2 = len(F), R = [T[0] - S[0], T[1] - S[1], T[2] - S[2]], d = clamp(len(R), 0.2, (L1 + L2) * (estica || 0.992));
+    var U = [S[0] - E[0], S[1] - E[1], S[2] - E[2]], F = [W[0] - E[0], W[1] - E[1], W[2] - E[2]], L1 = len(U), L2 = len(F), R = [T[0] - S[0], T[1] - S[1], T[2] - S[2]]; if (soPerna) estica = Math.max(0.965, Math.min(0.998, len([W[0] - S[0], W[1] - S[1], W[2] - S[2]]) / (L1 + L2)));   // não estica a perna além do que a passada já esticou
+    var d = clamp(len(R), 0.2, (L1 + L2) * (estica || 0.992));
     var da = Math.acos(clamp((U[0] * F[0] + U[1] * F[1] + U[2] * F[2]) / (L1 * L2), -1, 1)) - Math.acos(clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1));
     var n = [F[1] * U[2] - F[2] * U[1], F[2] * U[0] - F[0] * U[2], F[0] * U[1] - F[1] * U[0]], nl = len(n); if (nl < 0.01) { rot(get(f1, G, 0), [1, 0, 0], n); n = [-n[0], -n[1], -n[2]]; nl = 1; }
+    if (soPerna) { var bx = rot(get(f1, G, 0), [1, 0, 0], [0, 0, 0]), kb = 0.35 * L1 * L2; n = [n[0] - bx[0] * kb, n[1] - bx[1] * kb, n[2] - bx[2] * kb]; nl = len(n) || 1; }   // joelho quase reto: o eixo vem do quadril, sem pular
     var sn = Math.sin(da / 2) / nl; q1[0] = n[0] * sn; q1[1] = n[1] * sn; q1[2] = n[2] * sn; q1[3] = Math.cos(da / 2); rot(q1, F, F);
     var H = [E[0] + F[0] - S[0], E[1] + F[1] - S[1], E[2] + F[2] - S[2]], hl = len(H) || 1, rl = len(R) || 1;
     q2[0] = (H[1] * R[2] - H[2] * R[1]) / (hl * rl); q2[1] = (H[2] * R[0] - H[0] * R[2]) / (hl * rl); q2[2] = (H[0] * R[1] - H[1] * R[0]) / (hl * rl); q2[3] = 1 + Math.max((H[0] * R[0] + H[1] * R[1] + H[2] * R[2]) / (hl * rl), -0.98); var ql = 1 / Math.sqrt(q2[0] * q2[0] + q2[1] * q2[1] + q2[2] * q2[2] + q2[3] * q2[3]); for (i = 0; i < 4; i++) q2[i] *= ql;

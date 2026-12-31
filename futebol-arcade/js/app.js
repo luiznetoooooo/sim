@@ -212,16 +212,50 @@ function temaDe(v) {
   const f = safe(() => proxJogo(S.C), null, 'tema'); return f ? f.comp : divOf();
 }
 const emb = (k, c) => window.Temas ? Temas.emblema(k, c) : '';
+/* Transições: a tela que sai vira uma cópia por cima e se retira, enquanto a nova entra por baixo.
+ * aba > aba: o corpo desliza para o lado da aba; dentro da aba: sobe ou desce; troca de tela: varrida diagonal com as faixas do gramado. */
+const trans = { de: '', el: null, ord: v => TABS.findIndex(t => v.startsWith('hub-' + t[0] + '-')) };
+function passa(el, velha, de, para, fundo) {
+  if (!velha || still() || !velha.animate || el.classList.contains('off')) return;
+  const EZ = 'cubic-bezier(.2,.75,.2,1)', hub2 = de.startsWith('hub-') && para.startsWith('hub-'), cor = velha.closest ? velha.querySelector('.body') : null, novo = $('.body', el);
+  $$('[data-a]', velha).forEach(n => n.removeAttribute('data-a')); $$('[id]', velha).forEach(n => { if (n.tagName !== 'pattern' && !n.closest('svg')) n.removeAttribute('id'); });
+  const g = document.createElement('div'); g.className = 'vai'; g.setAttribute('aria-hidden', 'true'); g.inert = true; trans.el = g;
+  const fim = () => { g.remove(); if (trans.el === g) trans.el = null; };
+  if (hub2 && cor && novo) {
+    const a = trans.ord(de), b = trans.ord(para), lado = a !== b, s = lado ? Math.sign(b - a) : 1, e = lado ? 'X' : 'Y', d = lado ? 7 : 3, alvo = lado ? novo : ($('.rail', novo) ? [...novo.children].filter(n => !n.classList.contains('rail')) : novo);
+    g.style.cssText = `top:${novo.offsetTop}px;height:${novo.offsetHeight}px;bottom:auto`; const tr = $('.rail', cor); if (!lado && tr) tr.style.visibility = 'hidden';
+    g.appendChild(cor); el.appendChild(g);
+    g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translate${e}(${-s * d}%)` }], { duration: 170, easing: 'ease-in', fill: 'both' }).onfinish = fim;
+    [].concat(alvo).forEach(n => n.animate([{ opacity: 0, transform: `translate${e}(${s * d}%)` }, { opacity: 1, transform: 'none' }], { duration: 330, delay: 70, easing: EZ, fill: 'backwards' }));
+  } else {
+    const volta = /^(open|modos)$/.test(para), P = volta ? ['polygon(0 0,130% 0,100% 100%,-30% 100%)', 'polygon(0 0,0 0,-30% 100%,-30% 100%)'] : ['polygon(0 0,130% 0,130% 100%,-30% 100%)', 'polygon(130% 0,130% 0,130% 100%,100% 100%)'];
+    $$('canvas', velha).forEach(n => { n.style.visibility = 'hidden'; }); g.appendChild(velha); el.appendChild(g); Object.assign(g.style, fundo);
+    g.animate([{ clipPath: P[0] }, { clipPath: P[1] }], { duration: 460, easing: 'cubic-bezier(.6,.05,.25,1)', fill: 'both' }).onfinish = fim;
+    const f = document.createElement('i'); f.className = 'faixa'; el.appendChild(f);
+    f.animate([{ transform: `translateX(${volta ? 130 : -60}%) skewX(-24deg)` }, { transform: `translateX(${volta ? -60 : 130}%) skewX(-24deg)` }], { duration: 460, easing: 'cubic-bezier(.6,.05,.25,1)', fill: 'both' }).onfinish = () => f.remove();
+    const n = $('.screen', el); if (n) n.animate([{ transform: `translateX(${volta ? -3 : 3}%)` }, { transform: 'none' }], { duration: 520, easing: EZ });
+  }
+  setTimeout(fim, 700);
+}
+/* Cortina de faixas do gramado: fecha, chama meio() com a tela coberta e abre. */
+async function cortina(meio) {
+  if (still() || !document.body.animate) return meio();
+  const c = document.createElement('div'); c.className = 'cortina'; c.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i>'; stage().appendChild(c);
+  const L = $$('i', c), roda = (de, ate) => Promise.race([Promise.all(L.map((n, i) => n.animate([{ transform: de }, { transform: ate }], { duration: 260, delay: i * 38, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'both' }).finished)), new Promise(r => setTimeout(r, 700))]);
+  await roda('translateY(102%)', 'none'); let r; try { r = meio(); } finally { setTimeout(() => roda('none', 'translateY(-102%)').then(() => c.remove()), 90); } return r;
+}
 function draw(html, cls) {
-  const el = app();
+  const el = app(), saiu = el.dataset.view || '', troca = saiu && saiu !== cls && !(saiu === 'edit' && cls === 'edit'); if (trans.el) { trans.el.remove(); trans.el = null; } $$('.faixa', el).forEach(n => n.remove());
   const f = document.activeElement, mark = f && el.contains(f) && f.dataset.a ? [f.dataset.a, f.dataset.v] : null;
   const tops = $$('.scroll[data-k]', el).map(s => [s.dataset.k, s.scrollTop]);
-  const changed = el.dataset.view !== cls; el.classList.toggle('still', !changed);
+  const changed = el.dataset.view !== cls, fd0 = getComputedStyle(el), fundoDe = { backgroundColor: fd0.backgroundColor, backgroundImage: fd0.backgroundImage, backgroundSize: fd0.backgroundSize, backgroundPosition: fd0.backgroundPosition, backgroundRepeat: fd0.backgroundRepeat }; el.classList.toggle('still', !changed);
   el.dataset.view = cls; if (window.Temas) Temas.aplica(el, temaDe(cls || ''));
+  const velha = troca ? $('.screen', el) : null, rol = velha ? $$('.scroll', velha).map(s => [s, s.scrollTop]) : []; if (velha) velha.remove();
   el.innerHTML = html;
   tops.forEach(([k, t]) => { const s = $(`.scroll[data-k="${k}"]`, el); if (s) s.scrollTop = t; });
   if (changed) $$('.scroll .me', el).forEach(m => { const s = m.closest('.scroll'); s.scrollTop = Math.max(0, m.offsetTop - s.clientHeight / 2); });
   fitNames(el); scrollHints(el); animate(el, changed);
+  if (velha) { safe(() => passa(el, velha, saiu, cls || '', fundoDe), 0, 'transicao'); rol.forEach(([s, t]) => { s.scrollTop = t; }); }
   if (kb) {
     const t = (mark && $$('[data-a]', el).find(n => n.dataset.a === mark[0] && n.dataset.v === mark[1] && !n.disabled)) || $('.btn.main:not(:disabled)', el) || $('[aria-selected=true]', el) || $('button:not(:disabled)', el);
     if (t) t.focus({ preventScroll: true });
@@ -247,7 +281,7 @@ function sheet(html, esc2) {
   app().appendChild(v); onEsc = esc2 || closeSheet;
   if (kb) { const b = $('button', v); if (b) b.focus(); }
 }
-function closeSheet() { $$('.veil').forEach(v => v.remove()); onEsc = null; }
+function closeSheet() { $$('.veil').forEach(v => { if (still() || !v.animate) return v.remove(); v.className = 'veil sai'; $$('[data-a]', v).forEach(n => n.removeAttribute('data-a')); v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'both' }).onfinish = () => v.remove(); setTimeout(() => v.remove(), 260); }); onEsc = null; }
 function ask(title, text, yes, fn, danger) {
   act._yes = () => { closeSheet(); fn(); };
   sheet(`<h2 class="d2">${title}</h2><p class="quote">${text}</p><div class="acts"><button class="btn quiet" data-a="close">Cancelar</button><button class="btn ${danger ? 'danger' : 'main'}" data-a="_yes">${yes}</button></div>`);
@@ -580,9 +614,9 @@ act.psel = v => { Penaltis.pick(v); vPens(); };
 act.pplay = async () => {
   if (playing) return; playing = true; let out = null, args = null; const sv = S.saved;
   try { args = Object.assign(Penaltis.spec(sv && sv.user), { settings: Object.assign({}, DEFAULTS, sv && sv.settings), scenes: false }); } catch (e) { playing = false; errors.push('penaltis ' + e.message); return toast('A disputa não abriu agora. Tente de novo.'); }
-  hero.drop(); app().classList.add('off'); inMatch = true; layout();
+  await cortina(() => { hero.drop(); app().classList.add('off'); inMatch = true; layout(); });
   try { out = await mod.Match.start(args); } catch (e) { errors.push('penaltis ' + (e && e.message)); if (window.console) console.error(e); }
-  playing = false; inMatch = false; app().classList.remove('off'); layout();
+  playing = false; inMatch = false; app().classList.remove('off'); app().dataset.view = ''; layout();
   if (out && out.fim) Penaltis.conta(out.venceu);
   vPens(); if (!out) toast('A disputa não abriu neste aparelho.'); else if (out.denovo) act.pplay();
 };
@@ -590,9 +624,9 @@ act.tplay = async id => {                 // exercício jogado no campo: o desem
   if (playing || !Training.playable(id) || S.C.trainingLeft <= 0 || S.C.user.injury || S.C.user.energy < 25) return; playing = true;
   let out = null, args = null;
   try { args = Object.assign(Training.spec(S.C, id), { settings: settings() }); } catch (e) { playing = false; errors.push('treino ' + e.message); return toast('Este exercício não abriu agora. Use o treino rápido.'); }
-  hero.drop(); app().classList.add('off'); inMatch = true; layout();
+  await cortina(() => { hero.drop(); app().classList.add('off'); inMatch = true; layout(); });
   try { out = await mod.Match.start(args); } catch (e) { errors.push('treino ' + (e && e.message)); if (window.console) console.error(e); }
-  playing = false; inMatch = false; app().classList.remove('off'); layout();
+  playing = false; inMatch = false; app().classList.remove('off'); app().dataset.view = ''; layout();
   if (!out || !out.started) { hub(); if (!out) toast('O treino não abriu neste aparelho. Use o treino rápido.'); return; }
   const r = safe(() => mod.Career.train(S.C, id, out.score), { ok: false, msg: 'Treino indisponível.' }, 'train'); save(); hub();
   if (!r.ok) return toast(esc(r.msg));
@@ -640,8 +674,8 @@ act.csim = () => { const f = mod.Career.nextFixture(K.C), r = safe(() => mod.Car
 act.cmom = () => act.cplay({ highlights: true });
 act.cplay = async o => {
   if (playing) return; playing = true; const f = mod.Career.nextFixture(K.C); let out = null;
-  try { const args = Object.assign({}, mod.Career.matchSpec(K.C, f), { settings: Object.assign({}, DEFAULTS, S.saved && S.saved.settings), highlights: !!(o && o.highlights) }); hero.drop(); app().classList.add('off'); inMatch = true; layout(); out = await mod.Match.start(args); } catch (e) { errors.push('copa ' + (e && e.message)); if (window.console) console.error(e); toast('A partida não abriu neste aparelho. Você pode pular para o resultado.'); }
-  playing = false; inMatch = false; app().classList.remove('off'); layout(); if (!out || out.aborted || !out.result) return vCopa(); fimCopa(f, out.result);
+  try { const args = Object.assign({}, mod.Career.matchSpec(K.C, f), { settings: Object.assign({}, DEFAULTS, S.saved && S.saved.settings), highlights: !!(o && o.highlights) }); await cortina(() => { hero.drop(); app().classList.add('off'); inMatch = true; layout(); }); out = await mod.Match.start(args); } catch (e) { errors.push('copa ' + (e && e.message)); if (window.console) console.error(e); toast('A partida não abriu neste aparelho. Você pode pular para o resultado.'); }
+  playing = false; inMatch = false; app().classList.remove('off'); app().dataset.view = ''; layout(); if (!out || out.aborted || !out.result) return vCopa(); fimCopa(f, out.result);
 };
 /* ================= modo Editar ================= */
 const E = { d: 'A', t: null, j: null, ab: 'jog' };
@@ -652,7 +686,7 @@ function vEditar() {
   S.view = 'edit'; const R = mod.Career, L = R.timesDe(E.d).sort((a, b) => a.name.localeCompare(b.name, 'pt')); if (!L.some(t => t.id === E.t)) { E.t = L[0].id; E.j = null; }
   if (E.j) return vEditaJ(); hero.pause();
   const c = club(E.t), k = kitOf(c), J = R.elenco(E.t).slice().sort((a, b) => (b.ovr || 0) - (a.ovr || 0)), cor = (q, l) => `<div><label>${l}</label><div class="swatches">${TINTAS.map(x => `<button class="sw" data-a="ecor" data-v="${q}:${x}" aria-pressed="${String(k[q]).toLowerCase() === x}" aria-label="${l} ${x}"><i style="background:${x}"></i></button>`).join('')}</div></div>`;
-  draw(`<section class="screen liso edit"><header class="mk-top"><button class="back" data-a="modos" aria-label="Voltar">${I.back}</button><h1 class="d2">Editar</h1><div class="ligas" style="margin-left:auto">${['A', 'B', 'C', 'D', 'ING', 'ING2', 'ESP', 'ESP2', 'SEL'].map(d => `<button data-a="ediv" data-v="${d}" aria-pressed="${E.d === d}" aria-label="${DIVN[d]}">${emb(d)}</button>`).join('')}</div></header>
+  draw(`<section class="screen liso edit"><header class="mk-top"><button class="back" data-a="modos" aria-label="Voltar">${I.back}</button><h1 class="d2">Editar</h1><button class="btn quiet" data-a="logos">Logos</button><div class="ligas" style="margin-left:auto">${['A', 'B', 'C', 'D', 'ING', 'ING2', 'ESP', 'ESP2', 'SEL'].map(d => `<button data-a="ediv" data-v="${d}" aria-pressed="${E.d === d}" aria-label="${DIVN[d]}">${emb(d)}</button>`).join('')}</div></header>
     <div class="cp2 ed"><div class="cp-l"><p class="tr-n"><b>${E.d === 'SEL' ? 'Seleções' : DIVN[E.d]}</b></p><div class="scroll" data-k="edt${E.d}" style="flex:1">${L.map(t => `<button class="cj" data-a="etime" data-v="${t.id}" aria-pressed="${E.t === t.id}"><i class="pk-c" style="--a:${esc(kitOf(club(t.id)).shirt || '#fff')}"></i><span class="ell">${esc(t.name)}</span></button>`).join('')}</div></div>
     <div class="cp-r"><div class="ed-h">${kitSVG(k)}<h2 class="d1 ell">${esc(c.name)}</h2></div>${seg('eab', [['jog', 'Jogadores'], ['clu', 'Nome e uniforme']], E.ab)}
       <div class="scroll" data-k="edp${E.t}${E.ab}" style="flex:1">${E.ab === 'jog' ? (J.length ? J.map(p => { const e = Editar.de(p.name) || {}; return `<button class="cj" data-a="ejog" data-v="${esc(p.name)}"><i>${POS[p.pos] || p.pos}</i><span class="ell">${esc(e.nome || p.name)}</span><b>${e.ovr || p.ovr || ''}</b></button>`; }).join('') : '<p class="empty"><b>Elenco inventado</b>Este clube não tem jogadores reais na base, então muda a cada carreira.</p>')
@@ -672,6 +706,15 @@ function vEditaJ() {
       <div class="mk-foot">${vazioEd(e) ? '' : '<button class="btn quiet" data-a="ezeraj">Voltar ao original</button>'}<button class="btn main" data-a="evolta">Pronto</button></div></div></div></section>`, 'edit'); hero.mount(r, kitOf(club(E.t))); scrollHints();
   campoNome(v => { Editar.jogador(E.j, { nome: v }); vEditaJ(); });
 }
+/* logos das competições, escolhidas nas fotos do aparelho */
+function vLogos() {
+  S.view = 'logos'; hero.pause(); const nome = { CUP: 'Copa do Brasil', EST: 'Estaduais', LIB: 'Libertadores', SUL: 'Sul-Americana', CDM: 'Copa do Mundo', SEL: 'Seleção' };
+  draw(`<section class="screen liso edit"><header class="mk-top"><button class="back" data-a="editar" aria-label="Voltar">${I.back}</button><h1 class="d2">Logos das competições</h1></header>
+    <p class="lg-t">Toque numa competição e escolha a imagem nas suas fotos. Ela aparece no jogo todo e fica guardada só para você.</p>
+    <div class="scroll lg" data-k="lg">${Editar.LG.map(k => `<div class="lg-i"><label class="lg-b">${emb(k)}<b>${nome[k] || DIVN[k]}</b><span>${Editar.logo(k) ? 'Trocar imagem' : 'Escolher imagem'}</span><input type="file" accept="image/*" data-lg="${k}" aria-label="Logo: ${nome[k] || DIVN[k]}"></label>${Editar.logo(k) ? `<button class="lg-x" data-a="lgtira" data-v="${k}">Voltar ao original</button>` : ''}</div>`).join('')}</div></section>`, 'logos');
+  $$('[data-lg]').forEach(i => { i.onchange = async () => { const f = i.files && i.files[0]; if (!f) return; try { await Editar.leLogo(i.dataset.lg, f); vLogos(); toast('Logo guardada.'); } catch (e) { toast('Essa imagem não abriu. Tente outra foto ou um print.'); } }; });
+}
+act.logos = vLogos; act.lgtira = k => { Editar.tiraLogo(k); vLogos(); };
 const vazioEd = e => !e || !Object.keys(e).length, mexe = (k, v) => { Editar.jogador(E.j, { app: Object.assign({}, E.app, { [k]: v }) }); vEditaJ(); };
 act.ediv = v => { E.d = v; E.t = null; vEditar(); }; act.etime = v => { E.t = v; vEditar(); }; act.eab = v => { E.ab = v; vEditar(); }; act.ejog = v => { E.j = v; vEditar(); }; act.evolta = () => { E.j = null; vEditar(); };
 act.ecor = v => { const i = v.indexOf(':'); Editar.clube(E.t, { [v.slice(0, i)]: v.slice(i + 1) }); vEditar(); }; act.ezera = () => { Editar.limpaC(E.t); vEditar(); };
@@ -926,10 +969,10 @@ act.moments = () => act.play({ highlights: true });          // só os lances do
 act.play = async extra => {
   if (playing) return; playing = true;
   const f = S.fix, args = Object.assign({}, S.spec, { settings: settings(), highlights: !!(extra && extra.highlights) });
-  hero.drop(); app().classList.add('off'); inMatch = true; layout();
+  await cortina(() => { hero.drop(); app().classList.add('off'); inMatch = true; layout(); });
   let out = null, err = null;
   try { out = await mod.Match.start(args); } catch (e) { err = e; errors.push('match ' + (e && e.message)); if (window.console) console.error(e); }
-  playing = false; inMatch = false; app().classList.remove('off'); layout();
+  playing = false; inMatch = false; app().classList.remove('off'); app().dataset.view = ''; layout();
   if (err) { vPre(); return toast('A partida não abriu neste aparelho. Você pode simular o resultado.'); }
   if (!out || out.aborted || !out.result) return vPre();
   finish(out.result);
@@ -1038,7 +1081,7 @@ async function boot() {
     try { S.saved = await sv.load(); } catch (e) { errors.push('load ' + e.message); }
     sv.onRemoteNewer = C => { S.saved = C; if (S.view === 'open') vOpen(); else if (S.view === 'hub') ask('Carreira mais recente encontrada', `Sua conta tem ${esc(C.user.name)} em ${fmtDate(C.date)} de ${esc(C.season)}, mais novo do que este aparelho.`, 'Usar a mais recente', () => { S.C = upgrade(C); S.tab = 'home'; hub(); }); };
   }
-  if (sv && sv.busca) { const pega = k => Promise.race([sv.busca(k), new Promise(r => setTimeout(() => r(null), 2500))]).catch(() => null), [ed, cp] = await Promise.all([pega('editar'), pega('copa')]); if (ed && window.Editar) Editar.poe(ed); const c = cp || sv.local('copa'); if (c && c.user && c.comps && c.comps.CDM) K.C = c; }
+  if (sv && sv.busca) { const pega = k => Promise.race([sv.busca(k), new Promise(r => setTimeout(() => r(null), 2500))]).catch(() => null), [ed, cp] = await Promise.all([pega('editar'), pega('copa'), ...(window.Editar && Editar.LG || []).map(k => pega('logo-' + k).then(d => Editar.poeLogo(k, d)))]); if (ed && window.Editar) Editar.poe(ed); const c = cp || sv.local('copa'); if (c && c.user && c.comps && c.comps.CDM) K.C = c; }
   S.saved = S.saved && safe(() => (mod.Career.migrate ? mod.Career.migrate(S.saved) : S.saved), null, 'migrate');
   if (S.saved && !(S.saved.user && S.saved.clubId)) S.saved = null;
   if (document.fonts && document.fonts.load) await Promise.race([Promise.all([document.fonts.load('850 20px Anybody'), document.fonts.load('40px "Sedgwick Ave Display"'), document.fonts.load('40px "Mrs Saint Delafield"')]), new Promise(r => setTimeout(r, 1500))]).catch(() => {});

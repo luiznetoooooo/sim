@@ -49,11 +49,13 @@ window.Temas = (() => {
   };
   const uri = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`, memo = {};
   const arte = k => memo[k] || (memo[k] = uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 730" width="1180" height="730" preserveAspectRatio="xMidYMid slice">${ARTE[k]()}</svg>`));
-  const css = k => { const t = T[k]; return { '--t1': t.c[0], '--t2': t.c[1], '--t3': t.c[2], '--barra': t.c[3], '--pn': t.pn, '--o1': t.o[0], '--o2': t.o[1], '--gold': t.o[1], '--turf': t.c[1], '--turf2': t.c[1], '--night': t.c[3], '--ink2': t.t, '--arte': arte(k) }; };
+  const css = k => { const t = T[k]; return { '--t1': t.c[0], '--t2': t.c[1], '--t3': t.c[2], '--barra': t.c[3], '--pn': t.pn, '--o1': t.o[0], '--o2': t.o[1], '--gold': t.o[1], '--turf': t.c[1], '--turf2': t.c[1], '--night': t.c[3], '--ink2': t.t, '--arte': arte(k), '--marca': oficial(k) ? `url("${new URL(oficial(k) + '-m.webp', document.baseURI).href}")` : 'none' }; };
   T.UF = T.EST; ARTE.UF = ARTE.EST; SIMB.UF = SIMB.EST;
   let agora = null;
   function aplica(el, k) { if (!T[k]) k = null; if (k === agora) return; const tira = agora || 'A'; for (const p in css(tira)) el.style.removeProperty(p); agora = k; if (k) { const c = css(k); for (const p in c) el.style.setProperty(p, c[p]); } el.dataset.tema = k || ''; }
-  const emblema = (k, cls) => T[k] ? `<svg class="emb ${cls || ''}" viewBox="0 0 64 64" aria-hidden="true" style="--e1:${T[k].o[1]};--e2:${T[k].c[1]}"><path d="M6 4h52v32c0 13-11 20-26 25C17 56 6 49 6 36z" fill="${T[k].c[0]}" stroke="${T[k].o[1]}" stroke-width="3"/>${SIMB[k]}</svg>` : '';
+  // marcas oficiais em img/comp (uso pessoal, link privado): X.webp e X-m.webp (marca d'água). A imagem escolhida em Editar > Logos vale mais.
+  const OFI = [/*OFI*/], oficial = k => (OFI.includes(k === 'UF' ? 'EST' : k) ? `img/comp/${k === 'UF' ? 'EST' : k}` : ''), minha = k => (window.Editar && Editar.logo && Editar.logo(k)) || '';
+  const emblema = (k, cls) => T[k] && (minha(k) || oficial(k)) ? `<img class="emb logo ${cls || ''}" src="${minha(k) || oficial(k) + '.webp'}" alt="">` : T[k] ? `<svg class="emb ${cls || ''}" viewBox="0 0 64 64" aria-hidden="true" style="--e1:${T[k].o[1]};--e2:${T[k].c[1]}"><path d="M6 4h52v32c0 13-11 20-26 25C17 56 6 49 6 36z" fill="${T[k].c[0]}" stroke="${T[k].o[1]}" stroke-width="3"/>${SIMB[k]}</svg>` : '';
   const de = s => { s = String(s || ''); return /Série ([ABCD])/.test(s) ? RegExp.$1 : /Copa do Mundo/.test(s) ? 'CDM' : /Championship/.test(s) ? 'ING2' : /LaLiga 2/.test(s) ? 'ESP2' : /Copa do Brasil/.test(s) ? 'CUP' : /Libertadores/.test(s) ? 'LIB' : /Sul-Americana/.test(s) ? 'SUL' : /Premier/.test(s) ? 'ING' : /La Liga/.test(s) ? 'ESP' : /Seleç|Eliminat|Amistoso da/.test(s) ? 'SEL' : s ? 'EST' : null; };
   return { T, aplica, emblema, de };
 })();

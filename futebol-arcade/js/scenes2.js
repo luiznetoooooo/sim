@@ -24,14 +24,14 @@ function corpo(p, S, L, P, J, par, clav, eixo, dt) {
   for (let i = 0; i < 6; i++) a[i] += ((alvo[i] || 0) - a[i]) * kt;
   for (const j of [1, 2, 3]) { pre(q, j, EX, a[0] / 3); pre(q, j, EY, a[1] / 3); pre(q, j, EZ, a[2] / 3); }
   for (const j of [4, 5]) { pre(q, j, EX, a[3] / 2); pre(q, j, EY, a[4] / 2); pre(q, j, EZ, a[5] / 2); }
-  const W = S.mw || (S.mw = [{ w: 0 }, { w: 0 }]), M = p.maos || {}, yaw = S.yaw, c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width;
+  const W = S.mw || (S.mw = [{ w: 0 }, { w: 0 }]), M = S.palmas && p.maos ? { L: S.palmas.L || p.maos.L, R: p.maos.R } : p.maos || S.palmas || {}, yaw = S.yaw, c = Math.cos(yaw), s = Math.sin(yaw), hw = L.height * L.width;
   let vivo = false;
   [M.L, M.R].forEach((t, i) => {
     const o = W[i]; o.w += ((t ? 1 : 0) - o.w) * (1 - Math.exp(-dt * (t && t.v || 8))); if (t && o.w > 0.995) o.w = 1; if (o.w < 0.01) return; vivo = true; if (!t || t.j != null) return;
     const w = t.p(), dx = w.x - p.x, dz = w.z - p.z, dir = v => (v ? V3((v.x * c - v.z * s), v.y, (v.x * s + v.z * c)).normalize() : null);
     o.t = V3((dx * c - dz * s) / hw, w.y / L.height, (dx * s + dz * c) / hw); o.n = dir(typeof t.n === 'function' ? t.n() : t.n); o.d = dir(typeof t.d === 'function' ? t.d() : t.d); o.cot = t.cot;
   });
-  if (!vivo) { if (!p.maos && !p.jeito && a.every(x => Math.abs(x) < 0.05)) S.mw = S.jt = null; return; }
+  if (!vivo) { if (!p.maos && !S.palmas && !p.jeito && a.every(x => Math.abs(x) < 0.05)) S.mw = S.jt = null; return; }
   for (const j of CAD) {
     const k = j * 4, g = Gq[j].set(q[k], q[k + 1], q[k + 2], q[k + 3]), b = par[j]; if (j === 6 || j === 10) g.premultiply(q1.setFromAxisAngle(EZ, j === 6 ? -clav : clav));
     if (b < 0) { Gp[j].set(P.h[0], J[0][1] + P.h[1], J[0][2] + P.h[2]); continue; }

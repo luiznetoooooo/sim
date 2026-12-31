@@ -179,3 +179,14 @@ Fora: liga europeia, estaduais jogáveis, seleção jogável, quedas novas, come
 - Rostos: tabela de aparência maior e formato do rosto por jogador no shader (rosto/rostoGL em players3d.js).
 - Pé de apoio preso ao gramado (finca em keeper3d.js): deslize nas comemorações, com a sola no chão, de 0,50 para 0,14 m/s.
 - Falta: clubes estrangeiros da Libertadores e Sul-Americana com jogadores reais, Euro e Copa América.
+
+## Para depois (31/12, pedido com print de outro jogo)
+- Início na horizontal inspirado no print enviado: faixa da semana (dias com treino e jogo), "Próximo jogo" em destaque, "Avançar" até o próximo compromisso, tabela resumida com a linha do clube marcada, notícias, evolução e barra de navegação com ícones. Adaptar ao nosso visual, sem copiar a arte do outro jogo.
+- Celular do jogador (segundo print): aparelho que abre por cima do Início, com Mensagens, Rede social, Dinheiro, Notícias, Tabela e Ajustes, avisos no topo, próximo jogo e seguidores embaixo.
+
+## v25 (31/12): pernas, bola, comemorações e transições
+- Pernas: a trava do pé (v24) dava tranco correndo; agora vale parado, andando e em cena (pior salto 0,61 > 0,18). `Keeper3D.pe2` estável com joelho quase reto.
+- Meia-volta com a bola: freia junto com ela, um toque, puxa e sai (`volta` em `dribble`). Bola atrás do jogador no giro de 180° correndo: 16 quadros > 0.
+- Comemorações: ninguém pula parado; abraço andando com `enlaca`/`afaga` (scenes.js). Palmas e aceno com o troféu presos ao tronco (`palmas`, `aceno`).
+- Menu: `passa` (aba desliza, tela em varrida) e `cortina` na entrada da partida (app.js).
+- Logos: Editar > Logos (imagem da pessoa); oficiais em `img/comp`, só com o link privado.

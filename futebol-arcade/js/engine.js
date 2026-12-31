@@ -1932,8 +1932,12 @@ function dribble(m, p, dx, dz, sprint, h) {
   if (!still) { dx /= dl; dz /= dl; }
   if (dist > (busy ? 1.55 : 1.2)) { p.tq = null; b.slideTo = Math.max(b.slideTo, .3); chaseBall(p, b, Math.max(top, p.vtop * .8), h); return; }     // domínio longo: ainda vai buscar
   const want = still ? 0 : top * Math.min(1, .35 + dl * .65);
+  // meia-volta: freia junto com a bola à frente, puxa com o pé e só então sai para o outro lado
+  const mvx = sp > .1 ? p.vx / sp : dx, mvz = sp > .1 ? p.vz / sp : dz, volta = !still && !busy && !p.sk && sp > 2.4 && mvx * dx + mvz * dz < -.35;
+  p.volta = volta;
   { // o corpo também vai atrás da bola: corrige o lado e não passa por cima dela
     let vx = dx * want, vz = dz * want; if (!still && !busy) { const sd = clamp((sx * -dz + sz * dx) * 2.4, -1.4, 1.4), ah = sx * dx + sz * dz; const cut = sp > 2.5 ? (p.vx * dx + p.vz * dz) / sp : 1, k = (ah < .22 && p.vx * dx + p.vz * dz > 1 ? .86 : 1) * (cut < .8 && !p.sk ? .72 : 1); vx = vx * k - dz * sd; vz = vz * k + dx * sd; }
+    if (volta) { vx = -mvx * .5; vz = -mvz * .5; }
     accel(p, vx, vz, h, p.sk ? p.sk.k : userOn(m) === p ? 1.25 : 1.1);
   }
   b.sx = b.sy = b.sz = 0; b.slideTo = .3; m.pred.dirty = true;
@@ -1945,6 +1949,12 @@ function dribble(m, p, dx, dz, sprint, h) {
     b.vx += ax * h / (1 + w * h); b.vz += az * h / (1 + w * h); return;
   }
   const bs = hyp(b.vx, b.vz), wx = dx * want, wz = dz * want, foot = footOf(p), lat = -sx * p.fz + sz * p.fx, since = m.t - (p.tu ? p.tu.t : -9);
+  if (volta) {
+    const ah = sx * mvx + sz * mvz, tp = Math.max(.1, sp / 24); p.tq = p.tq && p.tq.vt ? p.tq : null;
+    if (!p.tq && (!p.tu || since > .2) && ah < 1.15 && !(p.tu && p.tu.vt && since < .6 && ah > -.05)) p.tq = { t0: m.t, tc: m.t + .035, T: tp, f: Math.abs(lat) < .1 ? foot : Math.sign(lat), nx: -mvx, nz: -mvz, vt: 1, ja: 1 };
+    if (p.tq && m.t >= p.tq.tc) { const q = p.tq; p.tq = null; if (dist < 1.2 && b.y < .5) { const px = p.x + p.vx * tp * .5 + mvx * .42 - b.x, pz = p.z + p.vz * tp * .5 + mvz * .42 - b.z, l = hyp(px, pz) || 1e-4, v = l / tp + .5 * SLIDE * tp; b.vx = px / l * v; b.vz = pz / l * v; b.kick = null; touched(m, p); p.tu = { t: m.t, f: q.f, x: b.x, z: b.z, nx: -mvx, nz: -mvz, vt: 1 }; } }
+    return;
+  }
   if (p.tq && m.t >= p.tq.tc) { // o pé chegou: bate na bola, se ela estiver ao alcance da perna
     const q = p.tq; p.tq = null;
     if (dist < 1.05 && b.y < .5) {
@@ -2001,6 +2011,7 @@ function moveTo(p, x, z, sp, h) {
 function faceTo(p, x, z) { const dx = x - p.x, dz = z - p.z, l = hyp(dx, dz); if (l > .05) { p.fx = dx / l; p.fz = dz / l; } }
 function turnBody(p, dx, dz, rate, h) {
   if (p.kick && !p.kick.done && p.kick.dx != null) { dx = p.kick.dx; dz = p.kick.dz; rate = Math.max(rate, 14); }   // vai bater: o corpo segue a bola
+  if (p.volta && p.hasBall) rate = Math.min(rate, 2.5);
   const l = hyp(dx, dz); if (l < 1e-4) return;
   const a = Math.atan2(p.fx * dz - p.fz * dx, p.fx * dx + p.fz * dz), s = clamp(a, -rate * h, rate * h), c = Math.cos(s), n = Math.sin(s);
   const fx = p.fx * c - p.fz * n, fz = p.fx * n + p.fz * c, q = hyp(fx, fz);
