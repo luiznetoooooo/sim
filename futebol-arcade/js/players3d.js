@@ -92,8 +92,8 @@
     usaPacote();
     // marcha: [clipe, velocidade natural m/s, passada (2 passos) em m]
     GAITS = [
-      { c: D.clips.idle, v: 0, s: 1.0 }, { c: D.clips.walk, v: 1.35, s: D.clips.walk.stride },
-      { c: D.clips.jog, v: 3.4, s: D.clips.jog.stride }, { c: D.clips.run2, v: 4.8, s: D.clips.run2.stride }, { c: D.clips.run, v: 5.8, s: D.clips.run.stride }, { c: D.clips.sprint2, v: 7.5, s: D.clips.sprint2.stride * 1.04 } // três corridas gravadas, cada uma na sua velocidade real
+      { c: D.clips.idle, v: 0, s: 1.0 }, { c: D.clips.walk, v: 1.35, s: 1.56 },
+      { c: D.clips.jog, v: 3.4, s: 2.52 }, { c: D.clips.run2, v: 4.8, s: 3.03 }, { c: D.clips.sprint, v: 8.6, s: 4.6 } // em fase (pé esquerdo à frente em 0) e com o calcanhar alto; iguais a GAIT_S do motor
     ];
     CALM.c = D.clips.stroll; MANCA.c = D.clips.manca; MANCA.s = D.clips.manca.stride;
     [CALM, MANCA].concat(GAITS).forEach(function (g) { // pose média do ciclo: serve para cada jogador balançar mais ou menos os braços
@@ -315,7 +315,7 @@
     for (t = o; t < o + ps[w].i.length; t += 3) if (Math.max(al(I[t]), al(I[t + 1]), al(I[t + 2])) < (window.ASSETS.playerCloth ? 0.1 : CUFF - 0.01)) I[t + 1] = I[t + 2] = I[t];
     for (o = 0, i = 0; i < w; i++) o += ps[i].n; for (i = o; i < o + ps[w].n; i++) { var a = al(i), s = P[i * 3] < 0 ? -1 : 1; if (a > CUFF - 0.006) continue; var cx = A.x + A.dx * a, cy = A.y + A.dy * a, f = window.ASSETS.playerCloth ? 0.96 - 0.3 * sm01((CUFF - a) / 0.07) : 0.72; P[i * 3] = s * (cx + (P[i * 3] * s - cx) * f); P[i * 3 + 1] = cy + (P[i * 3 + 1] - cy) * f; P[i * 3 + 2] = A.z + (P[i * 3 + 2] - A.z) * f; }   // e o que entra na manga encolhe
   }
-  function hideThigh(P, n) { for (var i = 0; i < n; i++) { var y = P[i * 3 + 1], x = P[i * 3]; if (y > 1.2 && y < 1.47) { var b = 1 - 0.24 * sm01((1.47 - y) / 0.045); P[i * 3] *= b; P[i * 3 + 2] *= b; } /* peito: para dentro da gola */ if (y > 0.54 && y < 1.2) { var c = x < 0 ? -0.135 : 0.135; var e = 1 - 0.22 * sm01((y - 0.555) / 0.06) - 0.4 * sm01((y - 0.63) / 0.05); P[i * 3] = c + (x - c) * e; P[i * 3 + 2] = 0.03 + (P[i * 3 + 2] - 0.03) * e; if (y > 0.63) P[i * 3 + 1] = 0.645 + (y - 0.63) * 0.02; } } }   // a coxa acaba logo acima da boca do calção
+  function hideThigh(P, n) { for (var i = 0; i < n; i++) { var y = P[i * 3 + 1], x = P[i * 3]; if (y > 1.2 && y < 1.47) { var b = 1 - 0.24 * sm01((1.47 - y) / 0.045); P[i * 3] *= b; P[i * 3 + 2] *= b; } /* peito: para dentro da gola */ if (y > 0.54 && y < 1.2) { var c = x < 0 ? -0.135 : 0.135; var e = 1 - 0.5 * sm01((y - 0.555) / 0.07) - 0.48 * sm01((y - 0.615) / 0.03); P[i * 3] = c + (x - c) * e; P[i * 3 + 2] = 0.03 + (P[i * 3 + 2] - 0.03) * e; if (y > 0.61) P[i * 3 + 1] = 0.61 + (y - 0.61) * 0.02; } } }   // a coxa acaba logo acima da boca do calção
   // mapas do pano: apaga o ruído da costura debaixo do braço
   function cleanMap(name, col) { if (shared[name]) return shared[name]; var c = canvas(1024), x = c.getContext('2d'); x.drawImage(D.img[name], 0, 0, 1024, 1024); [[12, 205], [385, 205], [418, 215], [780, 215]].forEach(function (p) { var g = x.createRadialGradient(p[0], p[1], 8, p[0], p[1], 48); g.addColorStop(0, 'rgba(' + col + ',1)'); g.addColorStop(0.55, 'rgba(' + col + ',.85)'); g.addColorStop(1, 'rgba(' + col + ',0)'); x.fillStyle = g; x.fillRect(p[0] - 48, p[1] - 48, 96, 96); }); return c; }
   function stub(P, I, J, ps, w) { // manga longa: só o fim do antebraço, por dentro do punho, para a mão não ficar solta
@@ -850,7 +850,7 @@
     mat.onBeforeCompile = function (s) {
       Object.keys(u).forEach(function (k) { s.uniforms[k] = u[k]; }); if (pn) panoGL(s, pn);
       s.vertexShader = 'uniform vec3 cA, cD; uniform float cE[2]; varying float vCuff, vTop;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vTop = -1.;\n vCuff = uv.x > .782 && uv.y < .488 ? dot(vec3(abs(position.x), position.yz) - cA, cD) - cE[0] + cE[1] : -1.;\n if (uv.x < .703 && uv.y > .488 && uv.y < .879) { mat4 rz = getBoneMatrix(0.), tz = getBoneMatrix(position.x > 0. ? 14. : 18.); vec3 ty = normalize(tz[1].xyz); if (dot(normalize(rz[2].xyz), ty) < -.35) vTop = position.y - .88 + .08 * smoothstep(0., 1.4, acos(clamp(dot(normalize(rz[1].xyz), ty), -1., 1.))); if (position.y > .71) { float fx = 1. - dot(normalize(skinMatrix[1].xyz), getBoneMatrix(0.)[1].xyz); vec4 uz = projectionMatrix * (mvPosition - vec4(0., 0., (.03 + .2 * smoothstep(.06, .35, fx)) * smoothstep(.71, .775, position.y), 0.)); gl_Position.z = uz.z / uz.w * gl_Position.w; } }');
-      s.fragmentShader = 'uniform vec3 cT; varying float vCuff, vTop;\n' + s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/float faceDirection = [^;]*;/, 'float faceDirection = gl_FrontFacing || dot(normalize(vNormal), normalize(vViewPosition)) > -.3 ? 1. : -1.;')).replace('#include <map_fragment>', '#include <map_fragment>\n if (vTop > 0.) discard;\n { float w = max(fwidth(vCuff), .0004) * .7, k = smoothstep(-w, w, vCuff); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .3 * smoothstep(-.0045, -.001, vCuff) * step(-.5, vCuff)), cT * .94, k); }');
+      s.fragmentShader = 'uniform vec3 cT; varying float vCuff, vTop;\n' + s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/float faceDirection = [^;]*;/, 'float faceDirection = dot(normalize(vNormal), normalize(vViewPosition)) > -.06 ? 1. : -1.;') + '\n { vec3 cima = (viewMatrix * vec4(0., 1., 0., 0.)).xyz; float q = dot(normal, cima); if (q < 0.) normal = normalize(normal - cima * q * .9); }      // dobra virada para baixo não fica verde do gramado\n').replace('#include <map_fragment>', '#include <map_fragment>\n if (vTop > 0.) discard;\n #ifdef USE_MAP\n if (!gl_FrontFacing && vUv.x < .703 && vUv.y > .488 && vUv.y < .879) diffuseColor.rgb = texture2D(map, vUv, 4.).rgb * .8;      // avesso do calção: cor do pano, sem o número espelhado\n #endif\n { float w = max(fwidth(vCuff), .0004) * .7, k = smoothstep(-w, w, vCuff); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .3 * smoothstep(-.0045, -.001, vCuff) * step(-.5, vCuff)), cT * .94, k); }');
     };
   }
   function build(o) {
@@ -916,7 +916,7 @@
       // locomoção: mistura das duas marchas vizinhas, fase proporcional à distância percorrida
       var vr = v; if (v < 0.8 && Math.abs(S.turn) > 0.8) v = Math.max(v, Math.min(1.05, (Math.abs(S.turn) - 0.5) * 0.3)); // gira no lugar dando passos
       var gi = 0; while (gi < GAITS.length - 2 && v > GAITS[gi + 1].v) gi++;
-      var g0 = GAITS[gi], g1 = GAITS[gi + 1], t = clamp((v - g0.v) / (g1.v - g0.v), 0, 1), stride = (gi === 0 ? g1.s * lerp(0.62, 1, t) : lerp(g0.s, g1.s, t) * (1 + Math.max(0, v - 7.5) * 0.09)) * L.height;
+      var g0 = GAITS[gi], g1 = GAITS[gi + 1], t = clamp((v - g0.v) / (g1.v - g0.v), 0, 1), stride = (gi === 0 ? g1.s * lerp(0.62, 1, t) : lerp(g0.s, g1.s, t) * (1 + Math.max(0, v - 8.6) * 0.09)) * L.height;
       if (back) stride *= 0.8; S.ph += (back ? -1 : 1) * v * dt / stride; S.ph -= Math.floor(S.ph);
       // com a bola, a passada segue a fase do motor: o pé chega à frente no instante do toque
       if (p.gph != null && v > 0.5 && !back) { var gd = p.gph - S.ph; gd -= Math.round(gd); S.ph += gd * (1 - Math.exp(-dt * (p.hasBall ? 14 : 4))); S.ph -= Math.floor(S.ph); }

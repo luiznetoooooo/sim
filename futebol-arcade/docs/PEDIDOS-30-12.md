@@ -201,3 +201,7 @@ Fora: liga europeia, estaduais jogáveis, seleção jogável, quedas novas, come
 ## v27: pacote de movimentos e condução
 Bola tocada a cada passada; passadas do motor iguais às da animação; corridas endireitadas; passo de lado só devagar. Pacote Rohr em `player-pack.js` (opcional, `usaPacote()` em players3d.js). Comemorações refeitas em cima de movimentos gravados; companheiros correm com o balanço natural. Troféu com as duas mãos. Sola na bola parada, embaixadinha na abertura.
 Próxima etapa pedida: melhoria gráfica completa (rostos primeiro).
+
+## v28: condução refeita (reclamação "correndo que nem um pombo")
+Causas: toque com os dois pés a cada passo, bola do lado de dentro do pé, clipes `run`/`sprint2` de calcanhar baixo e fora de fase, giro travado na meia-volta. Agora: um toque por ciclo com o pé bom, bola na linha dele e rolando (ROLL), marchas walk/jog/run2/sprint em fase, corpo gira durante a freada. Pano: normal voltada para a câmera, sem verde do gramado na gola e na barra; coxa escondida encolhida.
+Gráficos em andamento: cabeça em alta definição (scratchpad r11/hd), raiz do cabelo, barba fio a fio.
