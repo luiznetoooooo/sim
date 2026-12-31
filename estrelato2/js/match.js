@@ -5,7 +5,7 @@ const Match = (() => {
 const DT = 1 / 60, FX = 52.5, FZ = 34;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, k) => a + (b - a) * k;
-const KICKS = new Set(['pass', 'shoot', 'lob', 'header', 'throwin']);
+const KICKS = new Set(['bicicleta', 'peixinho', 'pass', 'shoot', 'lob', 'header', 'throwin']);
 let rootEl = null;
 
 /* Converte coordenadas de janela em coordenadas locais do root, desfazendo rotação/escala por CSS.
@@ -216,7 +216,7 @@ async function start(opts) {
   const audio = createAudio(!!st.sound); audio.init();
   const wake = () => audio.init(); root.addEventListener('pointerdown', wake);
 
-  const m = Engine.createMatch(home, away, { halfDur: opts.highlights ? 300 : st.matchMinutes * 30, userTeam, difficulty: st.difficulty, live: true, subs: true, userSubIn: opts.userSubIn ?? null });
+  const m = Engine.createMatch(home, away, { halfDur: opts.highlights ? 300 : st.matchMinutes * 30, userTeam, difficulty: st.difficulty, live: true, subs: true, userSubIn: opts.userSubIn ?? null }); m.semFesta = !!opts.semFesta;
   if (opts.drill) opts.drill.setup(m);                              // treino jogável (js/training.js)
   const camera = new THREE.PerspectiveCamera(40, 2, 0.3, 700);
   const rig = CameraRig.create(camera); rig.setMode(st.camera);
@@ -417,6 +417,8 @@ async function start(opts) {
       const s = m.score, t = e.team, d = s[t] - s[1 - t], tarde = m.minute >= 85; let txt = '';
       const atras = m.log.filter(x => x.type === 'goal').slice(0, -1).reduce((a, x) => { a.p[x.team]++; a.v = a.v || a.p[1 - t] > a.p[t]; return a; }, { p: [0, 0], v: false }).v;
       if (d === 1 && atras) txt = tarde ? 'Virada no fim!' : 'Virou o jogo!'; else if (d === 1 && tarde) txt = 'Gol da vitória no fim!'; else if (!d && tarde) txt = 'Empate no fim!';
+      if (e.acro) { txt = e.acro === 'bicicleta' ? 'De bicicleta!' : 'De peixinho!'; hud.say && hud.say(txt); if (t === 0 && stadium.festa) stadium.festa({ papel: 10 }); return; }
+      if (m.semFesta && m.userPlayer && e.id === m.userPlayer.ref.id && !e.own) { hud.say && hud.say('Gol, sem comemorar'); return; }
       if (!txt) return; hud.say && hud.say(txt); if (t === 0 && stadium.festa) stadium.festa({ papel: 10, sinalizador: 14, bandeirao: 14 });
     }
     /* Reações durante o jogo, só no visual: quem perde o gol leva as mãos à cabeça, quem faz a falta reclama. Some se a bola voltar para perto. */
@@ -582,9 +584,9 @@ async function start(opts) {
       }
       if (director.kind === 'gol') {
         const u = director.ev;
-        if (!director.cut && director.t > 1.0) {
+        if (!director.cut && director.t > (u.acro ? 2.2 : 1.0)) {      // bicicleta e peixinho: espera ele se levantar
           director.cut = true; const who = u.own ? nearestOf(u.team) : vm.players.find(v => v.ref.id === u.id) || vm.players.find(v => v.ref.name === (u.name || u.by));
-          if (who && cenas && cenas.goal(who, startReplay)) { cenas.update(0); return; }
+          if (who && !(m.semFesta && who === m.userPlayer) && cenas && cenas.goal(who, startReplay)) { cenas.update(0); return; }
           if (who) { director.who = who; hud.setCinema('gol'); rig.cinema({ kind: 'gol', target: who }); }
         }
         if (director.t > 4.05 || m.phase !== 'goal' && director.t > 0.3) startReplay();

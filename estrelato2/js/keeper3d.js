@@ -56,7 +56,36 @@
     return true;
   }
   // Preenche `out` com a pose do goleiro. Devolve false se a ação não é dele.
+  // Bicicleta e peixinho: poses próprias no ar; depois da queda, o movimento gravado de levantar. k = {at, y: altura da bola, l: 1 perna esquerda}
+  function acro(a, D, out, tmp, sample, blend) {
+    var C = D.clips, k = a.k, t = a.t, at = k.at, bk = a.name === 'bicicleta', tl = at + (bk ? 0.36 : 0.34), q = out.q, l = k.l > 0 ? 1 : -1, w, u, d, h, i;
+    if (t < tl + 0.2) {
+      sample(C.ready, 0, false, out); w = sm(t / 0.12); perna(q, 14, w); perna(q, 18, w); for (i = 1; i < 6; i++) reta(q, i, w);
+      if (bk) {
+        var A = l > 0 ? 14 : 18, E = l > 0 ? 18 : 14; h = clamp(k.y - 1.72, -0.35, 0.42); d = t - at;
+        u = 0.3 * sm(t / 0.16) + 1.28 * sm((t - 0.08) / (at - 0.06)) - 0.02 * sm(d / 0.3);
+        giro(q, A, 1, 0, 0, d < 0 ? 0.35 * sm(t / 0.14) * (1 - sm((t - 0.14) / 0.1)) - 1.72 * sm((t - 0.16) / (at - 0.16)) : -1.72 - 0.25 * sm(d / 0.1) + 1.35 * sm((d - 0.08) / 0.26)); giro(q, A + 1, 1, 0, 0, d < 0 ? 1.15 * sm(t / 0.2) * (1 - sm((t - 0.24) / 0.15)) : 0.7 * sm((d - 0.04) / 0.25)); giro(q, A + 2, 1, 0, 0, 0.5 * w);
+        giro(q, E, 1, 0, 0, -1.5 * sm(t / 0.2) * (1 - sm((t - 0.2) / 0.2)) - 0.55 * sm((d + 0.05) / 0.3)); giro(q, E + 1, 1, 0, 0, 1.3 * sm(t / 0.2) * (1 - 0.45 * sm((t - 0.24) / 0.2)));
+        braco(q, 1, 0.95, -0.35, 0.3, w); braco(q, -1, 0.95, -0.35, 0.3, w); giro(q, 4, 1, 0, 0, 0.35 * w); giro(q, 5, 1, 0, 0, 0.35 * w); giro(q, 0, 1, 0, 0, -u);
+        out.h[1] = d < 0 ? h * sm(t / at) - 0.12 * Math.sin(Math.PI * clamp(t / 0.2, 0, 1)) : lerp(h, -0.84, Math.pow(clamp(d / 0.36, 0, 1), 1.7)); out.h[2] = 0.06 * sm(t / at); out.h[0] = -l * 0.1 * sm(t / at);
+      } else {
+        d = t - at; u = 0.45 * sm(t / 0.14) + 1.0 * sm((t - 0.08) / (at - 0.08)) + 0.1 * sm(d / 0.3);
+        giro(q, 14, 1, 0, 0, 0.12 * w + (l > 0 ? -0.8 : 0) * sm(t / 0.1) * (1 - sm((t - 0.1) / 0.16))); giro(q, 18, 1, 0, 0, 0.12 * w + (l > 0 ? 0 : -0.8) * sm(t / 0.1) * (1 - sm((t - 0.1) / 0.16))); giro(q, 15, 1, 0, 0, 0.55 * sm(t / at) * (1 - 0.6 * sm(d / 0.3))); giro(q, 19, 1, 0, 0, 0.75 * sm(t / at) * (1 - 0.6 * sm(d / 0.3))); giro(q, 16, 1, 0, 0, 0.7 * w); giro(q, 20, 1, 0, 0, 0.7 * w);
+        giro(q, 1, 1, 0, 0, -0.14 * w); giro(q, 2, 1, 0, 0, -0.14 * w); giro(q, 4, 1, 0, 0, -0.42 * w + 0.4 * sm((t - at + 0.1) / 0.1) * (1 - sm(d / 0.14))); giro(q, 5, 1, 0, 0, -0.45 * w + 0.3 * sm((t - at + 0.1) / 0.1) * (1 - sm(d / 0.14)));
+        var ar = sm(d / 0.2); braco(q, 1, 0.75 - 0.35 * ar, -0.7 + 2.5 * ar, 0.35 + 0.6 * ar, w); braco(q, -1, 0.75 - 0.35 * ar, -0.7 + 2.5 * ar, 0.35 + 0.6 * ar, w); giro(q, 0, 1, 0, 0, u);
+        h = clamp(k.y - 1.0, -0.42, 0.3); out.h[1] = d < 0 ? h * sm(t / at) : lerp(h, -0.8, Math.pow(clamp(d / 0.34, 0, 1), 1.5)); out.h[2] = 0.35 * sm(t / at); out.h[0] = 0;
+      }
+    }
+    if (t > tl - 0.02) { // no chão e de volta em pé
+      var f0 = bk ? 0.3 : 0.24, r = clamp((t - tl - (bk ? 0.12 : 0.22)) / (a.dur - tl - (bk ? 0.12 : 0.22)), 0, 1), c = bk ? C.queda_costas : C.queda_frente; if (!c) return true;
+      sample(c, f0 + (bk ? 0.7 : 0.62) * r, false, tmp); w = sm((t - tl) / 0.2); if (t < tl + 0.2) blend(out, tmp, w); else { for (i = 0; i < 88; i++) q[i] = tmp.q[i]; for (i = 0; i < 3; i++) out.h[i] = tmp.h[i]; }
+      var z0 = (bk ? 0.06 : 0.35) * (1 - sm(r)); out.h[2] += z0 * w; if (!bk) out.h[1] -= 0.16 * w * (1 - sm(r / 0.35));
+    }
+    return true;
+  }
+  function lerp(x, y, f) { return x + (y - x) * f; }
   function pose(a, D, out, tmp, sample, blend) {
+    if (a.name === 'bicicleta' || a.name === 'peixinho') return a.k && D.clips.ready ? acro(a, D, out, tmp, sample, blend) : false;
     if (PROPRIA[a.name] && D.clips.ready) return a.name === 'gkes' ? esq(a, D, out, sample) : a.name === 'gkpe' ? pe(a, D, out, sample) : mao(a, D, out, sample);
     if (!OWN[a.name] || !D.clips.gk_mid) return false;
     var C = D.clips, k = a.k || D0, ph = phase(a), dive = a.name.charCodeAt(0) === 100, mir = a.name === 'dive_r', c0, c1, w;

@@ -651,18 +651,28 @@ function lobSafety(m, team, x, z, t, from) {
 /* =====================================================================================
  * AÇÕES COM A BOLA
  * ===================================================================================== */
-const ACT = { pass: [.36, .4], through: [.36, .4], shoot: [.56, .45], lob: [.5, .45], header: [.6, .45], throwin: [.7, .55], gkmao: [.85, .6] };
+const ACT = { pass: [.36, .4], through: [.36, .4], shoot: [.56, .45], lob: [.5, .45], header: [.6, .45], bicicleta: [2.15, .1861], peixinho: [2, .15], throwin: [.7, .55], gkmao: [.85, .6] };
 const contactTime = k => ACT[k][0] * ACT[k][1];
 
 // Inicia passe/chute/etc. A bola sai no instante de contato (executeKick).
 // opt: {target, x, z, power, air, user}
 function startKick(m, p, kind, opt) {
-  const anim = opt && opt.mao ? 'gkmao' : kind === 'through' ? 'pass' : (opt && opt.head ? 'header' : kind);
+  const anim = opt && opt.mao ? 'gkmao' : kind === 'through' ? 'pass' : (opt && opt.acro || (opt && opt.head ? 'header' : kind));
   const a = ACT[anim];
   p.act = { name: anim, t: 0, dur: a[0] };
   p.kick = Object.assign({ kind, tc: a[0] * a[1], done: false }, opt || {});
+  if (opt && opt.acro) { p.act.k = { at: p.kick.tc, y: opt.by, l: footOf(p) < 0 ? 1 : 0 }; p.dom = null; const s = Math.max(.1, p.kick.tc), f = opt.acro === 'peixinho' ? .85 : 0, d = hyp(opt.bx - p.x, opt.bz - p.z) || 1, v = clamp((d - f) / s, 0, 7.5); p.vx = (opt.bx - p.x) / d * v; p.vz = (opt.bz - p.z) / d * v; if (f) { p.fx = (opt.bx - p.x) / d; p.fz = (opt.bz - p.z) / d; } }
   if (p.kick.head) for (const q of m.players) // bola disputada pelo alto: o marcador sobe junto
     if (q.onPitch && q.team !== p.team && q.line !== 'G' && !q.act && !(q.kick && !q.kick.done) && q.stun <= 0 && hyp(q.x - p.x, q.z - p.z) < 1.4) { q.act = { name: 'header', t: 0, dur: a[0], sobe: 1 }; break; }
+}
+// Bicicleta (de costas para o gol, bola alta) e peixinho (bola a meia altura, longe do pé). Devolve as opções do chute ou null.
+function acrobacia(m, p, alc) {
+  const b = m.ball, d = m.tm[p.team].dir; if (m.restart || b.owner || b.held || b.y < .25 && b.vy < 1 || p.line === 'G' || p.act || p.stun > 0) return null;
+  const gd = hyp(d * FX - p.x, p.z), cos = (p.fx * (d * FX - p.x) - p.fz * p.z) / (gd || 1), ds = t => { const i = predIdx(m, t); return { x: m.pred.x[i], y: m.pred.y[i], z: m.pred.z[i], d: hyp(m.pred.x[i] - p.x, m.pred.z[i] - p.z) }; };
+  if (gd > 15) return null;
+  if (cos < -.35) { const q = ds(ACT.bicicleta[0] * ACT.bicicleta[1]); if (q.y > 1.3 && q.y < 2.15 && q.d < .85 * alc && Math.abs(q.x) < FX - 1) return { acro: 'bicicleta', by: q.y, bx: q.x, bz: q.z }; }
+  if (gd < 12.5 && cos > .2) { const q = ds(ACT.peixinho[0] * ACT.peixinho[1]), a = ((q.x - p.x) * p.fx + (q.z - p.z) * p.fz) / (q.d || 1); if (q.y > .5 && q.y < 1.32 && q.d > 1.15 && q.d < 2.5 * alc && a > .45 && Math.abs(q.x) < FX - .5) return { acro: 'peixinho', head: true, by: q.y, bx: q.x, bz: q.z }; }
+  return null;
 }
 // Perdeu o equilíbrio no choque: cambaleia sem cair
 function tropeca(p) { if (!p.act && !(p.kick && !p.kick.done) && hyp(p.vx, p.vz) > 1.5) p.act = { name: 'tropeco', t: 0, dur: .55 }; }
@@ -721,7 +731,7 @@ function shotPreview(m, power, tipo) {
 // Direção em que a bola vai sair: é para lá que o corpo gira antes do contato
 function kickDir(m, p, k) {
   const b = m.ball;
-  if (k.head) return null;
+  if (k.head || k.acro) return null;
   if (k.kind === 'shoot') {
     if (k.ax != null) { const s = shotTarget(m, p, k.ax, k.az, k.aimed, k.tipo); return [s.x - b.x, s.z - b.z]; }
     return [m.tm[p.team].dir * FX - b.x, -b.z];
@@ -774,7 +784,7 @@ function executeKick(m, p) {
   const k = p.kick, b = m.ball;
   k.done = true;
   const d = hyp(b.x - p.x, b.z - p.z);
-  const high = k.head ? HEAD + .35 : 1.5;
+  const high = k.acro === 'bicicleta' ? 2.5 : k.head ? HEAD + .35 : 1.5;
   if (!m.restart && (d > 1.35 || b.y > high || (b.owner && b.owner !== p) || b.held && b.owner !== p)) { // furou
     if (p.isUser) m.uq = null;
     return;
@@ -980,7 +990,7 @@ function doShot(m, p, k, inp) {
     v = 9.5 + p.a.physical * 5 + pw * 2.5;
     if (!u) ty = .3 + m.rng() * 1.2;
   } else {
-    if (b.y > .4) v *= 1.04;                 // voleio
+    if (k.acro) v *= .92; else if (b.y > .4) v *= 1.04;                 // bicicleta; voleio
     const placed = colo || pw < .74 && !rast;                  // colocado: bate de chapa com efeito para o canto
     curl = Math.sign(tz || 1) * T.dir * (placed ? 26 + p.a.shoot * 22 : 7);
     curl *= (D < 10 ? .5 : Math.min(1, 24 * 24 / (D * D))) * (u ? Math.min(1, Math.abs(tz) / 3) : 1);     // de longe ou no meio, sai reta
@@ -1482,8 +1492,8 @@ function goalScored(m, side) {
     if (p.team === team) rate(m, p, .1, null, 'teamGoal'); else rate(m, p, -.2, null, 'conceded');
     if (p.team !== team && !p.dive && m.rng() < .6) p.act = { name: 'sad', t: 0, dur: 2.6 };
   }
-  if (!own) { m.fest = (m.fest == null ? Math.floor(m.rng() * 5) : m.fest + 1 + Math.floor(m.rng() * 3)) % 5; sc.act = { name: m.fest % 2 ? 'fe_aviao' : 'fe_ceu', t: 0, dur: 9 }; sc.kick = null; }
-  ev(m, 'goal', sc, { team, own, assist: as ? as.ref.name : null, assistId: as ? as.ref.id : null, score: m.score.slice(), text: own ? `Gol contra de ${sc.ref.name}` : `GOL de ${sc.ref.name}!` });
+  if (!own) { m.fest = (m.fest == null ? Math.floor(m.rng() * 5) : m.fest + 1 + Math.floor(m.rng() * 3)) % 5; const fe = m.semFesta && sc === m.userPlayer ? { name: 're_calma', t: 0, dur: 9 } : { name: m.fest % 2 ? 'fe_aviao' : 'fe_ceu', t: 0, dur: 9 }; if (sc.act && (sc.act.name === 'bicicleta' || sc.act.name === 'peixinho')) sc.act.fest = fe; else sc.act = fe; sc.kick = null; b.acro = sc.act.fest ? sc.act.name : null; }
+  ev(m, 'goal', sc, { team, own, assist: as ? as.ref.name : null, assistId: as ? as.ref.id : null, score: m.score.slice(), acro: !own && b.acro || null, text: own ? `Gol contra de ${sc.ref.name}` : b.acro ? `GOL de ${sc.ref.name}, de ${b.acro}!` : `GOL de ${sc.ref.name}!` }); b.acro = null;
   m.goalInfo = { p: sc, team, own };
   setOwner(m, null); b.shot = null; b.target = null; m.lastShot = null;
   m.t0g = m.t; m.phase = 'goal'; m.pt = 4.2; m.lostT += 3; m.kickoffTeam = 1 - team; m.uq = null;
@@ -2026,7 +2036,7 @@ function turnBody(p, dx, dz, rate, h) {
 }
 
 const FEST = ['fe_punho', 'fe_chama', 'fe_escudo', 'fe_aviao', 'fe_dedo'];   // gestos por cima da corrida
-const LOCK = { fall: 1, slide: 1, dive_l: 1, dive_r: 1, gkpe: 1, gkes: 1, celebrate: 1, sad: 1, throwin: 1 };
+const LOCK = { bicicleta: 1, peixinho: 1, fall: 1, slide: 1, dive_l: 1, dive_r: 1, gkpe: 1, gkes: 1, celebrate: 1, sad: 1, throwin: 1 };
 
 const EFF_K = .95;                                // custo do esforço: ritmo mais alto com o mesmo cansaço no fim
 function movePlayer(m, p, h) {
@@ -2050,7 +2060,7 @@ function movePlayer(m, p, h) {
       if (p.tk.kind === 'tackle' && a.t >= p.tk.tc) tackleContact(m, p);
       else if (p.tk.kind === 'slide') slideTick(m, p);
     }
-    if (p.act && p.act.t >= p.act.dur) { if (p.act.name === 'slide') p.stun = .25; p.act = null; p.kick = p.kick && p.kick.done ? null : p.kick; p.tk = null; p.dive = null; }
+    if (p.act && p.act.t >= p.act.dur) { if (p.act.name === 'slide') p.stun = .25; p.act = p.act.fest || null; p.kick = p.kick && p.kick.done ? null : p.kick; p.tk = null; p.dive = null; }
   }
   p.gph = (p.gph + (p.vx * p.fx + p.vz * p.fz < -.2 * sp ? -1 : 1) * sp * h / (passo(sp) * p.height / 180) + 1) % 1;       // fase da passada
   p.x += p.vx * h; p.z += p.vz * h;
@@ -2091,6 +2101,7 @@ function playerThink(m, p, h) {
   const b = m.ball, T = m.tm[p.team], u = userOn(m);
   if (p.dive && p.act && !b.held && m.phase === 'play') { if (b.shot) secondSave(m, p); else scramble(m, p, h); }
   if (p.act && LOCK[p.act.name]) {
+    if (p.kick && p.kick.acro && !p.kick.done) return;                                       // no ar: segue até a bola
     if (p.dive && p.act.t < p.dive.at) { p.vz = p.dive.v; p.vx *= 1 - 3 * h; return; }       // no ar não freia
     const fr = p.act.name === 'slide' ? 5.5 : p.dive ? 9 : p.act.name.charCodeAt(0) === 100 ? 2.2 : 7;    // atrito no gramado
     const s = hyp(p.vx, p.vz); if (s > 0) { const k = Math.max(0, s - fr * h) / s; p.vx *= k; p.vz *= k; }
@@ -2178,6 +2189,7 @@ function aiFirstTime(m, p) {
   const b = m.ball, T = m.tm[p.team], d = T.dir;
   if (p.act && !DOM[p.act.name] || p.dom && p.dom.go || p.kickCd > 0 || b.held) return;
   if (b.kick && b.kick.team !== p.team && m.t - b.kick.t < T.lv.react) return;
+  if (!(p.acT > m.t)) { const q = acrobacia(m, p, .95); if (q) { p.acT = m.t + 1.2; if (m.rng() < (q.acro === 'bicicleta' ? .12 + p.a.shoot * .3 : .55)) { startKick(m, p, 'shoot', q); return; } } }
   const i = predIdx(m, .3), y = m.pred.y[i], x = m.pred.x[i], z = m.pred.z[i];
   if (y > 1.35 && y < HEAD + (p.height - 180) * .01) {
     const dd = hyp(x - p.x - p.vx * .3, z - p.z - p.vz * .3);
@@ -2811,6 +2823,7 @@ function userAct(m, p) {
   if (m.free && m.t - (q.t0 || 0) < (b.target === p ? 1.5 : 1.25)) q.t = Math.max(q.t, .1);       // a bola está vindo: o comando espera por ela
   if (b.owner || b.held || b.off && b.off.list.indexOf(p) >= 0 || p.kickCd > 0) return;
   // comando antecipado: bate de primeira, de voleio ou de cabeça quando a bola estará ao alcance
+  if (q.kind === 'shoot') { const k = acrobacia(m, p, 1 + .15 * ajuda(m, p)); if (k) { m.uq = null; startKick(m, p, 'shoot', opt(k)); return; } }
   const tH = contactTime('header'), iH = predIdx(m, tH), yH = m.pred.y[iH];
   const near = (i, t) => hyp(m.pred.x[i] - p.x - p.vx * t, m.pred.z[i] - p.z - p.vz * t);
   if (yH > 1.3 && yH < HEAD && near(iH, tH) < lerp(.75, 1.05, ajuda(m, p))) { m.uq = null; startKick(m, p, q.kind, opt({ head: true })); return; }
