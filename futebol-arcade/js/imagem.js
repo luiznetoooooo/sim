@@ -222,9 +222,14 @@ function troca(s, a, b) { if (s.fragmentShader.indexOf(a) < 0) console.warn('Ima
 /* pele: luz que atravessa (por canal), dois lóbulos de brilho, poros, lábio e olho úmidos. o = {fino, claro 0..1} */
 function pele(m, o) {
   if (!m.isMeshStandardMaterial) return; U.det.value = U.det.value || texPoros(); const fino = !!o.fino, u = { tDet: U.det, uSuor: U.suor, uClaro: { value: o.claro }, uBarba: { value: o.barba ? 1 : 0 } };
-  m.roughness = .56; m.customProgramCacheKey = () => 'pele' + fino;
+  if (o.olho) { m.userData.cab = { tHead: { value: null }, uHead: { value: 0 }, tOlho: { value: o.olho } }; Object.assign(u, m.userData.cab); }
+  m.roughness = .56; m.customProgramCacheKey = () => 'pele' + fino + !!o.olho;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
+    // rosto e couro cabeludo em alta definição, quando já pintados; olho sempre com a textura própria
+    if (o.olho) { s.fragmentShader = 'uniform sampler2D tHead,tOlho; uniform float uHead;\n' + s.fragmentShader; troca(s, '#include <map_fragment>', `#include <map_fragment>
+      { vec4 hC=texture2D(tHead,vec2(vUv.x/.546875,vUv.y)); vec4 oC=texture2D(tOlho,(vUv-vec2(.85547,.68945))/.14453);
+        if(vUv.x<.546) diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*hC.rgb,uHead); else if(vUv.x>.8555&&vUv.y>.6895&&vUv.y<.834) diffuseColor.rgb=diffuse*oC.rgb; }`); }
     troca(s, PARS, PARS + TBN + `
       uniform sampler2D tDet; uniform float uSuor,uClaro,uBarba; vec3 pN; float pR2,pO2,pSs,pOl;
       void RE_Direct_Pele(const in IncidentLight L,const in GeometricContext g,const in PhysicalMaterial m,inout ReflectedLight r){
@@ -243,7 +248,7 @@ function pele(m, o) {
       #ifdef FINO
         { vec4 d2=texture2D(tDet,q*3.1+.4); float lm=dot(diffuseColor.rgb,vec3(.33)); dn.xy+=(d2.rg*2.-1.)*.10; dt.a=mix(dt.a,d2.a,.6);
           vec3 x1=dFdx(-vViewPosition),y1=dFdy(-vViewPosition),r1=cross(y1,normal),r2=cross(normal,x1); float dd=dot(x1,r1),e=dot(diffuseColor.rgb,vec3(.33));
-          vec3 gr=sign(dd)*(dFdx(e)*r1+dFdy(e)*r2)*.0035/mix(.05,.45,uClaro); normal=normalize(mix(normal,normalize(abs(dd)*normal-clamp(gr,-abs(dd)*.35,abs(dd)*.35)),perto*(1.-olho))); }
+          vec3 gr=sign(dd)*(dFdx(e)*r1+dFdy(e)*r2)*.0035/mix(.05,.45,uClaro)*${o.olho ? '(1.-.7*uHead)' : '1.'}; normal=normalize(mix(normal,normalize(abs(dd)*normal-clamp(gr,-abs(dd)*.35,abs(dd)*.35)),perto*(1.-olho))); }
       #endif
       normal=normalize(normal+(B[0]*dn.x+B[1]*dn.y)*perto*(1.-olho)*smoothstep(.05,.35,dot(pN,normalize(vViewPosition))));
       // tom irregular e poro mais escuro
@@ -261,10 +266,12 @@ function pele(m, o) {
     if (fino) s.fragmentShader = '#define FINO\n' + s.fragmentShader;
   };
 }
-/* cabelo: dois realces ao longo do fio (liso) ou fosco (crespo) */
-function cabelo(m, liso) {
-  if (!m.isMeshStandardMaterial) return; m.customProgramCacheKey = () => 'cabelo' + liso;
+/* cabelo: dois realces ao longo do fio (liso) ou fosco (crespo). suave: borda do fio pela cobertura do antisserrilhado, sem recorte duro */
+function cabelo(m, liso, suave) {
+  if (!m.isMeshStandardMaterial) return; m.customProgramCacheKey = () => 'cabelo' + liso + !!suave;
+  if (suave) { m.alphaToCoverage = true; m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.ZeroFactor; m.blendEquationAlpha = T.MaxEquation; m.blendSrcAlpha = m.blendDstAlpha = T.OneFactor; }
   m.onBeforeCompile = s => {
+    if (suave) troca(s, '#include <alphatest_fragment>', 'diffuseColor.a=clamp((diffuseColor.a-alphaTest)/clamp(fwidth(diffuseColor.a)*1.4,.004,.5)+.5,0.,1.);' + (liso ? '' : ` { vec3 vN=normalize(vNormal); float rim=abs(dot(vN,normalize(vViewPosition))); float fw=max(max(fwidth(vUv.x),fwidth(vUv.y)),1e-5); vec2 cel=vUv*exp2(floor(log2(.55/fw))); float fz=fract(sin(dot(mod(floor(cel),512.),vec2(12.9898,78.233)))*43758.5453),pt=1.-smoothstep(6.,14.,vViewPosition.z); diffuseColor.a*=mix(1.,step(fz*.8,rim),pt); diffuseColor.rgb*=mix(1.,.35+1.3*fz,.75*pt)*mix(1.,smoothstep(.0,.75,rim),.6); }`) + ' if(diffuseColor.a<.04) discard;');
     troca(s, PARS, PARS + TBN + `
       vec3 cT; float cR;
       float fio(vec3 t,vec3 h,float n){ float d=dot(t,h); return pow(max(1.-d*d,0.),n*.5)*smoothstep(-1.,0.,d); }

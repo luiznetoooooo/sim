@@ -496,7 +496,7 @@ function buildCrowd(cx) {
       void main(){
         vec2 gx=dFdx(vUv),gy=dFdy(vUv);vec4 c;vec3 m;if(vB>.5){c=textureGrad(mapB,vUv,gx,gy);m=textureGrad(maskB,vUv,gx,gy).rgb;}else{c=textureGrad(mapA,vUv,gx,gy);m=textureGrad(maskA,vUv,gx,gy).rgb;}
         vec2 px=(abs(gx)+abs(gy))*vec2(${2048 * q.tex}.);float lod=log2(max(max(px.x,px.y),1.));
-        float a=c.a*(1.+lod*.28);vec2 ce=vec2(vP.x*.8925,vP.y*2.38-1.32);float cel=vP.z>.5?1.-smoothstep(.0,.05+vD*.0012,length(ce)-.03):0.;
+        float a=c.a*(1.+lod*.28);vec2 ce=vec2(vP.x*.8925,vP.y*2.38-1.32);float cel=vP.z>.5?(1.-smoothstep(.0,.03+vD*.0008,length(ce)-.012))*(vP.z>1.5?1.:.45):0.;
         float card=vCard.a>.5?step(abs(vP.x),.44)*step(abs(vP.y-.80),.13):0.;
         a=max(a,max(card,step(.35,cel)));if(a<.4)discard;
         float sel=vPt<.5?0.:vPt<1.5?smoothstep(.35,.65,m.g):vPt<2.5?smoothstep(.35,.65,m.b):smoothstep(.45,.55,fract(vUv.x*2048./96.));
