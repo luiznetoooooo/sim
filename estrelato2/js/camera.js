@@ -111,6 +111,7 @@ function create(camera) {
       else if (mode === 'bola') ballCam(m, u, dt);
       else if (mode === 'jogador' || mode === 'perto') follow(m, u, mode === 'perto', dt);
       else wide(m, u, mode, dt);
+      const fk = !rig.free && m.fkv; if (!!fk !== naFalta) { naFalta = !!fk; startBlend(fk ? 0.55 : 0.8); } if (fk) falta(fk);
       ready = true;
     }
     // Transição suave entre tomadas
@@ -123,6 +124,14 @@ function create(camera) {
     } else { camera.position.copy(pos); curLook.copy(look); setFov(fov); }
     camera.lookAt(curLook);
     updateBasis(dt);
+  }
+
+  /* Cobrança de falta: baixa, atrás da bola e um pouco para o lado, com a barreira e o gol inteiros no quadro */
+  let naFalta = false;
+  function falta(f) {
+    const gx = f.d * FX - f.x, l = Math.hypot(gx, f.z) || 1, ax = gx / l, az = -f.z / l, k = clamp((f.D - 17) / 17, 0, 1), rec = 9, lado = 1.3;
+    pos.set(f.x - ax * rec - az * lado, 2.75 + k * 0.3, f.z - az * rec + ax * lado);
+    look.set(f.d * FX, 0.05, f.z * 0.12); fov = lerp(35, 29, k);
   }
 
   function setFov(v) {
@@ -199,7 +208,7 @@ function create(camera) {
     let f = 40 + run * 2.5, foot = 0.735 + far * 0.03 - back * 0.028;                // foot: altura dos pés na tela (0 topo, 1 base)
     if (near) { D = D * 0.66 + 0.2; H = H * 0.66; foot += 0.015; f += 4; }
     if (dead && !taker) { D += 3; H += 2.2; }
-    if (taker && rs.kind === 'penalty') { D = 7; H = 2.5; foot = 0.76; }
+    if (taker && rs.kind === 'penalty') { D = 5.4; H = 2.4; foot = 0.8; }
     if (taker && rs.kind === 'corner') { D = 9; H = 4.6; }
     if (taker && rs.kind === 'freekick') { D = 8; H = 3.1; foot = 0.75; }
     if (isGK) { H += 0.8; }
@@ -261,7 +270,7 @@ function create(camera) {
       const x = q.x - u.x, z = q.z - u.z, k = -(x * cy + z * sy), l = Math.abs(-x * sy + z * cy);
       if (k > 0.3) block = Math.max(block, (1 - smooth(3.5, 6.5, k)) * (1 - smooth(0.5, 1.6, l)));
     }
-    H += block * 2; if (taker && rs.kind === 'penalty') { D = 7; H = 2.6; }
+    H += block * 2; if (taker && rs.kind === 'penalty') { D = 5.4; H = 2.5; }
     const tx = u.x + u.vx * 0.2, tz = u.z + u.vz * 0.2;
     if (!ready) { s.yaw.set(goal); basisYaw = stickMag > 0.2 ? basisYaw : goal; s.x.set(tx); s.z.set(tz); s.dist.set(D); s.h.set(H); s.foot.set(0.74); s.bias.set(0); s.fov.set(f); s.tilt.set(0); }
     s.yaw.to(s.yaw.v + wrap(goal - s.yaw.v), has ? 0.5 : 0.32, dt, (has ? 130 : 230) * RAD);

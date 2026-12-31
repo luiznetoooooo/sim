@@ -525,16 +525,14 @@ function forMatch(ctx) {
     const gesto = (a, nome, dur = 9, p = {}) => { a.act(nome, dur); Object.assign(a.view.act, { ph0: Math.random(), rt: 0.9 + Math.random() * 0.22 }, p); return a; };
     const grito = (a, mood) => a.model.face && a.model.face({ mood }); grito(U, 'grito');
 
-    // companheiros: os quatro mais próximos chegam primeiro, cada um no seu tempo; o resto vem atrás
-    const mates = all.filter(v => v.team === team && v !== who && v.ref.pos !== 'GK').sort((a, b) => Math.hypot(a.x - who.x, a.z - who.z) - (a === eu ? 40 : 0) - Math.hypot(b.x - who.x, b.z - who.z) + (b === eu ? 40 : 0)), n = longa ? 4 : 3;
-    const atras = [[-0.9, 1.35], [-1.5, -1.25], [-2.7, 0.4], [-3.1, -1.7]];
-    const M = mates.slice(0, n).map((v, i) => {
-      const a = borrow('m' + i, v); ini(a); let dx = v.x + mx - U.x, dz = v.z + mz - U.z; const d = Math.hypot(dx, dz) || 1, max = 7.5 + i * 3.2, min = 3.2 + i * 1.6; let k = clamp(d, min, max) / d;
-      if (dx * fx + dz * fz > -1) { dx = -fx * d - fz * (i % 2 ? -1 : 1) * d * 0.5; dz = -fz * d + fx * (i % 2 ? -1 : 1) * d * 0.5; k *= 0.9; }                 // ninguém surge na frente dele
-      a.place(U.x + dx * k, U.z + dz * k, fx, fz); a.embala(fx * 5, fz * 5); a.corre('eu', { slot: atras[i], vel: 7.6 - i * 0.2, ac: 5.5, espera: i * 0.18 }); a.look('eu'); a.perto = true; grito(a, 'grito');
-      a.ent = i === 1 ? 0.5 : 99; a.vib = VIBRA[(i * 2 + Math.floor(Math.random() * 2)) % VIBRA.length]; return a;
+    // só o autor vai comemorar: os companheiros vibram de longe e voltam andando para o próprio campo, fora do caminho dele
+    const M = [], mates = all.filter(v => v.team === team && v !== who && v.ref.pos !== 'GK');
+    mates.forEach((v, i) => {
+      const a = borrow('r' + i, v); ini(a); a.livre = false; grito(a, 'grito'); const L = R.q.reduce((b, p) => Math.min(b, Math.hypot(p[0] - v.x, p[1] - v.z)), 99);
+      if (L < 5) a.place(v.x - sx * 9, clamp(v.z - sz * 11, -26, 26), -sx, 0);
+      a.corre([[a.x, a.z], [a.x - sx * 3, clamp(a.z * 0.8, -20, 20)], [-sx * (3 + (i * 5) % 17), clamp(a.z * 0.5, -18, 18)]], { vel: 1.7 + (i % 4) * 0.25, espera: (i * 0.31) % 0.9 }); a.view.act = null;
+      if (i % 3 !== 2) gesto(a, ['fe_ceu', 'clap', 'fe_punho', 'clap'][i % 4], 2.4 + (i % 3) * 0.7);
     });
-    mates.slice(n).forEach((v, i) => { const a = borrow('r' + i, v); ini(a); a.corre('eu', { slot: [-4.5 - (i % 3) * 1.6, (i % 2 ? 1 : -1) * (1.4 + i * 0.5)], vel: 5.2 + (i % 4) * 0.5, espera: Math.random() * 1.4 }).look('eu');  });
     // goleiro do time e adversários
     all.filter(v => v.team === team && v !== who && v.ref.pos === 'GK').forEach(v => { const a = borrow('gm', v); ini(a); a.corre([v.x * 0.6, v.z], { vel: 3.2 }); gesto(a, 'fe_ceu'); });
     const bola = { x: m.ball.x, y: m.ball.y, z: m.ball.z, vy: 0, vx: clamp(m.ball.vx, -3, 3), vz: clamp(m.ball.vz, -3, 3) }; let dono = null, gk = null;
@@ -780,8 +778,8 @@ function forMatch(ctx) {
       if (passo === 1 && t > tP) { passo = 2; dono = P; leva = braco(P, b); }
       if (leva) leva((t - tP) / 0.62);
       if (passo === 2 && t > tP + 0.12) { if (P.guia) { P.guia = null; P.corre(rota, { s: sEm(t), vel: 1.3, ac: 9, fr: 9, curva: 9 }); } P.ritmo(clamp(1.3 + (t - tP - 0.12) * 5.2, 1, 6.5), 9); }
-      if (passo === 2 && t > tP + 0.5) { passo = 3; P.view.act = null; P.look(null); P.ritmo(6.5, 5); M.forEach((a, i) => { a.corre('eu', { slot: [[-0.9, -1.9], [-1.7, 1.7], [-3, -0.6]][i].map((q, k) => (k ? q * sx * dz : q)), vel: 7, ac: 5, espera: 0.15 + 0.12 * i }).look('eu'); gesto(a, i === 1 ? 'clap' : 'vamos', 2.6 + i * 0.5); }); }
-      if (passo === 3 && t > tP + 1.5) { passo = 4; gesto(P, 'bola_vamos', 1.9, { ph0: 0, rt: 1 }); P.look('m0'); }
+      if (passo === 2 && t > tP + 0.5) { passo = 3; P.view.act = null; P.look(null); P.ritmo(6.5, 5); M.forEach((a, i) => { a.corre([[a.x, a.z], [sx * (36 - i * 5), clamp(a.z * 1.6, -20, 20)], [-sx * (4 + i * 4), a.z * 1.8]], { vel: 5 + i * 0.3, ac: 4, espera: 0.1 + 0.12 * i }).look(null); gesto(a, i === 1 ? 'clap' : 'vamos', 1.6); }); }
+      if (passo === 3 && t > tP + 1.5) { passo = 4; gesto(P, 'bola_vamos', 1.9, { ph0: 0, rt: 1 }); }
       if (passo === 4 && t > tP + 3) { passo = 5; P.look(null); }
     };
     conta('resgate'); foco = P;

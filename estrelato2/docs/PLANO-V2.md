@@ -37,3 +37,12 @@ Próximo: rival, goleiro (poses), rostos/cabelo HD, estádio, capa de jornal, mo
 - Cenas novas: `vespera` (hotel, antes de cada final, uma vez por competição, gatilho em `act.play`) e `mural` (bairro, 28+ jogos, torcida > 68, 9+ participações em gol).
 - Médico e convocação corrigidos (meias, bolsa de gelo, poses). Animação das poses independe da taxa de quadros.
 - Fluxo completo em 1180x730 e 844x390 sem erros (o de 1180x730 rodou antes das cenas novas).
+
+## Rodada do primeiro teste no iPad (31/12)
+- Condução sempre com o pé bom; penteada, puxada e pedalada com o pé na bola; corpo só sai depois da bola. Elástico removido: dois puxões opostos viram duas penteadas.
+- Braços não atravessam o tronco; barra da camisa cai sobre as coxas; corpo preto na entrevista corrigido.
+- Bola parada com botões próprios (`SETS` em hud.js): pênalti só Chute; falta até 34 m com mira livre, efeito (arrastar) e faixa verde de força (`faltaAtiva`, `faltaTiro`, `faltaPath` em engine.js; `falta()` em camera.js). Corrida até a bola em falta e pênalti.
+- Gol: só o autor comemora; companheiros vibram de longe.
+- Melhores momentos: cartão grande e contagem sempre, sem pular.
+- Modo Técnico guardado: `js/tecnico*.js` e `css/tecnico.css` ficam no repositório, sem ligação no index.
+- Faltas medidas (36 cobranças por tipo): canto reto 47% no Amador, 25% no médio, 8% no máximo; por fora da barreira com efeito, 25 a 31%.

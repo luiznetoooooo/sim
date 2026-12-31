@@ -55,7 +55,7 @@
   }
   /* pose de pé, sentado; gesto de fala por cima */
   const POSE = {
-    pe: a => ({ aL: [2, 9, 8], aR: [2, 9, 8], eL: 22, eR: 22 }), cintura: () => ({ aL: [-22, 40, 58], aR: [-22, 40, 58], eL: 92, eR: 92 }), cruza: () => ({ aL: [16, 8, 42], aR: [18, 8, 42], eL: 46, eR: 50 }), tras: () => ({ aL: [-24, 10, -20], aR: [-24, 10, -20], eL: 34, eR: 34 }),
+    pe: a => ({ aL: [2, 9, 8], aR: [2, 9, 8], eL: 22, eR: 22 }), cintura: () => ({ aL: [-22, 40, 58], aR: [-22, 40, 58], eL: 92, eR: 92, mao: [0, -35] }), cruza: () => ({ aL: [16, 8, 42], aR: [18, 8, 42], eL: 46, eR: 50 }), tras: () => ({ aL: [-24, 10, -20], aR: [-24, 10, -20], eL: 34, eR: 34 }),
     mesa: () => ({ aL: [38, 12, 26], aR: [38, 12, 26], eL: 66, eR: 66, sp: [9, 0, 0] }), colo: () => ({ aL: [24, 8, 20], aR: [24, 8, 20], eL: 52, eR: 52 }), joelho: () => ({ aL: [36, 10, 14], aR: [36, 10, 14], eL: 40, eR: 40, sp: [18, 0, 0], nk: [-10, 0, 0] }), encosta: () => ({ aL: [18, 26, 4], aR: [18, 26, 4], eL: 40, eR: 40, sp: [-8, 0, 0], nk: [6, 0, 0] }),
     papel: () => ({ aL: [40, 6, 30], aR: [40, 6, 30], eL: 82, eR: 82, nk: [14, 0, 0] }), cabeca: () => ({ aL: [118, -34, 0], aR: [118, -34, 0], eL: 128, eR: 128, sp: [8, 0, 0], nk: [14, 0, 0] }), festa: () => ({ aL: [150, -26, 0], aR: [150, -26, 0], eL: 22, eR: 22, sp: [-6, 0, 0], nk: [-12, 0, 0] }), ombro: () => ({ aL: [2, 9, 8], eL: 22, aR: [64, 10, 0], eR: 24 }), deita: () => ({ aL: [6, 12, 8], aR: [6, 12, 8], eL: 20, eR: 20 })
   };
@@ -66,7 +66,7 @@
     for (const n in al) { const c = L[n] = L[n] || al[n].slice(); for (let i = 0; i < c.length; i++) c[i] += (al[n][i] - c[i]) * k; }
     a.tu = t; const f = b.aL[0] > 100 || a.base === 'cintura' ? 0 : G; a.ol = a.ol || [0, 0]; for (let i = 0; i < 2; i++) a.ol[i] += (a.olha[i] - a.ol[i]) * .07;
     p.h = [0, S(q * .31) * 1.3, st ? 0 : S(q * .37) * .9]; p.sp = [L.sp[0] + br * .8, L.sp[1] + S(q * .5) * 1.6 + a.ol[0] * .3, S(q * .37)]; p.nk = [L.nk[0] + a.ol[1] + S(q * .7) * 1.3 + G * (S(q * 4.1) * 2.4 + S(q * 2.3) * 1.8 - 2), L.nk[1] + a.ol[0] * .7 + S(q * .43) * 2.5 + G * S(q * .9) * 6, S(q * .61) * 1.6 + G * S(q * 1.7) * 2.2];
-    p.aL = [L.aL[0] + f * (8 + S(q * 1.9) * 7), L.aL[1] + f * 3, L.aL[2] + f * S(q * 2.6) * 9]; p.eL = clamp(L.eL[0] + f * (16 + S(q * 2.2) * 14), 0, 135); p.aR = [L.aR[0] + f * (5 + S(q * 1.3 + 1) * 6), L.aR[1], L.aR[2] + f * S(q * 1.8) * 7]; p.eR = clamp(L.eR[0] + f * (12 + S(q * 1.7) * 12), 0, 135); p.tL = L.tL; p.tR = L.tR; p.kL = p.kR = L.kk[0]; if (a.mao) a.mao(p, t); a.set();
+    p.aL = [L.aL[0] + f * (8 + S(q * 1.9) * 7), L.aL[1] + f * 3, L.aL[2] + f * S(q * 2.6) * 9]; p.eL = clamp(L.eL[0] + f * (16 + S(q * 2.2) * 14), 0, 135); p.aR = [L.aR[0] + f * (5 + S(q * 1.3 + 1) * 6), L.aR[1], L.aR[2] + f * S(q * 1.8) * 7]; p.eR = clamp(L.eR[0] + f * (12 + S(q * 1.7) * 12), 0, 135); p.tL = L.tL; p.tR = L.tR; p.kL = p.kR = L.kk[0]; p.mao = b.mao || null; if (a.mao) a.mao(p, t); a.set();
   }
 
   /* ---------- cenários ---------- */

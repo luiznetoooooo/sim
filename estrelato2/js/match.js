@@ -70,14 +70,16 @@ function createBall(scene, quality) {
   shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = 3;
   scene.add(mesh, shadow);
   const q = new THREE.Quaternion(), axis = new THREE.Vector3();
-  let lx = null, lz = 0;
+  let lx = null, lz = 0, gira = 0;
   return {
     mesh,
-    update(b, dt, camera) {
+    update(b, dt, camera, naMao) {
       const d = camera.position.distanceTo(mesh.position), k = 1 + 0.5 * clamp((d - 20) / 40, 0, 1);   // tamanho real perto; só cresce um pouco a mais de 20 m
       if (lx !== null) {
         const dx = b.x - lx, dz = b.z - lz, s = Math.hypot(dx, dz);
-        if (s > 1e-4 && s < 4) { axis.set(dz / s, 0, -dx / s); q.setFromAxisAngle(axis, Math.min(s / (0.11 * k), 2.6)); mesh.quaternion.premultiply(q); }
+        if (b.y > 0.2 && (naMao || b.held)) gira = 0;                                    // na mão de alguém ela não rola
+        else if (b.y > 0.2 && dt > 0) { gira *= Math.exp(-dt * 0.5); if (gira > 0.05) { q.setFromAxisAngle(axis, gira * dt); mesh.quaternion.premultiply(q); } }      // no ar, segue girando como saiu do chão
+        else if (s > 1e-4 && s < 4) { axis.set(dz / s, 0, -dx / s); const g = Math.min(s / (0.11 * k), 2.6); q.setFromAxisAngle(axis, g); mesh.quaternion.premultiply(q); if (dt > 0) gira = Math.min(g / dt, 40); }
       }
       lx = b.x; lz = b.z;
       const y = Math.max(b.y, 0.11);
@@ -241,7 +243,7 @@ async function start(opts) {
     m: vm, home, away, competition: [opts.competition, opts.label].filter(Boolean).join(', '), settings: st, userSubIn: opts.userSubIn, userOut: !!opts.userOut,
     toLocal: (x, y) => screenToLocal(x, y, root),
     project,
-    aim: (k, tipo) => Engine.shotPreview(m, k, tipo), aimPass: (kind, k) => Engine.passPreview(m, kind, k),
+    aim: (k, tipo) => Engine.shotPreview(m, k, tipo), aimPass: (kind, k) => Engine.passPreview(m, kind, k), falta: () => m.fkv || null, faltaPath: (k, a) => Engine.faltaPath(m, k, a), ideal: Engine.FK_IDEAL,
     formSlot: (t, i) => { const f = Engine.FORMS && Engine.FORMS[t.formation]; return f && f[i] ? f[i][0] : null; },
     cameras: CameraRig.MODES, getCamera: () => rig.mode, getFree: () => rig.free, setFree: v => rig.setFree(v), orbit: (dx, dy, zoom) => rig.orbit(dx, dy, zoom), orbitEnd: () => rig.orbitEnd(), setCamera: id => { rig.setMode(id); st.camera = id; if (opts.settings) opts.settings.camera = id; },
     getSound: () => audio.on, setSound: v => { audio.set(v); st.sound = v; if (opts.settings) opts.settings.sound = v; },
@@ -406,7 +408,7 @@ async function start(opts) {
       hud.wipe(); hud.setCinema('replay'); director.wait = 0.28;
     }
     skipCinema = z => {
-      if (mom && mom.prep && director.kind === 'jogo') { if (z === 'livre') return false; mom.pula(); return true; }        // polegar no direcional ou na Corrida já se posiciona, sem pular
+      if (mom && mom.prep && director.kind === 'jogo') return z !== 'livre';        // a contagem nunca é pulada: só o direcional e a Corrida respondem
       if (director.kind === 'replay' && director.t > 0.35) { hud.wipe(); toPlay(); return true; }
       if (director.kind === 'gol' && director.t > 1.2) { startReplay(); return true; }
       return director.kind === 'replay' || (director.kind === 'gol' && director.cut);
@@ -478,17 +480,17 @@ async function start(opts) {
 
     /* ---------- Entrada ---------- */
     let target = null;
-    const pending = { pass: false, through: false, lob: false, slide: false, call: false, skill: false, shootPower: null, shootTipo: null, passPower: null, passHold: 0 };
+    const pending = { pass: false, through: false, lob: false, slide: false, call: false, skill: false, shootPower: null, shootTipo: null, fk: null, passPower: null, passHold: 0 };
     function readInput() {
       const i = hud.input(); rig.stick(i.mag, i.ang);
       for (const k of ['pass', 'through', 'lob', 'slide', 'call', 'skill']) if (i[k]) pending[k] = true;
-      if (i.shootPower !== null) { pending.shootPower = i.shootPower; pending.shootTipo = i.shootTipo; }
+      if (i.shootPower !== null) { pending.shootPower = i.shootPower; pending.shootTipo = i.shootTipo; pending.fk = i.fk; }
       if (i.cross) pending.cross = true; if (i.skill && i.skillA != null) { const B = rig.basis(), c = Math.cos(i.skillA), s = Math.sin(i.skillA); pending.skillDir = { x: B.right.x * c + B.fwd.x * s, z: B.right.z * c + B.fwd.z * s }; }      // gesto na tela vira direção no campo
       if (i.pass || i.through || i.lob) { pending.passPower = i.passPower; pending.passHold = i.passHold; }
       const b = rig.basis();
       return { mx: b.right.x * i.sx + b.fwd.x * i.sy, mz: b.right.z * i.sx + b.fwd.z * i.sy, sprint: i.sprint, shootHeld: i.shootHeld, tackle: i.tackle, passKind: i.passKind, passLoad: i.passLoad, cam: b.fwd };
     }
-    const flush = () => { pending.cross = false; pending.skillDir = null; pending.pass = pending.through = pending.lob = pending.slide = pending.call = pending.skill = false; pending.shootPower = pending.passPower = null; pending.passHold = 0; };
+    const flush = () => { pending.cross = false; pending.skillDir = null; pending.pass = pending.through = pending.lob = pending.slide = pending.call = pending.skill = false; pending.shootPower = pending.passPower = pending.fk = null; pending.passHold = 0; };
     function pickTarget(i) {
       const u = vm.userPlayer; if (!u || !u.hasBall) return null;
       if ('passHint' in m) return m.passHint ? ensureView(m.passHint) : null;            // o motor já diz quem recebe
@@ -608,7 +610,7 @@ async function start(opts) {
       }
       if (referee && !(director.kind === 'cena' && cenas && cenas.juiz)) { referee.root.visible = director.kind !== 'replay' && director.kind !== 'cena' && !(play && Math.hypot(refP.x - camera.position.x, refP.z - camera.position.z) < 3.5); if (referee.root.visible && !paused) { moveReferee(viewDt); referee.update(refP, vm, viewDt, camera); } }
       if (brinca && models.get(vm.userPlayer)) Players3D.bolaNoPe(models.get(vm.userPlayer), vm.userPlayer, vb);
-      ball.update(vb, viewDt, camera);
+      ball.update(vb, viewDt, camera, director.kind === 'cena');
       marks.update(vm.userPlayer, play && target, camera, real, play, vb);
       if (clima) clima.update(viewDt, camera, director.kind === 'jogo' ? m : null);
       if (stadium.update) stadium.update(viewDt, vm); mira(director.kind === 'cena' || director.kind === 'replay' || director.kind === 'gol' && director.cut);

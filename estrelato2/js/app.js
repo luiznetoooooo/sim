@@ -172,7 +172,7 @@ const hero = {
     const fb = () => { holder.innerHTML = `<div class="fallback">${kitSVG(kit, ref.num)}</div>`; };
     if (!P || !P.createPreview || this.state === 'fail') return fb();
     if (!this.canvas) { this.canvas = document.createElement('canvas'); this.canvas.setAttribute('aria-hidden', 'true'); }
-    holder.innerHTML = ''; holder.appendChild(this.canvas);
+    holder.innerHTML = ''; this.canvas.style.visibility = ''; holder.appendChild(this.canvas);      // a transição esconde o desenho da tela que sai, e ele é o mesmo da que entra
     const key = JSON.stringify([ref.app, ref.height, ref.num, ref.name, kit]);
     this.want = { ref: Object.assign({}, ref), kit };
     if (this.pv) { if (key !== this.key) { this.key = key; safe(() => this.pv.set(this.want), 0, 'preview.set'); } return; }
@@ -242,7 +242,18 @@ async function cortina(meio) {
   if (still() || !document.body.animate) return meio();
   const c = document.createElement('div'); c.className = 'cortina'; c.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i>'; stage().appendChild(c);
   const L = $$('i', c), roda = (de, ate) => Promise.race([Promise.all(L.map((n, i) => n.animate([{ transform: de }, { transform: ate }], { duration: 260, delay: i * 38, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'both' }).finished)), new Promise(r => setTimeout(r, 700))]);
-  await roda('translateY(102%)', 'none'); let r; try { r = meio(); } finally { setTimeout(() => roda('none', 'translateY(-102%)').then(() => c.remove()), 90); } return r;
+  await roda('translateY(102%)', 'none'); let r; try { r = meio(); } finally { abre(); } return r;
+  // só abre com a partida pronta e a tela fluindo: antes, o carregamento congelava as faixas no meio do caminho
+  async function abre() {
+    const dorme = t => new Promise(k => setTimeout(k, t)), t0 = Date.now(); let viu = false;
+    while (Date.now() - t0 < 40000) {
+      const l = $('.m-mload', document); viu = viu || !!l; if (viu ? !l || l.classList.contains('out') : Date.now() - t0 > 3000) break; if (!inMatch) break;
+      if (Date.now() - t0 > 450 && !c.dataset.txt) { c.dataset.txt = 1; const b = document.createElement('b'); b.textContent = 'Entrando em campo'; c.appendChild(b); }
+      await dorme(60);
+    }
+    let bons = 0, ant = performance.now(); for (const t1 = Date.now(); Date.now() - t1 < 1500 && bons < 4;) { await Promise.race([new Promise(requestAnimationFrame), dorme(200)]); const n = performance.now(); bons = n - ant < 60 ? bons + 1 : 0; ant = n; }
+    const b = $('b', c); if (b) b.remove(); await roda('none', 'translateY(-102%)'); c.remove();
+  }
 }
 function draw(html, cls) {
   const el = app(), saiu = el.dataset.view || '', troca = saiu && saiu !== cls && !(saiu === 'edit' && cls === 'edit'); if (trans.el) { trans.el.remove(); trans.el = null; } $$('.faixa', el).forEach(n => n.remove());

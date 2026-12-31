@@ -21,7 +21,7 @@ function core(m) {
       if (mine && r.kind === 'penalty' && tk) return { q: 9, kind: 'penalti', side: 'ataque', text: `Pênalti! ${name} vai para a cobrança`, tip: 'Escolha o canto e solte o chute' };
       if (mine && r.kind === 'penalty' && Engine.setTaker(m, u)) return { q: 9, kind: 'penalti', side: 'ataque', text: `Pênalti! ${name} pega a bola`, tip: 'Escolha o canto e solte o chute' };
       if (mine && r.kind === 'penalty') return { q: 9, kind: 'penalti', side: 'ataque', text: `Pênalti para o time de ${name}!`, tip: 'Peça para bater' };
-      if (mine && r.kind === 'freekick' && tk && bu > 18) return { q: 1.1, kind: 'falta', side: 'ataque', text: `Falta perigosa. ${name} ajeita a bola`, tip: 'Bata direto ou levante na área' };
+      if (mine && r.kind === 'freekick' && tk && bu > 18) return { q: 1.1, kind: 'falta', side: 'ataque', text: `Falta perigosa. ${name} ajeita a bola`, tip: 'Mire no gol e segure o chute' };
       if (mine && r.kind === 'corner' && !tk && uu > 34 && A * (u.ref.height || 178) > 60) return { q: .62, kind: 'escanteio', side: 'ataque', text: `Escanteio. ${name} se posiciona na área`, tip: 'Ataque a bola e segure o chute para cabecear' };
       return null;
     }
@@ -110,7 +110,7 @@ function core(m) {
       s.marcas = [{ de: o, ate: { x: o.x + gx / l * 11, z: o.z - o.z / l * 11 }, mau: 1 }, { anel: o, nome: s.foe, mau: 1 }, { anel: z, nome: 'Feche aqui' }];
     } else {
       const r = m.restart, tk = r && r.taker; s.titulo = { penalti: 'Pênalti', falta: 'Falta perigosa', escanteio: 'Escanteio' }[s.kind] || 'Lance'; s.meta = 'Marque o gol';
-      s.papel = s.kind === 'escanteio' ? 'Ataque a bola na área' : s.kind === 'falta' ? 'Bata direto ou levante' : tk === u ? 'Mire e segure o chute' : 'Peça para bater'; s.passe = s.kind === 'escanteio' && tk ? `${nick(tk)}, na cobrança` : '';
+      s.papel = s.kind === 'escanteio' ? 'Ataque a bola na área' : s.kind === 'falta' ? 'Mire no gol e segure o chute' : tk === u ? 'Mire e segure o chute' : 'Peça para bater'; s.passe = s.kind === 'escanteio' && tk ? `${nick(tk)}, na cobrança` : '';
       if (s.kind === 'escanteio' && tk) { s.zona = pt(d * 45, clamp(u.z, -4, 4)); s.marcas = [{ de: r, ate: s.zona }, { anel: s.zona, nome: 'Ataque aqui' }]; }
     }
   }
@@ -168,7 +168,7 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&a
 const f1 = v => v.toFixed(1).replace('.', ',');
 const RATE = 17;                                             // segundos de jogo por segundo real, na velocidade normal
 const SPEEDS = [1, 2, 4];
-const LER = 1.9, PASSO = .7;                                 // tempo de leitura do cartão e de cada número da contagem
+const LER = 2.6, PASSO = .8;                                 // tempo de leitura do cartão e de cada número da contagem
 
 function mount(root, o) {                                    // o: {m, home, away, kit:[..], onPause, onFinish, speed}
   const m = o.m, C = core(m), teams = [o.home, o.away], host = root.querySelector('.hud') || root;
@@ -183,7 +183,7 @@ function mount(root, o) {                                    // o: {m, home, awa
   host.appendChild(box);
   // Preparação do lance: cartão, contagem e marcas no gramado, com o 3D parado por baixo
   const prep = document.createElement('div'); prep.className = 'mo-prep'; prep.hidden = true;
-  prep.innerHTML = '<svg class="mo-guia" aria-hidden="true"></svg><section class="mo-card" role="status"><header><b class="mo-cm"></b><span></span></header><h2></h2><dl></dl><p>Toque no campo para começar já</p></section><b class="mo-n3" aria-hidden="true"></b>';
+  prep.innerHTML = '<svg class="mo-guia" aria-hidden="true"></svg><section class="mo-card" role="status"><header><b class="mo-cm"></b><span></span></header><h2></h2><dl></dl></section><b class="mo-n3" aria-hidden="true"></b>';
   host.insertBefore(prep, host.firstChild); const svg = prep.firstChild, card = prep.children[1], num = prep.lastChild;
   const $ = q => box.querySelector(q), goals = box.querySelectorAll('.mo-g b'), time = $('.mo-g em'), feedEl = $('.mo-feed'), cv = $('.mo-pitch'), g = cv.getContext('2d');
   let logI = m.log.length, wait = 0, speed = clamp(o.speed | 0, 0, 2), drawT = 0, shown = '', chatT = m.minute + 4, conta = null, guiaT = 0, ask = 0, first = true;
@@ -277,15 +277,14 @@ function mount(root, o) {                                    // o: {m, home, awa
       const ab = t => (window.HUD && HUD.abbr ? HUD.abbr(t) : esc(t.name.slice(0, 3).toUpperCase())), row = (k, v) => (v ? `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>` : '');
       card.querySelector('.mo-cm').textContent = m.clock || s.min + "'"; card.querySelector('span').innerHTML = `${chip(o.home)}${ab(o.home)} <b>${m.score[0]} x ${m.score[1]}</b> ${ab(o.away)}${chip(o.away)}`;
       card.querySelector('h2').textContent = s.titulo; card.querySelector('dl').innerHTML = row('Objetivo', s.meta) + row('Você', s.papel) + row(s.side === 'defesa' ? 'Marque' : 'Passe', s.side === 'defesa' ? s.foe : s.passe);
-      prep.className = 'mo-prep ' + s.side; prep.hidden = false; card.hidden = false; num.textContent = ''; conta = { t: LER + 3 * PASSO, n: 9, s }; guiaT = 0; host.classList.add('preparo');
+      prep.className = 'mo-prep ' + s.side; prep.hidden = false; card.hidden = false; card.classList.remove('canto'); num.textContent = ''; conta = { t: LER + 3 * PASSO, n: 9, s }; guiaT = 0; host.classList.add('preparo');
     },
     conta(real) {
       if (!conta) return false; conta.t -= real; const n = Math.ceil(conta.t / PASSO); marca(conta.s, 1);
-      if (n !== conta.n) { conta.n = n; if (n > 0 && n <= 3) { num.textContent = n; num.classList.remove('pulsa'); void num.offsetWidth; num.classList.add('pulsa'); } }
+      if (n !== conta.n) { conta.n = n; if (n === 3) card.classList.add('canto'); if (n > 0 && n <= 3) { num.textContent = n; num.classList.remove('pulsa'); void num.offsetWidth; num.classList.add('pulsa'); } }
       if (conta.t > 0) return true;
       conta = null; host.classList.remove('preparo'); card.hidden = true; num.textContent = ''; guiaT = 3.2; return false;
     },
-    pula() { if (conta) conta.t = 0; },
     // Depois do "1" as marcas ainda ficam um instante, sumindo; somem de vez quando a bola chega
     guia(real) {
       if (guiaT <= 0 || prep.hidden) return; guiaT -= real; const s = C.S.cur;

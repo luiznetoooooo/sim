@@ -26,7 +26,7 @@
       for (let b = 4; b < 6; b++) rot(rot(rot(D[b].copy(D[b - 1]), Y, p.nk[1] / 2), Z, p.nk[2] / 2), X, p.nk[0] / 2);
       [['L', 1, 6, 14], ['R', -1, 10, 18]].forEach(([s, sg, c, th]) => {
         const a = p['a' + s], l = p['t' + s];
-        D[c].copy(D[3]); rot(rot(rot(D[c + 1].copy(D[c]), Z, sg * (a[1] + 7.4)), X, -a[0]), Y, -sg * a[2]); rot(D[c + 2].copy(D[c + 1]), X, -p['e' + s]); D[c + 3].copy(D[c + 2]);
+        D[c].copy(D[3]); rot(rot(rot(D[c + 1].copy(D[c]), Z, sg * (a[1] + 7.4)), X, -a[0]), Y, -sg * a[2]); rot(D[c + 2].copy(D[c + 1]), X, -p['e' + s]); D[c + 3].copy(D[c + 2]); if (p.mao) { rot(D[c + 3], Z, sg * p.mao[0]); rot(D[c + 3], X, p.mao[1]); }
         rot(rot(rot(D[th].copy(D[0]), X, -l[0]), Z, sg * l[1]), Y, sg * l[2]); rot(D[th + 1].copy(D[th]), X, p['k' + s]); rot(D[th + 2].copy(D[th + 1]), X, l[0] - p['k' + s]); D[th + 3].copy(D[th + 2]);
       });
       for (let b = 0; b < NB; b++) { g[b].copy(D[b]).multiply(N[b]); if (b) t.copy(g[PAR[b]]).invert().multiply(g[b]); else t.copy(g[0]); clip.q[b * 4] = t.x; clip.q[b * 4 + 1] = t.y; clip.q[b * 4 + 2] = t.z; clip.q[b * 4 + 3] = t.w; }
