@@ -1915,7 +1915,7 @@ function turnBody(p, dx, dz, rate, h) {
 }
 
 const FEST = ['fe_punho', 'fe_chama', 'fe_escudo', 'fe_aviao', 'fe_dedo'];   // gestos por cima da corrida
-const LOCK = { fall: 1, slide: 1, dive_l: 1, dive_r: 1, gkpe: 1, celebrate: 1, sad: 1, throwin: 1 };
+const LOCK = { fall: 1, slide: 1, dive_l: 1, dive_r: 1, gkpe: 1, gkes: 1, celebrate: 1, sad: 1, throwin: 1 };
 
 const EFF_K = .95;                                // custo do esforço: ritmo mais alto com o mesmo cansaço no fim
 function movePlayer(m, p, h) {
@@ -2182,6 +2182,7 @@ function moveDom(m, p, D, h, wx, wz) {
 }
 
 /* ---------- Goleiro ---------- */
+const ESQ_P = .8;      // chance de o esquadro armado cobrir a bola que passa pelo corpo
 const GK_STEP = 4.2, GK_EXT = .4;     // passo lateral (m/s) e tempo para esticar o corpo todo (s)
 // Gente na frente da bola: demora mais a ver o chute sair
 function gkBlind(m, p, s) {
@@ -2235,15 +2236,17 @@ function keeper(m, p, h) {
         const lead = clamp(.2 + (ad - .5) * .13 + Math.max(0, ty - 1.4) * .06, .2, .44);
         if (ad < .5) { // bola no corpo: prepara as mãos na altura dela
           if (read) moveTo(p, p.x, tz, 4.5, h); else accel(p, 0, 0, h, 1);
-          if (tl < .3 && !p.act) p.act = { name: 'save', t: 0, dur: tl + .4, k: { at: Math.max(.1, tl), y: ty, e: 0 } };
+          if (tl < .3 && !p.act && sh && !pen && ty < .9 && ad > .2 && hyp(sh.p.x - p.x, sh.p.z - p.z) < ESQ_D) esquadro(p, side, Math.max(.1, tl));
+          else if (tl < .3 && !p.act) p.act = { name: 'save', t: 0, dur: tl + .4, k: { at: Math.max(.1, tl), y: ty, e: 0 } };
         } else if (tl > lead) { if (read && ad > .8) accel(p, 0, side * GK_STEP, h, 1); else accel(p, 0, 0, h, 1); }
         else { // mergulho: a mão chega ao ponto junto com a bola (at)
           const at = Math.max(.12, tl), ext = 1.25 * clamp(av / GK_EXT, .3, 1), go = clamp(ad - ext * .92, 0, Math.min(vd, 5.5) * Math.max(.05, Math.min(av, at)));
           const e = clamp(ad - go, .35, ext), ev = Math.max(e, Math.min(1.1, ad - go - .5));       // ev: batido, ainda estica o braço (só no desenho)
-          const pe = ty < .42 && ad > .5 && ad < 1.35 && !pen && (av < .22 || m.rng() < .3);      // rasteira e sem tempo de cair: estica a perna
-          p.act = pe ? { name: 'gkpe', t: 0, dur: at + .5, k: { at, y: ty, e: Math.min(ev, .95), l: side * p.fx > 0 ? -1 : 1 } }
+          // de perto não dá tempo de voar: esquadro fecha o corpo; rasteira mais aberta, espacate; de longe, o salto
+          const sd = sh ? hyp(sh.p.x - p.x, sh.p.z - p.z) : 99, es = !pen && sd < ESQ_D && ty < 1.25 && ad < (ty < .95 ? 1.2 : .9), pe = !pen && !es && sd < 10 && ty < .55 && ad < 1.65;
+          p.act = pe || es ? { name: es ? 'gkes' : 'gkpe', t: 0, dur: at + (es ? .6 : .75), k: { at, y: ty, e: Math.min(ev, .95), l: side * p.fx > 0 ? -1 : 1 } }
             : { name: side * p.fx > 0 ? 'dive_r' : 'dive_l', t: 0, dur: at + (ev < .7 ? .6 : .95), k: { at, y: ty, e: ev, um: ev > .98 && m.rng() < .7 ? 1 : 0 } };      // direita do corpo em z ≈ fx; um: uma mão só
-          p.dive = { s: side, y: ty, ext: e, at, v: side * go / at, pe };
+          p.dive = { s: side, y: ty, ext: e, at, v: side * go / at, pe: pe || es };
           p.vz = p.dive.v; p.vx *= .2; p.kick = null;
         }
         turnBody(p, b.x - p.x, b.z - p.z, 6, h);
@@ -2289,6 +2292,8 @@ const gkFoot = (x, z) => { // pé da linha que o goleiro fecha: bissetriz das tr
   x = Math.max(.5, x); const a = hyp(x, z - GH), c = hyp(x, z + GH), f = clamp((11.5 - hyp(x, z)) / 3, 0, 1);
   return lerp(GH - 2 * GH * a / (a + c), clamp(z * .4, -2.3, 2.3), f);
 };
+const ESQ_D = 6.5;       // até esta distância do chute o goleiro bloqueia em esquadro em vez de voar
+function esquadro(p, side, at) { p.act = { name: 'gkes', t: 0, dur: at + .65, k: { at, y: .5, e: .6, l: side * p.fx > 0 ? -1 : 1 } }; p.kick = null; }
 function faceOff(m, p, o, h) {
   const b = m.ball, T = m.tm[p.team], d = T.dir, lv = T.lv, ab = lv.gk * (.8 + p.a.defend * .35);
   let r = p.duel; if (!r || r.o !== o || m.t - r.t > .5) r = p.duel = { o, x: b.vx, z: b.vz, f: m.rng() < .29 * Math.pow(.86 / ab, 2.4) };
@@ -2306,6 +2311,8 @@ function faceOff(m, p, o, h) {
     p.dive = { s: side, y: .2, ext: e, at, v: clamp(side * go / at, -5.5, 5.5), feet: 1 };
     p.vz = p.dive.v; p.vx = clamp((tx - d * .15 - p.x) / at, -6, 6); p.kick = null; return;
   }
+  // o atacante armou o chute de perto: arma o esquadro antes da batida, com a perna no lado mais aberto
+  if (o.kick && !o.kick.done && o.kick.kind === 'shoot' && !p.act && p.stun <= 0 && near < 4 && !beaten) { p.vx *= .3; p.vz *= .3; esquadro(p, Math.sign(dbz + b.vz * .1) || 1, .2); p.act.arm = 1; return; }
   const still = hyp(o.vx, o.vz) < 1.2 && near < 4.5;
   const q = still ? Math.max(D - .6, .55) : clamp(D - .9, .55, Math.min(D * .62, 4.4)), tx = gx + ix / D * q, tz = gz + iz / D * q, sp = Math.min(p.vtop * .95, near < 4.5 ? 5.4 + ab * 1.8 : 5 + ab * 1.1);
   let vx = (tx - p.x) * 6, vz = (tz - p.z) * 6; const l = hyp(vx, vz); if (l > sp) { vx *= sp / l; vz *= sp / l; }
@@ -2346,9 +2353,9 @@ function keeperHands(m, p) {
   // à queima-roupa ele já está de pernas e braços abertos: fecha uns 60 cm para cada lado (uma chance por chute)
   const s0 = b.shot; let wall = false;
   if (s0 && !s0.pen && s0.p.team !== p.team && !(p.dive && p.act && p.act.t > p.dive.at) && b.y < 1.25 && m.t - s0.t < .3) {
-    if (p.wallT !== s0.t) { p.wallT = s0.t; p.wall = hyp(s0.p.x - p.x, s0.p.z - p.z) < 4 && m.rng() < clamp(q * .34, .12, .5); }
-    const dz = Math.abs(b.z - p.z); wall = p.wall && Math.abs(b.x - p.x) < .3 && dz < .68;
-    if (wall && !p.act) p.act = { name: (b.z - p.z) * p.fx > 0 ? 'dive_r' : 'dive_l', t: 0, dur: .7, k: { at: .05, y: b.y, e: Math.min(.69, dz) } };
+    if (p.wallT !== s0.t) { p.wallT = s0.t; const arm = p.act && p.act.arm; p.wall = hyp(s0.p.x - p.x, s0.p.z - p.z) < (arm ? 5.5 : 4) && m.rng() < (arm ? clamp(q * ESQ_P, .2, .9) : clamp(q * .34, .12, .5)); }
+    const dz = Math.abs(b.z - p.z); wall = p.wall && Math.abs(b.x - p.x) < .3 && dz < (p.act && p.act.name === 'gkes' ? b.y < .45 ? .95 : .75 : .68);
+    if (wall && !p.act) esquadro(p, Math.sign(b.z - p.z) || 1, .08);
   }
   if (p.dive) { // distância até o segmento tronco → mãos
     const f = clamp(p.act ? p.act.t / p.dive.at : 1, 0, 1) ** 1.5, ez = p.dive.s * p.dive.ext * f, hy = lerp(1.0, p.dive.y, f), by = Math.min(1.0, lerp(1, p.dive.y, f * .8));
@@ -2381,7 +2388,7 @@ function keeperHands(m, p) {
   const catchP = clamp(1.25 - sp * .042 + q * .35 - far * .35 - (p.dive ? .1 : 0) + (duel ? .1 : 0), .02, .99);
   setOwner(m, null); touched(m, p); b.shot = null; b.target = null;
   const fist = p.act && p.act.name === 'punch';
-  const pe = p.dive && p.dive.pe && p.act && p.act.name === 'gkpe', um = p.dive && far > .7 && p.act && p.act.k && p.act.k.um;
+  const pe = p.dive && p.dive.pe && p.act && p.act.name === 'gkpe' || p.act && p.act.name === 'gkes', um = p.dive && far > .7 && p.act && p.act.k && p.act.k.um;
   if (!fist && !pe && m.rng() < catchP * (um ? .35 : 1)) { // agarra
     p.hb = [b.x - p.x, b.y, b.z - p.z]; setOwner(m, p); b.held = true; b.vx = b.vy = b.vz = b.sx = b.sy = b.sz = 0; p.gkT = 0; p.kickCd = 0;
     if (!p.dive) p.act = { name: 'catch', t: 0, dur: .6, k: { at: .05, y: p.hb[1], e: 0 } };
@@ -2389,6 +2396,7 @@ function keeperHands(m, p) {
     const s = p.dive ? p.dive.s : Math.sign(b.z - p.z) || 1, k = clamp(sp * .38, fist ? 7 : 3, 10);
     b.vx = d * k * (fist ? 1 : .15 + m.rng() * .55) * (far > .75 && m.rng() < .5 ? -1.0 : 1); b.vz = s * k * (.55 + m.rng() * .5);
     b.vy = b.y > 1.4 ? 2.5 + m.rng() * 2.5 : m.rng() * 2; b.sx = b.sy = b.sz = 0; p.kickCd = .45; m.poss = p.team;
+    if (pe && sh) { b.vz = s * clamp(sp * .4, 6, 11); b.vx = d * (.5 + m.rng() * 2.5); }      // bloqueio de perna ou de corpo: manda para o lado, longe da frente do gol
     if (sh && far > .6 && p.dive && !pe && !p.dive.feet && m.rng() < .7) {      // ponta dos dedos: a bola segue, mas por cima do travessão ou por fora da trave
       const gx = Math.max(.25, Math.abs(-d * FX - b.x)), sz = Math.sign(b.z) || s, dz = GH + .55 - Math.abs(b.z), vx = clamp(sp * .5, 5, gx / .14), t = gx / vx;
       if (b.y > 1.55 && dz > .9) { b.vx = -d * vx; b.vy = (2.95 - b.y) / t + 4.9 * t; b.vz = sz * 1.2; } else if (dz / t < 13) { b.vx = -d * vx; b.vz = sz * Math.max(2, dz / t); b.vy = Math.max(b.vy, 1); }

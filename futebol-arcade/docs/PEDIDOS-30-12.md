@@ -132,3 +132,6 @@ Medir lançamentos: `JSR=$PWD/js/ node tests/lancamentos.js <cruza|lanca> <dific
 ## Fase 2, parte 1 (v13)
 Feito: finalização assistida por região (`shotTarget`), defesa com uma mão, com o pé (`gkpe`), desvio com a ponta dos dedos e reposição com a mão (`gkmao`).
 Falta na Fase 2: voleio e chute de primeira, disputa aérea, proteção de bola, tropeços, corridas e freadas.
+
+### Ajuste do goleiro (v14)
+Esquadro (`gkes`) para chute a até 6,5 m, armado antes da batida; espacate (`gkpe`) para rasteira aberta de perto; salto para o resto. Escolha em `keeper()` e `faceOff()`, poses em `keeper3d.js`.
