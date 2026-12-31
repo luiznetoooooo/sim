@@ -782,6 +782,7 @@ function applyResult(C, fx, res) {
   if (x) { C.seca = x.goals ? 0 : seca0 + 1; C.parado = 0; } else if (u.injury) C.parado = 1;
   C.talks = C.talks.filter(t => C.week - t.w <= (t.k.slice(0, 2) === 'p:' || !TALKS[t.k] ? 0 : 4)); C.trainingLeft = 2; C.trainWeek = 0; C.bought = [];
   coachWatch(C, rep); refreshUser(C);
+  rep.achievements = checkAchievements(C); if (rep.achievements.length) { const g = rep.achievements.reduce((n, a) => n + a.xp, 0), need = 92 + Math.max(0, u.age - 22) * 6; rep.xp = (rep.xp || 0) + g; u.xp += g; while (u.xp >= need) { u.xp -= need; u.points++; rep.points = (rep.points || 0) + 1; } }
   // avanço
   const w0 = C.date, se = advance(C); if (se) { rep.seasonEnd = se; rep.news.push(...se.news); }
   const nx = nextFixture(C), gap = nx ? Math.max(1, dn(nx.date) - today) : 30; u.energy = r1(clamp(u.energy + gap * (C.plan === 'recuperacao' ? 9 : 6.8), 0, 100)); if (gap > 14) u.condition = clamp(u.condition - (gap - 14) * .4, 35, 100);
@@ -876,6 +877,31 @@ function seasonSummary(C) { const d = C.clubs[C.clubId].div, cp = C.comps[d], r 
 function knockouts(C, k) { const cp = C.comps[k]; if (!cp) return []; const by = DB().by, keys = [...new Set(cp.rounds.map(r => r.p))].filter(p => !['liga', 'grupos', 'quad'].includes(p)); return keys.map(p => ({ key: p, label: cp.rounds.find(r => r.p === p).l.replace(/ \(.*/, ''), ties: koResult(cp, p).map(t => ({ home: t.home, away: t.away, homeName: by[t.home].name, awayName: by[t.away].name, agg: t.agg || null, pens: t.pens || null, winner: t.w, isUser: t.home === C.clubId || t.away === C.clubId, legs: t.legs.map(g => ({ home: g[0], away: g[1], score: g[2] == null ? null : [g[2], g[3]] })) })) })); }
 function roundGames(C, k, n) { const r = C.comps[k] && C.comps[k].rounds[n - 1]; return r ? r.g.map((g, j) => viewFx(C, k, n - 1, j)) : []; }
 function topScorers(C, k, n) { k = k || C.clubs[C.clubId].div; const idx = pIndex(C), by = DB().by, S = C.sc[k] || {}; return Object.keys(S).map(id => { const h = id === 'user' ? [[0, C.user.name], C.clubId] : idx.get(id); return h && { id, name: h[0][1], club: by[h[1]].name, short: by[h[1]].short, clubId: h[1], goals: S[id][0], assists: S[id][1], isUser: id === 'user' }; }).filter(Boolean).sort((a, b) => b.goals - a.goals || b.assists - a.assists).slice(0, n || 20); }
+/* Conquistas: metas da carreira inteira em quatro níveis. C.conq guarda o nível já pago; carreira antiga entra com o que
+ * já fez marcado, sem prêmio retroativo (migrate). [id, nome, o que conta, metas, valor atual] */
+const NIVEL = ['Bronze', 'Prata', 'Ouro', 'Lenda'], CONQ_XP = [30, 60, 110, 200];
+const CONQ = [
+  ['gols', 'Faro de gol', 'gols marcados', [1, 25, 100, 300], t => t.goals],
+  ['assist', 'Garçom', 'assistências', [1, 15, 60, 180], t => t.assists],
+  ['jogos', 'Rodagem', 'jogos disputados', [10, 50, 150, 400], t => t.games],
+  ['titular', 'Dono da posição', 'jogos como titular', [5, 30, 100, 300], t => t.starts],
+  ['craque', 'Craque do jogo', 'vezes o melhor em campo', [1, 10, 40, 120], t => t.motm],
+  ['hat', 'Bola para casa', 'jogos com três gols ou mais', [1, 3, 10, 25], (t, C) => C.awards.filter(a => a.title === 'Hat-trick').length],
+  ['desarme', 'Ladrão de bola', 'desarmes', [10, 75, 250, 700], (t, C) => C.stats.reduce((n, s) => n + (s.tackles || 0), 0)],
+  ['passe', 'Maestro', 'passes certos', [100, 800, 3000, 9000], (t, C) => C.stats.reduce((n, s) => n + (s.passOk || 0), 0)],
+  ['titulo', 'Mão na taça', 'títulos', [1, 3, 6, 10], t => t.titles],
+  ['selecao', 'Camisa da seleção', 'jogos pela seleção', [1, 10, 40, 100], t => t.caps],
+  ['geral', 'Evolução', 'de nota geral', [65, 74, 82, 90], (t, C) => C.user.ovr],
+  ['torcida', 'Ídolo', 'de carinho da torcida', [60, 75, 88, 96], (t, C) => Math.floor(C.rel.fans)]
+];
+function achievements(C) {
+  const t = careerTotals(C);
+  return CONQ.map(q => { const v = +q[4](t, C) || 0, n = Math.max((C.conq || {})[q[0]] || 0, q[3].filter(m => v >= m).length); return { id: q[0], name: q[1], what: q[2], value: v, tier: n, tierName: n ? NIVEL[n - 1] : '', next: q[3][n] || null, xp: CONQ_XP[n] || 0 }; });
+}
+function checkAchievements(C, quieto) { // devolve as que subiram de nível agora
+  const old = C.conq || {}, out = [], now = {}; for (const a of achievements(C)) { now[a.id] = a.tier; for (let n = old[a.id] || 0; n < a.tier; n++) out.push({ id: a.id, name: a.name, tier: NIVEL[n], xp: CONQ_XP[n] }); }
+  C.conq = now; return quieto ? [] : out;
+}
 function careerTotals(C) { const o = { games: 0, starts: 0, minutes: 0, goals: 0, assists: 0, motm: 0, yellow: 0, red: 0, ratingSum: 0 }; C.stats.forEach(s => { for (const k in o) o[k] += s[k] || 0; }); o.avg = o.games ? Math.round(o.ratingSum / o.games * 100) / 100 : 0; o.titles = C.awards.filter(a => a.title === 'Campeão').length; o.caps = C.user.caps; o.capGoals = C.user.capGoals; return o; }
 const news = C => C.news.slice(); const awards = C => C.awards.slice().reverse();
 function leagues() { const d = DB(); return DIVS.map(x => ({ id: x, name: DIV_NAME[x], clubs: d.div[x].length, real: d.div[x].filter(c => c.realSquad).length })); }
@@ -901,12 +927,12 @@ function newCareer(o) {
   C.user.num = freeNum(new Set(C.sq[cid].map(p => p[2])), pos); C.contract = { clubId: cid, until: C.season + 2, salary: C.user.salary }; refreshUser(C); C.seasonOvr = C.user.ovr; newStatRow(C); buildSeason(C); setSeasonObjectives(C);
   addNews(C, 'clube', `${name} assina com o ${db.by[cid].name}`, `O ${POS_LABEL[pos].toLowerCase()} de 17 anos é a aposta da base para ${C.season}.`); return C;
 }
-function migrate(C) { if (!C || typeof C !== 'object' || C.v !== V || !C.user || !C.comps || !C.clubs) return null; for (const id in C.clubs) if (!DB().by[id]) return null; C.settings = C.settings || {}; ['talks', 'offers', 'news', 'awards', 'past', 'numAsk', 'last'].forEach(k => { C[k] = C[k] || []; }); C.out = C.out || {}; C.talkCd = C.talkCd || {}; return C; }
+function migrate(C) { if (!C || typeof C !== 'object' || C.v !== V || !C.user || !C.comps || !C.clubs) return null; for (const id in C.clubs) if (!DB().by[id]) return null; if (!C.conq) checkAchievements(C, true); C.settings = C.settings || {}; ['talks', 'offers', 'news', 'awards', 'past', 'numAsk', 'last'].forEach(k => { C[k] = C[k] || []; }); C.out = C.out || {}; C.talkCd = C.talkCd || {}; return C; }
 function setAppearance(C, app) { Object.assign(C.user.app, app); return { ok: true, msg: 'Aparência atualizada.' }; }
 function setSettings(C, s) { Object.assign(C.settings, s); return C.settings; }
 function setName(C, n) { n = String(n || '').trim().slice(0, 24); if (n.length < 2) return { ok: false, msg: 'Nome muito curto.' }; C.user.name = n; return { ok: true, msg: 'Nome atualizado.' }; }
 
-return { V, ATTRS, ATTR_LABEL, POSITIONS, POS_LABEL, DIV_NAME, newCareer, startOffers, migrate, leagues, clubById, squad, table, groups, knockouts, fixtures, nextFixture, roundGames, topScorers, selection, matchSpec, applyResult, simulateMatch,
+return { achievements, V, ATTRS, ATTR_LABEL, POSITIONS, POS_LABEL, DIV_NAME, newCareer, startOffers, migrate, leagues, clubById, squad, table, groups, knockouts, fixtures, nextFixture, roundGames, topScorers, selection, matchSpec, applyResult, simulateMatch,
   trainingPlans, setTraining, drills, train, attrCost, spendPoint, offers, acceptOffer, rejectOffer, requestTransfer, availableNumbers, numberList, requestNumber, talk, pendingTalks, news, objectives, awards, careerTotals, seasonSummary, windowInfo, formArrow, relLabels, potentialLabel, shop, buy, setAppearance, setSettings, setName, userTrust,
   money, _reset() { DBC = null; ENG = null; } };
 })();

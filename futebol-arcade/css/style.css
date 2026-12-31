@@ -384,3 +384,10 @@ svg { display: block; }
 #up button { min-height: 54px; text-align: center; font-weight: 850; font-size: 20px; background: var(--gold); color: var(--on); }
 /* redesenho da mesma tela: sem repetir a entrada */
 #app.still .screen, #app.still .screen * { animation: none; }
+
+/* conquistas: quatro divisas, como as de capitão, que se enchem a cada nível */
+#app .conq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.4rem; align-content: start; flex: 1; }
+#app .conq li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 1rem; align-items: center; padding: .9rem 0; border-top: .1rem solid rgba(244,247,238,.2); }
+#app .conq .fx { display: grid; gap: .28rem; } #app .conq .fx i { height: .55rem; transform: skewY(-14deg); background: rgba(244,247,238,.18); }
+#app .conq .n1 .fx .on { background: #c98a55; } #app .conq .n2 .fx .on { background: #d5dcdf; } #app .conq .n3 .fx .on { background: var(--gold); } #app .conq .n4 .fx .on { background: #fff; }
+#app .conq em { font-style: normal; color: var(--gold); } #app .conq .cap { margin-top: .3rem; }

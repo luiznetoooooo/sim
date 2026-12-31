@@ -726,13 +726,17 @@ function tCareer() {
     const l = safe(() => mod.Career.awards(C), [], 'awards');
     p = l.length ? `<div class="pane-h"><h2 class="d2">Prêmios</h2></div><ul class="trophies scroll">${l.map(a => `<li><span class="num">${esc(a.season || '')}</span><div><b class="d3">${esc(a.title)}</b><p class="dim">${esc(a.detail || '')}</p></div></li>`).join('')}</ul>` : `<div class="empty"><b>A estante está vazia</b>Seleção da rodada, artilharia e título vêm parar aqui.</div>`;
   }
+  if (cur === 'conq') {
+    const l = safe(() => mod.Career.achievements(C), [], 'conq'), feito = l.reduce((n, a) => n + a.tier, 0), num = v => Math.round(v).toLocaleString('pt-BR');
+    p = `<div class="pane-h"><h2 class="d2">Conquistas</h2><p class="dim">${feito} de ${l.length * 4} níveis</p></div><ul class="conq scroll" data-k="cq">${l.map(a => `<li class="n${a.tier}"><span class="fx" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= a.tier ? 'on' : ''}"></i>`).join('')}</span><div><p class="d3">${esc(a.name)}${a.tier ? ` <em>${esc(a.tierName)}</em>` : ''}</p>${a.next ? `${bar(a.value / a.next, 'cq-' + a.id, 'pt')}<p class="cap">${num(a.value)} de ${num(a.next)} ${esc(a.what)}. Vale ${a.xp} XP</p>` : `<p class="cap">Completa: ${num(a.value)} ${esc(a.what)}</p>`}</div></li>`).join('')}</ul>`;
+  }
   if (cur === 'news' && mod.Social) p = safe(() => mod.Social.html(C), '', 'social');
   if (cur === 'news' && !p) {
     const l = safe(() => mod.Career.news(C), [], 'news');
     p = l.length ? `<ul class="rows scroll" data-k="nw">${l.map(n => `<li style="padding:.7rem 0"><div style="flex:1"><p class="d3" style="font-size:1.500rem">${esc(n.title || n.text || n)}</p>${n.title && n.text ? `<p class="dim">${esc(n.text)}</p>` : ''}</div><span class="cap">${n.date ? fmtDate(n.date) : ''}</span></li>`).join('')}</ul>` : '<p class="empty"><b>Ninguém falou de você</b>Jogue bem que a imprensa aparece.</p>';
   }
   if (cur === 'offers') p = (offs.length ? `<div class="scroll offl" data-k="of">${offs.map(o => offerRow(o, 'offer', o.id)).join('')}</div>` : `<div class="empty"><b>Ninguém ligou ainda</b>Seu contrato com o ${esc(club(C.clubId).name)} vai até dezembro de ${esc((C.contract || {}).until || '')}. Nota boa em jogo grande costuma mudar isso.</div>`) + '<div class="mk-foot"><button class="btn" data-a="transfer">Pedir para sair</button></div>';
-  return rail([['stats', 'Números'], ['offers', 'Propostas', offs.length || ''], ['news', 'Notícias'], ['awards', 'Prêmios']], cur) + (cur === 'news' && mod.Social ? `<div class="pane wide"><div class="scroll" data-k="sn" style="flex:1">${p}</div></div>` : `<div class="pane">${p}</div>`);
+  return rail([['stats', 'Números'], ['offers', 'Propostas', offs.length || ''], ['news', 'Notícias'], ['conq', 'Conquistas'], ['awards', 'Prêmios']], cur) + (cur === 'news' && mod.Social ? `<div class="pane wide"><div class="scroll" data-k="sn" style="flex:1">${p}</div></div>` : `<div class="pane">${p}</div>`);
 }
 act.sn = v => { const r = safe(() => mod.Social.act(S.C, v), false, 'social.act'); if (r) hub(); save(); };
 act.offer = id => {
@@ -830,7 +834,7 @@ function vPost() {
   const best = (R.players || []).filter(p => p.rating).sort((x, y) => y.rating - x.rating)[0];
   const verdict = rating == null ? 'Você não entrou em campo' : rating >= 8.5 ? 'Acabou com o jogo' : rating >= 7.5 ? 'Jogou muito' : rating >= 6.5 ? 'Fez o seu papel' : rating >= 5.5 ? 'Sumiu do jogo' : 'Dia para esquecer';
   const rd = rep.relDelta || {}, gains = Object.entries(rep.attrGains || {}).filter(e => ATTRN[e[0]] && Math.abs(e[1]) >= .05), objs = rep.objectives || [], news = rep.news || [];
-  const notes = [rep.injury && ['bad', 'Lesão: ' + rep.injury.name + (rep.injury.until ? ', volta em ' + fmtDate(rep.injury.until) : '')], rep.suspension && ['bad', rep.suspension], rep.calledUp && ['good', typeof rep.calledUp === 'string' ? rep.calledUp : rep.calledUp.text || rep.calledUp.title || 'Você foi convocado para a seleção'], (rep.offers || []).length && ['good', rep.offers.length > 1 ? rep.offers.length + ' clubes fizeram proposta' : 'Proposta: ' + rep.offers[0].name]].filter(Boolean);
+  const notes = [...(rep.achievements || []).map(a => ['good', `Conquista: ${a.name}, nível ${a.tier}. +${a.xp} XP`]), rep.injury && ['bad', 'Lesão: ' + rep.injury.name + (rep.injury.until ? ', volta em ' + fmtDate(rep.injury.until) : '')], rep.suspension && ['bad', rep.suspension], rep.calledUp && ['good', typeof rep.calledUp === 'string' ? rep.calledUp : rep.calledUp.text || rep.calledUp.title || 'Você foi convocado para a seleção'], (rep.offers || []).length && ['good', rep.offers.length > 1 ? rep.offers.length + ' clubes fizeram proposta' : 'Proposta: ' + rep.offers[0].name]].filter(Boolean);
   const nums = played ? [['Minutos', u.minutes], ['Gols', u.goals], ['Assistências', u.assists], ['Chutes no gol', u.sot != null ? u.sot + ' de ' + u.shots : null], ['Passes certos', u.passOk != null ? u.passOk + ' de ' + u.passes : null], ['Desarmes', u.tackles], ['Interceptações e cortes', u.intercepts != null ? u.intercepts + (u.cuts || 0) : null], ['Passes decisivos', u.key]].filter(x => x[1] != null) : [];
   // o que pesou na nota para a posição (Rating.whyList)
   const why = played && Array.isArray(u.why) ? u.why : [];

@@ -146,3 +146,6 @@ Teste: `JSR=<pasta js>/ node tests/conducao.js` (coluna "mudou sem toque" deve s
 
 ## v17
 Entrevista: fundo e figurantes desfocados na placa de vídeo (`desenha` em `interview.js`), porque `ctx.filter` não existe no Safari. Comemorações: `soltaBracos` em `players3d.js` (punho, cotovelo e balanço) e fim dos gestos de abraço no ar. Condução: a perna entra e sai da passada com o joelho dobrado (`toque`).
+
+## v18
+Conquistas: 12 metas com quatro níveis (`CONQ` em `career.js`), XP ao subir, aviso no pós-jogo e aba em Carreira. Falta da Fase 3: menu no estilo FC Mobile (confirmar antes, substitui o atual) e desafios semanais.
