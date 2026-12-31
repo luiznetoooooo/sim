@@ -209,7 +209,7 @@
     let w = null, dead = false, answered = 0, wake = null;
     const done = new Promise(res => { wake = res; }), quit = sk => { if (dead) return; dead = true; document.removeEventListener('keydown', key, true); wake({ answered, skipped: !!sk }); };
     const wait = ms => new Promise(r => setTimeout(r, ms));
-    try { await window.Players3D.load(); if (!dead) w = world({ el, ref: o.ref, kit: o.kit || {}, low: o.low, who, palco }); window.Interview._w = w; } catch (e) { el.classList.add('flat'); if (window.console) console.warn('entrevista sem 3D:', e && e.message); }
+    try { await window.Players3D.load(); if (!dead) { const arg = { el, ref: o.ref, kit: o.kit || {}, low: o.low, who, palco, clube: o.clube }; w = window.Historia ? window.Historia.mundo(arg) : world(arg); } window.Interview._w = w; } catch (e) { el.classList.add('flat'); if (window.console) console.warn('entrevista sem 3D:', e && e.message); }
     el.insertAdjacentHTML('beforeend', `<header class="iv-top"><b>${PALCO[palco]}</b><span class="iv-n"></span><button class="iv-skip">Pular entrevista</button></header><section class="iv-box" aria-live="polite"></section>`);
     const ld = el.querySelector('.iv-load'); if (ld) ld.classList.add('out');
     const box = el.querySelector('.iv-box'), num = el.querySelector('.iv-n'), cut = (n, a, L, F) => w && w.shot(n, a, L, F);

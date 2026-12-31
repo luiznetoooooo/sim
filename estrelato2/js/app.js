@@ -582,7 +582,7 @@ let onAir = false;
 async function interview(next) {
   const qs = pressTalks(); if (!window.Interview || !qs.length || onAir) return false;
   onAir = true; closeSheet(); hero.pause();
-  try { await window.Interview.play({ root: stage(), palco: qs[0].palco, ref: S.C.user, kit: kitOf(club(S.C.clubId)), questions: qs, low: settings().quality === 'baixa', say: id => { const r = safe(() => mod.Career.talk(S.C, id), {}, 'talk'); save(); return r; } }); }
+  try { await window.Interview.play({ root: stage(), palco: qs[0].palco, clube: club(S.C.clubId).name, ref: S.C.user, kit: kitOf(club(S.C.clubId)), questions: qs, low: settings().quality === 'baixa', say: id => { const r = safe(() => mod.Career.talk(S.C, id), {}, 'talk'); save(); return r; } }); }
   catch (e) { errors.push('entrevista ' + e.message); }
   onAir = false; next(); return true;
 }
