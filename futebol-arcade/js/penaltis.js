@@ -8,7 +8,7 @@ const T = { me: null, foe: null, lado: 0, div: 'A' };                 // times e
 let r = { v: 0, d: 0 }; try { r = Object.assign(r, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* sem armazenamento: vale só nesta visita */ }
 const conta = v => { r[v ? 'v' : 'd']++; try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) { /* idem */ } };
 const lista = d => Career.clubsIn(d).sort((a, b) => a.name.localeCompare(b.name, 'pt'));
-function abre(clubId) {                                               // começa com o seu clube, se houver carreira
+function abre(clubId) {                                               // só ao entrar na tela: começa com o seu clube
   if (!T.me) T.me = clubId && Career.clubDiv(clubId) ? clubId : lista('A')[0].id;
   if (!T.foe || T.foe === T.me) T.foe = lista(Career.clubDiv(T.me)).find(c => c.id !== T.me).id;
   T.div = Career.clubDiv(T.lado ? T.foe : T.me);
@@ -21,7 +21,7 @@ function pick(v) {
 }
 function tab(ui) {
   const at = T.lado ? T.foe : T.me, lado = (id, i) => { const c = ui.club(id); return `<button class="pk-t" data-a="psel" data-v="l:${i}" aria-pressed="${T.lado === i}"><small>${i ? 'Adversário' : 'Seu time'}</small>${ui.kitSVG(ui.kitOf(c))}<b class="ell">${esc(c.name)}</b></button>`; };
-  return `<div class="tr pk"><div class="tr-l"><p class="tr-n">${T.lado ? 'Escolha o adversário' : 'Escolha o seu time'}</p><div class="seg">${Object.keys(DIV).map(d => `<button data-a="psel" data-v="d:${d}" aria-label="${DIV[d]}" aria-pressed="${T.div === d}">${d}</button>`).join('')}</div>
+  return `<div class="tr pk"><div class="tr-l"><p class="tr-n">${T.lado ? 'Escolha o adversário' : 'Escolha o seu time'}</p><div class="seg">${Object.keys(DIV).map(d => `<button data-a="psel" data-v="d:${d}" aria-pressed="${T.div === d}">${DIV[d]}</button>`).join('')}</div>
       <ul class="tr-list scroll" data-k="pk${T.lado}${T.div}">${lista(T.div).map(c => `<li><button data-a="psel" data-v="c:${c.id}" aria-pressed="${c.id === at}"><i class="pk-c" style="--a:${esc(ui.kitOf(ui.club(c.id)).shirt || '#fff')}"></i><span class="ell">${esc(c.name)}</span></button></li>`).join('')}</ul></div>
     <div class="tr-c"><div class="pk-v">${lado(T.me, 0)}<em>x</em>${lado(T.foe, 1)}</div>
       <div class="tr-i"><div><p>São cinco cobranças para cada lado. Você bate as do seu time e comanda o goleiro nas do adversário.</p>${r.v + r.d ? `<p class="tr-at"><b>${r.v}</b> ${r.v === 1 ? 'vitória' : 'vitórias'} e <b>${r.d}</b> ${r.d === 1 ? 'derrota' : 'derrotas'}</p>` : ''}</div>
@@ -54,7 +54,7 @@ function create() {
     S.r = Engine.penalti(m, S.vez, eu ? u : foes[S.res[1].length % foes.length]);
     // sem espera: todos já nas posições da cobrança
     for (const q of m.players) if (q.onPitch && q.set) { q.x = q.tx; q.z = q.tz; } S.r.t = eu ? 1.6 : .2; m.cut++;
-    S.t = 0; S.shotT = -1; S.state = 'jogo'; S.fixo = null; { const e = $('.tr-flash'); if (e) e.className = 'tr-flash'; } if (root()) root().classList.toggle('pk-gk', !eu); painel();
+    S.t = 0; S.shotT = -1; S.tocou = -1; S.state = 'jogo'; S.fixo = null; { const e = $('.tr-flash'); if (e) e.className = 'tr-flash'; } if (root()) root().classList.toggle('pk-gk', !eu); painel();
   }
   function venceu() {                                        // null enquanto a disputa está viva
     const [a, b] = [S.res[0].length, S.res[1].length], g = [gols(0), gols(1)];
@@ -69,6 +69,7 @@ function create() {
   function step(dt) {
     if (over) return; m.clk = 0; m.lostT = 0; const b = m.ball, news = m.log.slice(logI).map(e => e.type); logI = m.log.length; S.t += dt;
     if (S.state === 'fim') {
+      m.uq = null; if (m.restart && m.restart !== S.r) { m.restart.userTakes = true; m.restart.wait = 0; }      // lance decidido: ninguém cobra lateral nem escanteio
       if (S.wait < 1.75) { const f = S.fest; if (f.p && !f.p.act) { f.p.act = { name: f.n, t: 0, dur: 3 }; } if (f.q && !f.q.act) f.q.act = { name: 'sad', t: 0, dur: 3 }; }
       if (S.wait < 1.6) { S.fixo = S.fixo || [u, gks[0], gks[1]].map(p => [p, p.x, p.z]); for (const [p, x, z] of S.fixo) { p.x = x; p.z = z; p.vx = p.vz = 0; } }      // lance decidido: ninguém sai correndo
       S.wait -= dt; if (S.wait > 0) return; const v = venceu(); if (v != null) return acaba(v); S.vez = 1 - S.vez; arma(); return;
@@ -77,8 +78,12 @@ function create() {
     if (S.vez === 1 && !b.shot && S.shotT < 0) { const k = gks[0]; k.x = -m.tm[0].dir * 52.2; k.z = k.vx = k.vz = 0; }      // na linha até a batida: o direcional só escolhe o lado
     if (S.shotT < 0 && (news.includes('shot') || b.shot)) S.shotT = S.t;
     const gk = gks[1 - S.vez];
+    if (S.shotT >= 0) for (const p of m.players) if (p.onPitch && p.line !== 'G') { p.stun = Math.max(p.stun, .4); p.vx = p.vz = 0; }   // não há rebote na disputa
+    if (news.includes('save') && S.tocou < 0) S.tocou = S.t;
+    // o toque do goleiro não decide: só vale como defesa quando a bola para nas mãos, volta ou não entra
     if (m.phase === 'goal') fecha(true, 'Gol!');
-    else if (news.includes('save') || b.held && b.owner === gk) fecha(false, S.vez ? 'Defendeu!' : 'O goleiro pegou');
+    else if (b.held && b.owner === gk || S.tocou >= 0 && (m.tm[S.vez].dir * b.vx < -.3 || m.phase !== 'play' || S.t - S.tocou > 1.2)) fecha(false, S.vez ? 'Defendeu!' : 'O goleiro pegou');
+    else if (S.tocou >= 0) return;
     else if (S.shotT >= 0 && (m.phase !== 'play' && m.phase !== 'deadball' || m.restart && m.restart !== S.r || S.t - S.shotT > 1.9)) fecha(false, news.includes('post') || b.hitPost ? 'Na trave!' : 'Para fora!');
   }
   function acaba(v) {

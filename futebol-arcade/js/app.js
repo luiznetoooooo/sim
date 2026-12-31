@@ -557,10 +557,10 @@ act.plan = v => { safe(() => mod.Career.setTraining(S.C, v), 0, 'setTraining'); 
 act.drill = v => { const r = safe(() => mod.Career.train(S.C, v), { msg: 'Treino indisponível.' }, 'train'); save(); hub(); toast(esc(r.msg) + gainsTxt(r.gains)); };
 // disputa de pênaltis: modo da abertura, sem ligação com a carreira
 function vPens() {
-  S.view = 'pens'; hero.pause(); S.C = null; Penaltis.abre(S.saved && S.saved.clubId);
+  S.view = 'pens'; hero.pause(); S.C = null;
   draw(`<section class="screen liso pens"><header class="mk-top"><button class="back" data-a="modos" aria-label="Voltar">${I.back}</button><h1 class="d2">Pênaltis</h1></header>${Penaltis.tab({ club, kitSVG, kitOf })}</section>`, 'pens'); scrollHints();
 }
-act.pens = vPens; act.modos = () => { S.view = 'open'; vOpen(); };
+act.pens = () => { Penaltis.abre(S.saved && S.saved.clubId); vPens(); }; act.modos = () => { S.view = 'open'; vOpen(); };
 act.psel = v => { Penaltis.pick(v); vPens(); };
 act.pplay = async () => {
   if (playing) return; playing = true; let out = null, args = null; const sv = S.saved;
