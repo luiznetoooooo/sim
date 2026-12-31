@@ -21,7 +21,7 @@ function pick(v) {
 }
 function tab(ui) {
   const at = T.lado ? T.foe : T.me, lado = (id, i) => { const c = ui.club(id); return `<button class="pk-t" data-a="psel" data-v="l:${i}" aria-pressed="${T.lado === i}"><small>${i ? 'Adversário' : 'Seu time'}</small>${ui.kitSVG(ui.kitOf(c))}<b class="ell">${esc(c.name)}</b></button>`; };
-  return `<div class="tr pk"><div class="tr-l"><p class="tr-n">${T.lado ? 'Escolha o adversário' : 'Escolha o seu time'}</p><div class="seg">${Object.keys(DIV).map(d => `<button data-a="psel" data-v="d:${d}" aria-pressed="${T.div === d}">${DIV[d]}</button>`).join('')}</div>
+  return `<div class="tr pk"><div class="tr-l"><p class="tr-n">${T.lado ? 'Escolha o adversário' : 'Escolha o seu time'}</p><div class="seg">${Object.keys(DIV).map(d => `<button data-a="psel" data-v="d:${d}" aria-pressed="${T.div === d}">${d}</button>`).join('')}</div>
       <ul class="tr-list scroll" data-k="pk${T.lado}${T.div}">${lista(T.div).map(c => `<li><button data-a="psel" data-v="c:${c.id}" aria-pressed="${c.id === at}"><i class="pk-c" style="--a:${esc(ui.kitOf(ui.club(c.id)).shirt || '#fff')}"></i><span class="ell">${esc(c.name)}</span></button></li>`).join('')}</ul></div>
     <div class="tr-c"><div class="pk-v">${lado(T.me, 0)}<em>x</em>${lado(T.foe, 1)}</div>
       <div class="tr-i"><div><p>São cinco cobranças para cada lado. Você bate as do seu time e comanda o goleiro nas do adversário.</p>${r.v + r.d ? `<p class="tr-at"><b>${r.v}</b> ${r.v === 1 ? 'vitória' : 'vitórias'} e <b>${r.d}</b> ${r.d === 1 ? 'derrota' : 'derrotas'}</p>` : ''}</div>

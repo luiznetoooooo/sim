@@ -1,6 +1,6 @@
 /* Patrocínios do jogo. TODAS as marcas são fictícias. Para trocar uma marca, mude só este arquivo:
- * placas do campo, painéis de entrevista, cenas, camisas e nomes de copa leem daqui.
- * [nome, slogan, cor do fundo, cor da letra, nome curto para a camisa] */
+ * placas do campo, painéis de entrevista, e cenas de premiação leem daqui.
+ * [nome, slogan, cor do fundo, cor da letra, nome curto para os painéis] */
 window.PATROCINIOS = {
   marcas: [
     ['ZUMBRA', 'ENERGÉTICO', '#101014', '#d7ff1e', 'ZUMBRA'], ['BANCO LUMIVO', 'a sua conta em campo', '#4b1fa8', '#ffffff', 'LUMIVO'],
@@ -9,5 +9,4 @@ window.PATROCINIOS = {
     ['FIBRALUX', 'INTERNET', '#0a0f2c', '#38d6ff', 'FIBRALUX'], ['CAFÉ BRAVILHO', 'torrado no capricho', '#4a2412', '#ffe2b0', 'BRAVILHO'],
   ],
   painel: [0, 1, 3, 6, 7, 5],                 // marcas dos painéis de entrevista e premiação
-  camisa: {},                                 // patrocínio fixo de um clube: { idDoClube: índice da marca }. Sem isso, sorteia um para sempre
 };

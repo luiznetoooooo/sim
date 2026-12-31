@@ -2,7 +2,7 @@
  * Só visual: não mexe na física. Clima.chove(opts, st) -> bool ; Clima.cria(scene, {quality, chuva}) -> {update(dt, camera, m), dispose()} */
 const Clima = (() => {
 'use strict';
-const GOTAS = { baixa: 600, media: 1100, alta: 1800, ultra: 2600 };
+const GOTAS = { baixa: 900, media: 1800, alta: 3200, ultra: 4400 };
 function chove(opts, st) {
   if (opts.drill || st.clima === 'seco') return false; if (st.clima === 'chuva') return true;
   let h = 0; for (const c of String(opts.fixtureId || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return !!opts.fixtureId && h % 100 < 18;

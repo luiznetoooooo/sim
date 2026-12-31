@@ -14,6 +14,9 @@ const TIMES = {
   noite: { sun: [.34, .86, .38], sunC: '#f6f9ff', sunI: 1.75, sky: '#d6e4ff', gnd: '#5a6650', hemiI: .46, exp: .68,
            top: '#04070f', hor: '#141d30', cloud: .1, fog: '#1c2536', fogD: .0012, led: 1.15, lamp: 1, amb: [.34, .37, .44], csun: .28 },
 };
+// chuva: céu fechado, sol fraco e mais névoa; 'molhado' vale para o estádio que está sendo montado
+const CHUVA = { dia: { sunC: '#e8eef4', sunI: 1.15, sky: '#c6d0da', hemiI: 1.05, top: '#7c8894', hor: '#aeb8c0', cloud: 1, fog: '#a9b3bb', fogD: .0034, csun: .35, lamp: .75, led: 1 }, noite: { fogD: .0032, hor: '#1d2736', sunI: 1.6 } };
+let molhado = false;
 const QUAL = { // povo: detalhe das pessoas 3D; tufos: grama em volume perto da câmera; fx: feixes e papel picado
   baixa: { crowd: 12000, seg: 2, flags: 14, tex: .5, shadow: 0, aniso: 2, net: 10, povo: 0, tufos: 0, fx: 0 },
   media: { crowd: 20000, seg: 2, flags: 34, tex: .5, shadow: 0, aniso: 4, net: 14, povo: 1, tufos: 60, fx: 1 },
@@ -206,7 +209,7 @@ function buildPitch(cx) {
   const mat = cx.own(new T.MeshLambertMaterial({ color: 0xffffff }));
   mat.color.setScalar(cx.time === 'noite' ? 1.5 : cx.time === 'tarde' ? 1.35 : 1);   // campo legível fora do sol do meio-dia
   const U = { tGrass: { value: grass }, tNoise: { value: cx.noise }, tBake: { value: bake }, uPlain: { value: pl.lv === 1 ? 1 : 0 }, uCruz: { value: pl.lv > 2 ? 1 : 0 },
-    uWet: { value: cx.time === 'noite' ? new T.Color(.030, .036, .036) : lin(tm.sky).multiplyScalar(cx.time === 'dia' ? .018 : .025) } };
+    uWet: { value: cx.time === 'noite' ? new T.Color(.030, .036, .036) : lin(tm.sky).multiplyScalar(cx.time === 'dia' ? .018 : .025) } }; if (molhado) U.uWet.value.multiplyScalar(3.2);
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;');
@@ -728,7 +731,7 @@ function buildLights(cx) {
 
 // ---------- montagem ----------
 function build(scene, renderer, o) {
-  o = o || {}; const time = TIMES[o.time] ? o.time : 'dia', q = QUAL[o.quality] || QUAL.media, tm = TIMES[time], cap = o.capacity || 30000;
+  o = o || {}; molhado = !!o.chuva; const time = TIMES[o.time] ? o.time : 'dia', q = QUAL[o.quality] || QUAL.media, tm = molhado ? Object.assign({}, TIMES[time], CHUVA[time === 'noite' ? 'noite' : 'dia']) : TIMES[time], cap = o.capacity || 30000;
   const defKit = { shirt: '#c0c4c8', shirt2: '#ffffff', pattern: 'solid' }, norm = c => Object.assign({ name: 'Time', short: 'TIM' }, c, { kits: c && c.kits && c.kits.length ? c.kits : [c && c.kit || defKit] });
   const home = norm(o.home), away = norm(o.away), pl = planFor(cap), group = new T.Group(); group.name = 'estadio'; scene.add(group);
   const owned = [], L = new T.Vector3(...tm.sun); if (time === 'tarde' && pl.lv > 2) L.y = .74; L.normalize(); // em arena fechada o sol precisa entrar no campo

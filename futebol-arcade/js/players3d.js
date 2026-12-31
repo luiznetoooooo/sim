@@ -16,7 +16,7 @@
     { tex: 'skinDark', tint: '#ffffff', lift: 0.05 }
   ];
   var VARIANTS = [[0, 3, 6], [0, 3, 6, 5], [2, 5, 3, 0], [2, 7, 5, 1], [1, 7, 4, 2], [4, 1, 7]];
-  var HAIRCOL = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#cfa763', '#8f8a84', '#e9e2cf', '#a3281c', '#2352c9', '#d8579f'];
+  var HAIRCOL = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#a98750', '#8f8a84', '#e9e2cf', '#a3281c', '#2352c9', '#d8579f'];
   var DYE = { 6: 1.25, 7: 1.3, 8: 1.3, 9: 1.25 };   // tintas: mais claras que os tons naturais
   // estilos: 0 raspado, 1 máquina, 2 curto, 3 topete, 4 penteado p/ trás, 5 franja lateral, 6 black, 7 tranças nagô, 8 coque/rabo, 9 longo
   var HAIR = [
@@ -99,7 +99,7 @@
   // Ossos só do pano: meio giro de ombro (22, 23) e de coxa (24, 25). A dobra é repartida em duas: o ombro não afina e a lateral não vira asa.
   // 26 a 29: a barra na coxa (inteira e meio giro), que escorrega um pouco para baixo quando o joelho sobe e cobre a virilha.
   var NX = 30, HALF = [[22, CHEST, 7], [23, CHEST, 11], [24, HIPS, 14], [25, HIPS, 18]];
-  var CUFF = 0.195, HEMY = 0.868, topoC = {}, fitC = {};   // punho (m a partir do ombro) e altura da barra
+  var CUFF = 0.195, HEMY = 0.915, topoC = {}, fitC = {};   // punho (m a partir do ombro) e altura da barra
   var HEMB = { 14: 26, 18: 27, 24: 28, 25: 29 };
   // no esqueleto eles ficam depois dos ossos dos dedos (FB); aqui, logo depois dos 22
   function cid(b) { return b < NB ? b : b - FB; }
@@ -517,9 +517,9 @@
     if (hd.corn) { x.drawImage(tinted('corn', dark, HW, size), 0, 0); }
     else { x.globalAlpha = hd.scalp; x.drawImage(tinted('scalp', dark, HW, size), 0, 0); if (hd.scalp > 0.6) { x.globalAlpha = hd.mesh ? 0.9 : 0.45; x.drawImage(tinted('scalp', dark, HW, size), 0, 0); } x.globalAlpha = 1; }
     if (L.beard === 3) { x.globalAlpha = 0.75; x.drawImage(tinted('beard1', shade(dark, 0.9), HW, size), 0, 0); x.globalAlpha = 1; }   // por baixo da barba cheia: fecha a falha sobre o lábio
-    if (L.beard) { x.globalAlpha = [0, 0.62, 0.8, 0.85, 0.85, 0.85, 0.85][L.beard]; x.drawImage(tinted('beard' + L.beard, shade(dark, 0.9), HW, size), 0, 0); x.globalAlpha = 1; }
-    if (L.beard && L.beard < 5) { // bigode: fios até a borda do lábio
-      var rb = rng(L.seed + 7), nb = [0, 90, 420, 520, 520][L.beard]; x.save(); x.scale(k, k); x.strokeStyle = shade(dark, 0.9); x.lineWidth = 1.1;
+    if (L.beard) { x.globalAlpha = [0, 0.5, 0.8, 0.85, 0.85, 0.85, 0.85][L.beard]; x.drawImage(tinted('beard' + L.beard, shade(dark, 0.9), HW, size), 0, 0); x.globalAlpha = 1; }
+    if (L.beard > 1 && L.beard < 5) { // bigode: fios até a borda do lábio
+      var rb = rng(L.seed + 7), nb = [0, 0, 420, 520, 520][L.beard]; x.save(); x.scale(k, k); x.strokeStyle = shade(dark, 0.9); x.lineWidth = 1.1;
       for (var fi = 0; fi < nb; fi++) { var fy = (rb() + rb() - 1) * 40, fa = Math.abs(fy) / 40, fx = 374 + 7 * fa * fa + rb() * (27 - 9 * fa); x.globalAlpha = 0.25 + 0.4 * rb(); x.beginPath(); x.moveTo(fx, 512 + fy); x.lineTo(fx + 5 + rb() * 3, 512 + fy * 1.07 + rb() * 2 - 1); x.stroke(); }
       x.restore();
     }
@@ -610,14 +610,13 @@
     var c = canvas(size), x = c.getContext('2d'), k = size / 1024; x.drawImage(kitBaseCache[bk], 0, 0); x.save(); x.scale(k, k);
     var num = kit.num || (lum(kit.shirt || '#fff') > 0.5 ? '#111111' : '#ffffff'), a = kit.shirt || '#fff', edge = Math.abs(lum(num) - lum(a)) < 0.3 || (kit.pattern && kit.pattern !== 'solid' && kit.pattern !== 'sleeves') ? (lum(num) > 0.5 ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.85)') : null;
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; var kx = x, FK = measure(o.longa ? 'long' : 'shirt', 0);
-    function txt(s, cx, cy, px, mw, sx) { var cv = canvas(Math.ceil(mw * 2 + px * 0.5), Math.ceil(px * 2.8)), x = cv.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.scale(2, 2); x.save(); x.translate(cv.width / 4, cv.height / 4); x.font = '900 ' + px + 'px "Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif'; var w = x.measureText(s).width * (sx || 1); x.scale((w > mw ? mw / w : 1) * (sx || 1), 1); if (edge) { x.strokeStyle = edge; x.lineWidth = Math.max(3, px * 0.07); x.strokeText(s, 0, 0); } x.fillStyle = num; x.fillText(s, 0, 0); x.restore(); var tb = cy > 500; decal(kx, tb ? FK.L : FK.P, tb ? FK.LU : FK.U, tb ? FK.LI : FK.I, cv, cx, cy, Math.max(45, px * 0.6), cx > 400 && cx < 800); cv.width = cv.height = 1; }
+    function txt(s, cx, cy, px, mw, sx, raio) { var cv = canvas(Math.ceil(mw * 2 + px * 0.5), Math.ceil(px * 2.8)), x = cv.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.scale(2, 2); x.save(); x.translate(cv.width / 4, cv.height / 4); x.font = '900 ' + px + 'px "Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif'; var w = x.measureText(s).width * (sx || 1); x.scale((w > mw ? mw / w : 1) * (sx || 1), 1); if (edge) { x.strokeStyle = edge; x.lineWidth = Math.max(3, px * 0.07); x.strokeText(s, 0, 0); } x.fillStyle = num; x.fillText(s, 0, 0); x.restore(); var tb = cy > 500; decal(kx, tb ? FK.L : FK.P, tb ? FK.LU : FK.U, tb ? FK.LI : FK.I, cv, cx, cy, raio || Math.max(45, px * 0.6), cx > 400 && cx < 800); cv.width = cv.height = 1; }
     if (o.num != null && o.num !== '') {
       txt(String(o.num), 600, 214, 190, 220, 0.88);
       txt(String(o.num), 143, 126, 54, 62);
       var ns = kit.shorts || '#fff'; x.save(); var n0 = num; if (Math.abs(lum(num) - lum(ns)) < 0.3) num = lum(ns) > 0.5 ? '#1a1a1a' : '#ffffff'; edge = null; txt(String(o.num), 122, 690, 46, 56); num = n0; x.restore();
     }
     if (o.name) { if (kit.pattern === 'solid' || !kit.pattern || kit.pattern === 'sleeves') edge = null; else edge = lum(num) > 0.5 ? 'rgba(0,0,0,.9)' : 'rgba(255,255,255,.95)'; if (Math.abs(lum(num) - lum(a)) < 0.25) num = lum(a) > 0.5 ? '#111' : '#fff'; txt(o.name, 600, 98, 36, 168); }
-    if (kit.patro) { var e0 = edge; edge = kit.pattern && kit.pattern !== 'solid' && kit.pattern !== 'sleeves' ? (lum(num) > 0.5 ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.9)') : null; txt(kit.patro, 205, 196, 34, 150); edge = e0; }      // patrocínio na frente (data/patrocinios.js)
     // escudo genérico (sem marca de clube)
     x.fillStyle = num; x.globalAlpha = 0.9; x.beginPath(); x.moveTo(258, 96); x.lineTo(282, 96); x.lineTo(282, 112); x.quadraticCurveTo(280, 124, 270, 129); x.quadraticCurveTo(260, 124, 258, 112); x.closePath(); if (!o.ref) x.fill(); x.globalAlpha = 1;
     if (o.glove) { x.fillStyle = o.glove; x.fillRect(0, 900, 720, 124); x.fillStyle = 'rgba(0,0,0,.22)'; for (var g = 0; g < 18; g++) x.fillRect(g * 20, 900, 3, 124); }
@@ -838,7 +837,8 @@
     var S = { ph: (L.seed % 100) / 100, idle: (L.seed % 77) / 77, v: 0, yaw: null, rel: 0, lean: 0, pitch: 0, hy: 0, hp: 0, actW: 0, actClip: null, actPh: 0, actMir: false, actUpper: false, actN: null, lod: -1, frame: L.seed % 6, acc: 0, turn: 0, rdy: 0, ps: 0, pb: 0, ws: 0, wb: 0, sm: false, back: false, tr: null, trP: 0, vm: 0, a2: 0, cd: 0 };
     var e1 = rng(L.seed ^ 0x5bd1), est = { solto: e1() * 0.24, abre: (e1() - 0.35) * 0.075, cot: (e1() - 0.5) * 0.2, f: e1() * 6.28 }; S.bola = 0; // jeito de cada um: amplitude, abertura e cotovelo
     var hand = { t: 0, want: null, from: null, cur: null }, In = new Inertia(), P = new Pose(), cur = new Pose(), first = true, lx = null, lz = null, foot = ref.foot === 'L';
-    function setLod(l) { if (S.lod === l) return; S.lod = l; if (D.face) { if (l === 0 && !mFace) mkFace(); if (mFace) { mFace.visible = l === 0; if (l) mBoca.visible = false; } } for (var i = 0; i < meshes.length; i++) meshes[i].geometry = geometry(meshes[i].userData.names, l, V); if (pn) { var pc = panoC[kitNames[0] + l]; pn.pTex.value = pc.tex; pn.pN.value = pc.n; } mKit.normalMap && (mKit.normalScale.setScalar(l > 1 ? 0.6 : 1.1)); }
+    function setLod(l) { if (S.lod === l) return; S.lod = l; var c = l === 1 && q.fino && D.face ? 0 : l;      // à meia distância a cabeça e a pele continuam completas: a versão reduzida entorta a boca
+      if (D.face) { if (c === 0 && !mFace) mkFace(); if (mFace) { mFace.visible = c === 0; if (l) mBoca.visible = false; } } for (var i = 0; i < meshes.length; i++) { var nn = meshes[i].userData.names; meshes[i].geometry = geometry(nn, nn === skinNames || nn[0] === hairName ? c : l, V); } if (pn) { var pc = panoC[kitNames[0] + l]; pn.pTex.value = pc.tex; pn.pN.value = pc.n; } mKit.normalMap && (mKit.normalScale.setScalar(l > 1 ? 0.6 : 1.1)); }
 
     function pose(p, m, dt) {
       var v = Math.hypot(p.vx || 0, p.vz || 0), fx = p.fx, fz = p.fz; if (fx == null || (fx === 0 && fz === 0)) { fx = 0; fz = 1; }

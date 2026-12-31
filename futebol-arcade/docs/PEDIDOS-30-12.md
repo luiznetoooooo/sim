@@ -165,3 +165,9 @@ Arrancada e freada (clipes `burst` e `brake`) agora também com a bola, e giro c
 - Início enxuto: jogador, próximo jogo e atalhos (Desafios, Objetivos, Evoluir, Propostas, Recados). Detalhes na aba Carreira.
 - Barra de abas embaixo, visual novo em `css/menu.css`.
 - Desafios que trocam a cada quatro rodadas, com XP, dinheiro e um ponto extra por completar os três.
+
+## v22: relatório implementado (31/12)
+Pênaltis; recepção, desmarques, vantagem; dribles (elástico, carretilha, roleta); goleiro corta cruzamento; Libertadores e Sul-Americana; História em capítulos; chuva; visual por jogador.
+Pedido de última hora: carta do jogador retirada, camisa mais curta (HEMY .915), cabeça completa até a distância média (LOD).
+Patrocínio na camisa foi testado e retirado: o texto entorta no peito. As marcas ficam em `js/data/patrocinios.js`.
+Fora: liga europeia, estaduais jogáveis, seleção jogável, quedas novas, comemorações sem deslize. Testes em `testes/` (caminhos do ambiente de trabalho).

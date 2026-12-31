@@ -2360,6 +2360,21 @@ function keeper(m, p, h) {
     }
   }
   if (usr && m.input && hyp(m.input.mx, m.input.mz) > .2) { accel(p, m.input.mx * p.vtop * .75, m.input.mz * p.vtop * .75, h, 1); turnBody(p, b.x - p.x, b.z - p.z, 8, h); return; }
+  // cruzamento alto na pequena área: sai para cortar se chega antes de todo mundo
+  if (m.phase === 'play' && !b.owner && b.kick && b.kick.team !== p.team && !b.shot && b.y > 1 && !usr) {
+    if (p.saiT !== b.kick.t) { p.saiT = b.kick.t; p.sai = m.rng() < clamp(.25 + p.a.defend * .45 * lv.gk + p.a.physical * .1, .3, .85); p.saiE = (m.rng() - .5) * .5 / lv.gk; }
+    if (p.sai && m.t - b.kick.t > .3) {
+      const P = m.pred, i0 = predIdx(m, 0); let best = null;
+      for (let i = i0; i < PN; i += 2) { const y = P.y[i], up = d * P.x[i] + FX; if (up < .4 || up > 9 || Math.abs(P.z[i]) > 9.5) continue; if (y > 2.65 || y < 1.2) continue;
+        const t = (i - i0) * PH, l = Math.max(0, hyp(P.x[i] - p.x, P.z[i] - p.z) - .45); if (l / (p.vtop * .92) + .15 > t + p.saiE) continue;
+        let q = 0; for (const o of m.tm[1 - p.team].on) if (hyp(o.x - P.x[i], o.z - P.z[i]) / 7 + .1 < t - .55) q++; best = { x: P.x[i], z: P.z[i], y, t, q }; break; }
+      if (best && best.q < 3) {
+        const l = hyp(best.x - p.x, best.z - p.z) || 1, v = Math.min(p.vtop, l / Math.max(.08, best.t - .05)); accel(p, (best.x - p.x) / l * v, (best.z - p.z) / l * v, h, 1); turnBody(p, b.x - p.x, b.z - p.z, 9, h);
+        if (!p.act && best.t < .3 && best.y > 1.35) { m.nSai = (m.nSai || 0) + 1; p.act = { name: nearestOpp(m, p) < 1.8 ? 'punch' : 'save', t: 0, dur: best.t + .5, k: { at: Math.max(.1, best.t), y: best.y, e: 0 } }; }
+        return;
+      }
+    }
+  }
   // bola solta ao alcance: sai
   const loose = !b.owner && m.phase === 'play' && T.chase === p && inBox(-d, p.ix, p.iz);
   let otherT = 9;
@@ -2599,7 +2614,7 @@ function startSkill(m, p, i) {
   // dois puxões seguidos, um contra o outro: corte e volta = elástico; puxada para trás e para a frente = carretilha
   const u0 = p.skU, volta = i.sdir && u0 && m.t - u0.t < .6 && dx * u0.dx + dz * u0.dz < -.6 && !p.kick;
   if (volta && u0.kind === 'corte') kind = 'elastico'; else if (volta && u0.kind === 'puxada') kind = 'carretilha'; else if (m.t < (p.skCd || 0)) return;
-  if (kind === 'corte' && hyp(p.vx, p.vz) < 6.6) for (const o of m.tm[1 - p.team].on) { const ox = o.x - p.x, oz = o.z - p.z, d = hyp(ox, oz); if (d < 1.5 && (ox * p.fx + oz * p.fz) / (d || 1) > .4) kind = 'roleta'; }      // marcador colado na frente: gira por cima da bola
+  if (kind === 'corte' && hyp(p.vx, p.vz) < 7.8) for (const o of m.tm[1 - p.team].on) { const ox = o.x - p.x, oz = o.z - p.z, d = hyp(ox, oz); if (d < 1.5 && (ox * p.fx + oz * p.fz) / (d || 1) > .4) kind = 'roleta'; }      // marcador colado na frente: gira por cima da bola
   const K = SKILL[kind], soon = !volta && m.t - (p.skT || -9) < 1.6 ? 1 : 0;
   p.skU = volta ? null : { kind, dx, dz, t: m.t };
   p.skT = m.t; p.skCd = m.t + K.dur + .25;

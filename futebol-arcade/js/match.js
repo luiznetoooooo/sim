@@ -284,15 +284,16 @@ async function start(opts) {
     let prazo = 0;                                                   // limpo depois: o temporizador pendente prendia a partida na memória
     await Promise.all([Players3D.load ? Promise.race([Players3D.load(), new Promise((_, no) => { prazo = setTimeout(() => no(new Error('Os jogadores 3D não carregaram')), 30000); })]) : null, Stadium3D.preload ? ready(() => Stadium3D.preload()) : null]);
     clearTimeout(prazo);
-    stadium = Stadium3D.build(scene, renderer, { home, away, quality: st.quality, time: venue.time || 'noite', capacity: venue.capacity || 30000, competition: opts.competition, label: opts.label });
+    const chove = !!(window.Clima && Clima.chove(opts, st)); const hora = chove && venue.time === 'tarde' ? 'dia' : venue.time || 'noite';      // sem pôr do sol na chuva
+    stadium = Stadium3D.build(scene, renderer, { home, away, quality: st.quality, chuva: chove, time: hora, capacity: venue.capacity || 30000, competition: opts.competition, label: opts.label });
     dbg.stadium = stadium;
-    im = dbg.im = Imagem.create(renderer, { look: venue.time || 'noite', quality: st.quality }); sombras = Imagem.sombras(scene);
+    im = dbg.im = Imagem.create(renderer, { look: hora, quality: st.quality }); sombras = Imagem.sombras(scene);
     if (stadium.limit) Object.assign(rig.limit, stadium.limit);
     // Redes: somem só quando a câmera do jogador está atrás delas (a rede tapava a visão do goleiro)
     const nets = [];
     scene.traverse(o => { if (o.isMesh && o.renderOrder === 5 && o.material.transparent) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; if (b.min.x > 52 || b.max.x < -52) nets.push({ o, s: Math.sign(b.min.x) }); } });
     const ball = createBall(scene, st.quality), marks = createMarks(scene);
-    if (window.Clima) clima = Clima.cria(scene, { quality: st.quality, chuva: Clima.chove(opts, st) });
+    if (window.Clima) clima = Clima.cria(scene, { quality: st.quality, chuva: chove });
     if (Players3D.createReferee && !opts.drill) { referee = Players3D.createReferee({ quality: st.quality, kit: opts.refKit }); if (referee) scene.add(referee.root); }
     const refP = { ref: { id: 'arb', name: 'Árbitro', height: 182 }, x: 4, z: 9, vx: 0, vz: 0, fx: -1, fz: 0, onPitch: true, act: null, energy: 100, team: -1 };
 

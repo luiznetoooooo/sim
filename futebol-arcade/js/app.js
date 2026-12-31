@@ -30,7 +30,7 @@ const ATTR = [['pace', 'Velocidade'], ['shoot', 'Finalização'], ['pass', 'Pass
 const ATTRN = Object.fromEntries(ATTR);
 const DIVN = { A: 'Série A', B: 'Série B', C: 'Série C', D: 'Série D', LIB: 'Libertadores', SUL: 'Sul-Americana' };
 const SKIN = ['#f3d3b8', '#e2b48f', '#c98f63', '#a56b42', '#7a4a2c', '#4d2e1c'];
-const HAIR = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#cfa763', '#8f8a84', '#e9e2cf', '#a3281c', '#2352c9', '#d8579f'];   // mesma ordem de players3d.js
+const HAIR = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#a98750', '#8f8a84', '#e9e2cf', '#a3281c', '#2352c9', '#d8579f'];   // mesma ordem de players3d.js
 const BOOTS = ['#f4f5f7', '#14161a', '#e8372c', '#d8f13a', '#2f7df0', '#ff6a1f', '#f25fa8', '#21d3b8', '#d9b04a', '#7a3ff2', '#0b0c0e', '#0d7a4a', 'linear-gradient(135deg,#fff 55%,#c9a24a 0)', 'linear-gradient(135deg,#0b1e4f 55%,#5ad1ff 0)', 'linear-gradient(135deg,#e6b422 55%,#fff6d0 0)', 'linear-gradient(135deg,#101014 55%,#ffcf3a 0)'];
 const LOOKN = { hair: 16, beard: 7, brow: 4 }, BROWS = ['Fina', 'Reta', 'Grossa', 'Marcada'], BEARDS = ['Sem barba', 'Por fazer', 'Cavanhaque', 'Cheia', 'Bigode', 'Só no queixo', 'Contorno'];
 const DIFF = ['Iniciante', 'Amador', 'Profissional', 'Craque', 'Lenda'];
@@ -494,13 +494,9 @@ function tHome() {
     <div class="hero3d"></div><ul class="hm-l scroll" data-k="hl">${rows.join('')}</ul><div class="hm-m">${jogo}</div></div>`;
 }
 const premioTxt = x => `+${x.xp} XP${x.money ? ` e ${money(x.money)}` : ''}`;
-function cartao(C) { // carta do jogador: muda de metal conforme a nota geral
-  const u = C.user, n = u.ovr >= 85 ? ['lenda', 'Lenda'] : u.ovr >= 75 ? ['ouro', 'Ouro'] : u.ovr >= 65 ? ['prata', 'Prata'] : ['bronze', 'Bronze'], t = mod.Career.careerTotals(C);
-  return `<div class="carta ${n[0]}"><p class="ct-o">${cnt(u.ovr, 'ovr')}<small>${esc(POSN[u.pos])}</small></p>${kitSVG(kitOf(club(C.clubId)))}<p class="ct-n fit">${esc(u.name)}</p><dl>${ATTR.map(([k, l]) => `<div><dt>${esc(l)}</dt><dd>${Math.floor(u.attrs[k])}</dd></div>`).join('')}</dl><p class="ct-b">${t.games || 0} jogos, ${t.goals || 0} gols, ${t.assists || 0} assist.</p></div>`;
-}
 function pHistoria(C) {
   const L = mod.Career.chapters(C), ok = L.filter(c => c.done).length;
-  return `<div class="hist">${cartao(C)}<div class="hist-r"><div class="pane-h"><h2 class="d2">História</h2><p class="dim">${ok} de ${L.length} capítulos</p></div><ol class="caps scroll" data-k="hist">${L.map((c, i) => `<li class="${c.done ? 'ok' : c.now ? 'now' : ''}"><b class="num">${i + 1}</b><div><p class="d3">${esc(c.name)}</p><p class="cap">${esc(c.text)}</p>${c.now && c.target > 1 ? bar(c.value / c.target, 'cp-' + c.id, 'pt') : ''}</div><span>${c.done ? 'Feito' : `+${c.xp} XP`}${c.boots ? `<small><i style="background:${BOOTS[c.boots]}"></i>chuteira</small>` : ''}</span></li>`).join('')}</ol></div></div>`;
+  return `<div class="pane-h"><h2 class="d2">História</h2><p class="dim">${ok} de ${L.length} capítulos</p></div><ol class="caps scroll" data-k="hist">${L.map((c, i) => `<li class="${c.done ? 'ok' : c.now ? 'now' : ''}"><b class="num">${i + 1}</b><div><p class="d3">${esc(c.name)}</p><p class="cap">${esc(c.text)}</p>${c.now && c.target > 1 ? bar(c.value / c.target, 'cp-' + c.id, 'pt') : ''}</div><span>${c.done ? 'Feito' : `+${c.xp} XP`}${c.boots ? `<small><i style="background:${BOOTS[c.boots]}"></i>chuteira</small>` : ''}</span></li>`).join('')}</ol>`;
 }
 function pDesafios(C) {
   const des = mod.Career.challenges(C), feito = des.list.every(x => x.paid);
@@ -696,7 +692,7 @@ const short = n => { const p = String(n || '').split(' '); return p.length > 1 &
 /* ---------- competição ---------- */
 function tComp() {
   const C = S.C, cur = S.sub.comp || (S.sub.comp = 'table'), myDiv = divOf(), d = S.div || myDiv;
-  const divs = `<div class="seg" role="group">${['A', 'B', 'C', 'D', 'LIB', 'SUL'].filter(k => k.length < 2 || C.comps && C.comps[k]).map(k => `<button data-a="cdiv" data-v="${k}" aria-pressed="${k === d}" aria-label="${DIVN[k]}">${{ LIB: 'Liberta', SUL: 'Sula' }[k] || k}</button>`).join('')}</div>`;
+  const divs = `<div class="seg" role="group">${['A', 'B', 'C', 'D', 'LIB', 'SUL'].filter(k => k.length < 2 || C.comps && C.comps[k]).map(k => `<button data-a="cdiv" data-v="${k}" aria-pressed="${k === d}" aria-label="${DIVN[k]}">${{ LIB: 'Lib', SUL: 'Sul' }[k] || k}</button>`).join('')}</div>`;
   let p = '';
   if (cur === 'table') {
     const gs = safe(() => mod.Career.groups(C, d), [], 'groups');
