@@ -19,3 +19,9 @@ Ordem mantida: condução e movimento antes de qualquer cena.
 ## Ideias propostas ao usuário (31/12)
 Primeiro: peneira em campo de terra abrindo a carreira; rival da mesma geração; capas de jornal em álbum.
 Depois: amigo da base, lei do ex, menino da camisa, jogar no sacrifício, pênalti que assombra, casa que evolui como fundo do menu, despedida com os gols reais.
+
+## Link separado (criado 31/12)
+Artifact "Rumo ao Estrelato 2": slug 90cfb9ab-b63c-4c71-aa3f-f2e2f1d9f498, https://claude.ai/artifact/Jt9pawprq7fJ5t3h1Bgcum (privado; capacidades db/ui/user iguais às do primeiro).
+Não enviar: docs, testes, tests, README. Enviar também o que o .gitignore esconde (img/comp, js/assets/player-pack.js).
+Feito: passada e condução refeitas, seis cenas de história, entrevistas em cenário 3D, Início novo, celular com conversas, companheiro não cola mais, calção.
+Próximo: rival, goleiro (poses), rostos/cabelo HD, estádio, capa de jornal, modo técnico se couber.
