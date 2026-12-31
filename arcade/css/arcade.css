@@ -1,0 +1,12 @@
+/* Teste arcade: tela de abertura */
+#app.off { display: none; }
+#app .ar { position: absolute; inset: 0; display: grid; grid-template-columns: 1.15fr 1fr; gap: 3rem; align-items: center; padding: 1.5rem calc(3rem + env(safe-area-inset-right, 0px)) 1.5rem calc(3rem + env(safe-area-inset-left, 0px)); background: var(--turf) repeating-linear-gradient(90deg, var(--turf) 0 12%, var(--turf2) 12% 24%); }
+#app .ar-c { place-items: center; grid-template-columns: 1fr; font-size: 2rem; font-weight: 750; }
+#app .ar h1 { font-size: 4.4rem; line-height: .86; font-weight: 900; font-stretch: 58%; } #app .ar h1 b { display: block; font-size: 7.4rem; color: var(--gold); font-weight: 900; }
+#app .ar p { margin: .9rem 0 1.1rem; font-size: 1.5rem; } #app .ar .ar-m { color: var(--bad); font-weight: 700; }
+#app .ar-g { display: flex; align-items: center; gap: 1rem; margin-bottom: .8rem; } #app .ar-g span { width: 8.4rem; font-weight: 600; } #app .ar-g div { display: flex; flex: 1; }
+#app .ar-g button { flex: 1; min-height: 4.4rem; text-align: center; font-size: 1.5rem; font-weight: 650; background: var(--night); } #app .ar-g button[aria-pressed=true] { background: var(--ink); color: var(--on); font-weight: 850; }
+#app .ar-go { display: block; width: 100%; min-height: 5.6rem; margin-top: 1.2rem; background: var(--gold); color: var(--on); font-size: 2.4rem; font-weight: 900; text-align: center; }
+#app .ar-r { display: grid; gap: 1.6rem; font-size: 1.45rem; } #app .ar-r b { display: block; font-size: 2.2rem; font-weight: 900; font-stretch: 66%; }
+#app .ar button:focus-visible { outline: .3rem solid var(--gold); outline-offset: .2rem; }
+.tr-card.arc { width: min(calc(420 * var(--t)), 92%); }
