@@ -38,7 +38,7 @@
     const P = window.Players3D, pl = P.create(o), name = '_iv' + (uid++), clip = { n: 1, loop: true, dur: 1, q: new Float32Array(NB * 4), h: new Float32Array(3) }, data = P._data();
     data.clips[name] = clip; pl.root.position.set(x, 0, z); pl.root.rotation.y = yaw; scene.add(pl.root); pl._setLod(o.far ? 1 : 0);
     const solve = rig(data.man.joints[pl.look.variant]), a = { root: pl.root, pose: REST(), k: pl.look.height, face: f => pl.face(f), hand: h => { pl._hand = h; }, set() { solve(clip, a.pose); return pl._raw(name, 0, false); }, dispose() { delete data.clips[name]; pl.dispose(); } };
-    a.set(); return a;
+    a.pl = pl; a.set2 = (c, ph) => pl._raw(data.clips[c] ? c : name, ((ph % 1) + 1) % 1, false); a.set(); return a;
   }
   // procura o ângulo de braço direito que leva a mão ao ponto pedido (espaço do modelo)
   function reach(a, tx, ty, tz) {
@@ -239,5 +239,5 @@
     })();
     const out = await done; el.classList.add('bye'); await wait(calm() ? 0 : 260); if (w) w.dispose(); el.remove(); return out;
   }
-  window.Interview = { play };
+  window.Interview = { play, _kit: { actor, reach } };
 })();

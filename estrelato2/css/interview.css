@@ -22,3 +22,7 @@
 .iv-re { margin-top: .9rem; padding-top: .8rem; border-top: .1rem solid rgba(255, 255, 255, .16); opacity: 0; transition: opacity .3s; } .iv-re.on { opacity: 1; } .iv-re b { color: #ffd21f; margin-right: .4rem; }
 .iv-go { flex: none; min-height: 4.6rem; padding: 0 1.8rem; border-radius: .7rem; background: #ffd21f; color: #06281a; font-weight: 850; box-shadow: 0 .4rem 0 #a77f00; }
 @media (prefers-reduced-motion: reduce) { .iv, .iv * { animation: none !important; transition: none !important; } }
+/* cenas de história: faixas de cinema e narração */
+.hs-b { position: absolute; left: 0; right: 0; top: 0; height: 7%; background: #000; z-index: 1; } .hs-b.b2 { top: auto; bottom: 0; }
+.hs .iv-top { z-index: 5; } .hs .iv-box { background: linear-gradient(180deg, rgba(4, 20, 12, .82), rgba(4, 20, 12, .95)); } .hs .iv-box .iv-q { margin-bottom: .2rem; } .hs .iv-box .iv-ch { margin-top: .8rem; } .hs .iv-box .iv-fx { margin-top: .8rem; }
+.hs .iv-box.nar { background: none; text-align: center; text-shadow: 0 .2rem 1.2rem #000, 0 0 .3rem #000; } .hs .iv-box.nar .iv-q { font-size: 2.3rem; }

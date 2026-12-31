@@ -328,7 +328,7 @@ function vOpen() {
   </section>`, 'open');
   hero.mount(u || { name: '', num: 10, height: 180, app: { skin: 3, hair: 2, hairColor: 0, beard: 1, boots: 1, sleeves: 'curta' } }, c ? kitOf(c) : DRAFT_KIT);
 }
-act.cont = () => { S.C = upgrade(S.saved); S.tab = 'home'; hub(); };
+act.cont = () => { S.C = upgrade(S.saved); S.tab = 'home'; historia(hub); };
 act.new = () => {
   const go = () => { S.make = { name: '', country: 'BRA', pos: 'ST', foot: 'R', height: 178, division: 'D', app: { skin: 2, hair: 1, hairColor: 0, beard: 0, boots: 1, sleeves: 'curta' } }; S.step = 0; vMake(); };
   if (S.saved) ask('Começar nova carreira?', `A carreira de ${esc(S.saved.user.name)} continua guardada até você assinar o novo contrato. Depois disso, ela é substituída.`, 'Criar novo jogador', go); else go();
@@ -463,7 +463,7 @@ act.sign = () => {
     const C = safe(() => mod.Career.newCareer({ name: m.name, pos: m.pos, foot: m.foot, height: m.height, app: m.app, country: m.country, nat: m.country, division: m.division, clubId: m.clubId, settings: Object.assign({}, DEFAULTS, { camera: camDefault(), side: 'direita' }) }), null, 'newCareer');
     if (!C) return toast('Não foi possível criar a carreira. Tente outro clube.');
     C.settings = Object.assign({}, DEFAULTS, { camera: camDefault() }, C.settings);
-    S.C = S.saved = C; S.tab = 'home'; S.offers = null; save(); hub();
+    S.C = S.saved = C; S.tab = 'home'; S.offers = null; save(); historia(hub);
   });
 };
 function bindName() {
@@ -585,6 +585,13 @@ async function interview(next) {
   try { await window.Interview.play({ root: stage(), palco: qs[0].palco, ref: S.C.user, kit: kitOf(club(S.C.clubId)), questions: qs, low: settings().quality === 'baixa', say: id => { const r = safe(() => mod.Career.talk(S.C, id), {}, 'talk'); save(); return r; } }); }
   catch (e) { errors.push('entrevista ' + e.message); }
   onAir = false; next(); return true;
+}
+/* cenas de história (js/historia.js): a que estiver pendente passa antes do Início */
+async function historia(next, id) {
+  const H = window.Historia, C = S.C; id = id || (H && safe(() => H.proxima(C), null, 'historia.proxima')); if (!id || onAir || settings().scenes === 'nenhuma') return next();
+  onAir = true; closeSheet(); hero.pause(); const c = club(C.clubId), sel = safe(() => mod.Career.natId(C), null, 'nat'), n = sel && club(sel), lista = id === 'convocacao' && sel ? safe(() => mod.Career.elencoSel(sel).slice().sort((a, b) => b.ovr - a.ovr).slice(0, 11).map(p => p.name).concat(C.user.name), [], 'lista') : [];
+  try { await H.play({ id, root: stage(), C, kit: kitOf(c), club: { name: c.name, stadium: c.stadium, coach: coachName() }, nat: n && n.name, natKit: n && kitOf(n), lista, volta: C.user.injury ? fmtDate(C.user.injury.until) : '', low: settings().quality === 'baixa' }); } catch (e) { errors.push('historia ' + e.message); safe(() => H.marca(C, id), 0, 'marca'); }
+  onAir = false; save(); const outra = safe(() => H.proxima(C), null, 'historia.proxima'); if (outra && outra !== id) return historia(next, outra); next();
 }
 act.talk = id => {
   const t = safe(() => mod.Career.pendingTalks(S.C), [], 'talks').find(x => x.id === id); if (!t) return;
@@ -967,7 +974,7 @@ act.sim = () => { const f = S.fix, r = safe(() => mod.Career.simulateMatch(S.C, 
 let playing = false;
 act.moments = () => act.play({ highlights: true });          // só os lances do usuário (js/moments.js)
 act.play = async extra => {
-  if (playing) return; playing = true;
+  if (playing) return; if (window.Historia && S.C && !S.C.apps && S.C.hist && !S.C.hist.estreia && settings().scenes !== 'nenhuma' && !(S.fix && S.fix.raw && S.fix.raw.sel)) { S.C.hist.estreia = 1; return historia(() => act.play(extra), 'estreia'); } playing = true;
   const f = S.fix, args = Object.assign({}, S.spec, { settings: settings(), highlights: !!(extra && extra.highlights) });
   await cortina(() => { hero.drop(); app().classList.add('off'); inMatch = true; layout(); });
   let out = null, err = null;
@@ -1017,7 +1024,7 @@ const xpNeed = u => 92 + Math.max(0, u.age - 22) * 6;
 const xpBar = () => { const u = S.C.user, n = xpNeed(u); return `<div class="xpb">${bar(u.xp / n, 'xp', 'pt')}<p class="cap">Faltam ${Math.max(1, Math.ceil(n - u.xp))} XP para o próximo ponto</p></div>`; };
 const confetti = cs => `<div class="confetti" aria-hidden="true">${Array.from({ length: 46 }, () => { const r = Math.random; return `<i style="--x:${(r() * 100).toFixed(1)}%;--dx:${((r() - .5) * 16).toFixed(1)}rem;--r:${Math.round(r() * 1400 - 700)}deg;--t:${(2.2 + r() * 2).toFixed(2)}s;--d:${(.2 + r() * 1.1).toFixed(2)}s;--c:${esc(cs[Math.floor(r() * cs.length)] || '#ffd21f')}"></i>`; }).join('')}</div>`;
 const isMeSide = f => (isMe(f.h) ? 0 : 1);
-act['post-next'] = () => { const e = S.post.rep.seasonEnd; if (e) { if (pressTalks().length && window.Interview) { interview(() => vEnd(e)); return; } return vEnd(e); } S.tab = 'home'; if (pressTalks().length && window.Interview) { interview(hub); return; } hub(); };
+act['post-next'] = () => { const e = S.post.rep.seasonEnd; if (e) { if (pressTalks().length && window.Interview) { interview(() => vEnd(e)); return; } return vEnd(e); } S.tab = 'home'; const seg = () => historia(hub); if (pressTalks().length && window.Interview) { interview(seg); return; } seg(); };
 
 /* ================= fim de temporada ================= */
 function vEnd(e) {
