@@ -372,7 +372,7 @@ const PASS_D = w => 6 + w * 32, LOB_D = w => 12 + w * 46;       // distância pe
  * CRIAÇÃO DA PARTIDA
  * ===================================================================================== */
 const newStats = () => ({ shots: 0, sot: 0, passes: 0, passOk: 0, possT: 0, tackles: 0, corners: 0, fouls: 0, offsides: 0, yellow: 0, red: 0 });
-const newPS = () => ({ goals: 0, assists: 0, shots: 0, sot: 0, passes: 0, passOk: 0, tackles: 0, intercepts: 0, cuts: 0, key: 0, saves: 0, yellow: 0, red: 0, fouls: 0, lost: 0, minIn: 0, minOut: null });
+const newPS = () => ({ goals: 0, assists: 0, shots: 0, sot: 0, passes: 0, passOk: 0, tackles: 0, intercepts: 0, cuts: 0, key: 0, dribbles: 0, saves: 0, yellow: 0, red: 0, fouls: 0, lost: 0, minIn: 0, minOut: null });
 
 function makePlayer(m, ref, ti, slotDef, slot) {
   const pos = slotDef ? slotDef[0] : ref.pos;
@@ -2618,7 +2618,7 @@ function startSkill(m, p, i) {
     if (q.tk) q.tk.done = true;
     q.stun = Math.max(q.stun, K.tonto + (bote ? .2 : 0)); q.tackleCd = Math.max(q.tackleCd, .9);
     const s = dx || dz ? 1 : 0; q.vx = q.vx * .5 - dx * 1.6 * s; q.vz = q.vz * .5 - dz * 1.6 * s;
-    p.sk.ok = true; rate(m, p, .06, 'Drible');
+    p.sk.ok = true; p.st.dribbles++; rate(m, p, .06, 'Drible');
   } else if (bd < 2) { p.skBad = m.t + .6; p.sk.v *= .75; q.tackleCd = Math.min(q.tackleCd, .05); }        // leu a finta: a bola fica à mostra
 }
 
@@ -3085,7 +3085,7 @@ function result(m) {
   const row = p => {
     const s = p.st, end = s.minOut == null ? m.minute : s.minOut;
     return { id: p.ref.id, team: p.team, name: p.ref.name, rating: Math.round(p.rating * 10) / 10, goals: s.goals, assists: s.assists, shots: s.shots, sot: s.sot,
-      passes: s.passes, passOk: s.passOk, tackles: s.tackles, intercepts: s.intercepts, cuts: s.cuts, key: s.key, lost: s.lost, why: RT.whyList(p.why), saves: s.saves, minutes: Math.round(clamp(end - s.minIn, 0, 90)), yellow: s.yellow, red: s.red };
+      passes: s.passes, passOk: s.passOk, tackles: s.tackles, intercepts: s.intercepts, cuts: s.cuts, key: s.key, dribbles: s.dribbles, lost: s.lost, why: RT.whyList(p.why), saves: s.saves, minutes: Math.round(clamp(end - s.minIn, 0, 90)), yellow: s.yellow, red: s.red };
   };
   const rows = m.players.filter(p => p.st.minIn != null);
   const keep = { goal: 1, yellow: 1, red: 1, sub: 1, penalty: 1, post: 1, halftime: 1, fulltime: 1, chance: 1 };

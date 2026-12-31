@@ -21,7 +21,7 @@ const QUAL = { // povo: detalhe das pessoas 3D; tufos: grama em volume perto da 
   ultra: { crowd: 48000, seg: 5, flags: 80, tex: 1, shadow: 2048, aniso: 16, net: 24, povo: 2, tufos: 150, fx: 2 },
 };
 // Anunciantes FICTÍCIOS
-const ADS = [
+const ADS = window.PATROCINIOS && PATROCINIOS.marcas || [
   ['ZUMBRA', 'ENERGÉTICO', '#101014', '#d7ff1e'], ['BANCO LUMIVO', 'a sua conta em campo', '#4b1fa8', '#ffffff'],
   ['TINTAS COLORÊ', '', '#f4f4f2', '#e0352b'], ['VOAVIA', 'LINHAS AÉREAS', '#0b3f8f', '#ffd23c'],
   ['PNEUS RODAGÁS', '', '#f2b705', '#161616'], ['MERCADO PITANGUÁ', 'tem de tudo', '#0c7a43', '#ffffff'],

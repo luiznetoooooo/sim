@@ -616,6 +616,7 @@
       var ns = kit.shorts || '#fff'; x.save(); var n0 = num; if (Math.abs(lum(num) - lum(ns)) < 0.3) num = lum(ns) > 0.5 ? '#1a1a1a' : '#ffffff'; edge = null; txt(String(o.num), 122, 690, 46, 56); num = n0; x.restore();
     }
     if (o.name) { if (kit.pattern === 'solid' || !kit.pattern || kit.pattern === 'sleeves') edge = null; else edge = lum(num) > 0.5 ? 'rgba(0,0,0,.9)' : 'rgba(255,255,255,.95)'; if (Math.abs(lum(num) - lum(a)) < 0.25) num = lum(a) > 0.5 ? '#111' : '#fff'; txt(o.name, 600, 98, 36, 168); }
+    if (kit.patro) { var e0 = edge; edge = kit.pattern && kit.pattern !== 'solid' && kit.pattern !== 'sleeves' ? (lum(num) > 0.5 ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.9)') : null; txt(kit.patro, 205, 196, 34, 150); edge = e0; }      // patrocínio na frente (data/patrocinios.js)
     // escudo genérico (sem marca de clube)
     x.fillStyle = num; x.globalAlpha = 0.9; x.beginPath(); x.moveTo(258, 96); x.lineTo(282, 96); x.lineTo(282, 112); x.quadraticCurveTo(280, 124, 270, 129); x.quadraticCurveTo(260, 124, 258, 112); x.closePath(); if (!o.ref) x.fill(); x.globalAlpha = 1;
     if (o.glove) { x.fillStyle = o.glove; x.fillRect(0, 900, 720, 124); x.fillStyle = 'rgba(0,0,0,.22)'; for (var g = 0; g < 18; g++) x.fillRect(g * 20, 900, 3, 124); }

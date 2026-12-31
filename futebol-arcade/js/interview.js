@@ -5,7 +5,7 @@
   'use strict';
   const NB = 22, PAR = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20], CH = { 7: 8, 8: 9, 11: 12, 12: 13, 14: 15, 15: 16, 18: 19, 19: 20 };
   const HAND_R = 13, HEAD = 5;
-  const ADS = [['ZUMBRA', '#1b1b20'], ['BANCO LUMIVO', '#4b1fa8'], ['VOAVIA', '#0b3f8f'], ['CAFÉ BRAVILHO', '#7a3a14'], ['FIBRALUX', '#0878a8'], ['TINTAS COLORÊ', '#d5301f'], ['PITANGUÁ', '#0c7a43']];
+  const ADS = window.PATROCINIOS ? PATROCINIOS.marcas.filter((p, i) => i !== 4).map(p => [p[0], p[0] === 'TINTAS COLORÊ' ? p[3] : p[2]]) : [['ZUMBRA', '#1b1b20'], ['BANCO LUMIVO', '#4b1fa8'], ['VOAVIA', '#0b3f8f'], ['CAFÉ BRAVILHO', '#7a3a14'], ['FIBRALUX', '#0878a8'], ['TINTAS COLORÊ', '#d5301f'], ['PITANGUÁ', '#0c7a43']];
   // repórteres: [nome, pele, cabelo, barba, roupa]
   const REP = [['Murilo, do Correio do Gramado', 2, 3, 1, '#23304f'], ['Nando, da Rádio Arquibancada', 4, 1, 0, '#5a2230'], ['Caio, do Portal Escanteio', 1, 2, 2, '#2d3a36'], ['Tadeu, da TV Alambrado', 3, 2, 3, '#4a4f56']];
   const PALCO = { mista: 'Zona mista', campo: 'Beira do campo', coletiva: 'Sala de coletiva' };

@@ -28,7 +28,7 @@ const POS = { GK: 'GOL', CB: 'ZAG', LB: 'LE', RB: 'LD', CDM: 'VOL', CM: 'MC', CA
 const POSN = { GK: 'Goleiro', CB: 'Zagueiro', LB: 'Lateral-esquerdo', RB: 'Lateral-direito', CDM: 'Volante', CM: 'Meia central', CAM: 'Meia-atacante', LM: 'Meia-esquerda', RM: 'Meia-direita', LW: 'Ponta-esquerda', RW: 'Ponta-direita', ST: 'Centroavante' };
 const ATTR = [['pace', 'Velocidade'], ['shoot', 'Finalização'], ['pass', 'Passe'], ['dribble', 'Drible'], ['defend', 'Marcação'], ['physical', 'Físico']];
 const ATTRN = Object.fromEntries(ATTR);
-const DIVN = { A: 'Série A', B: 'Série B', C: 'Série C', D: 'Série D' };
+const DIVN = { A: 'Série A', B: 'Série B', C: 'Série C', D: 'Série D', LIB: 'Libertadores', SUL: 'Sul-Americana' };
 const SKIN = ['#f3d3b8', '#e2b48f', '#c98f63', '#a56b42', '#7a4a2c', '#4d2e1c'];
 const HAIR = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#cfa763', '#8f8a84', '#e9e2cf', '#a3281c', '#2352c9', '#d8579f'];   // mesma ordem de players3d.js
 const BOOTS = ['#f4f5f7', '#14161a', '#e8372c', '#d8f13a', '#2f7df0', '#ff6a1f', '#f25fa8', '#21d3b8', '#d9b04a', '#7a3ff2', '#0b0c0e', '#0d7a4a'];
@@ -687,7 +687,7 @@ const short = n => { const p = String(n || '').split(' '); return p.length > 1 &
 /* ---------- competição ---------- */
 function tComp() {
   const C = S.C, cur = S.sub.comp || (S.sub.comp = 'table'), myDiv = divOf(), d = S.div || myDiv;
-  const divs = `<div class="seg" role="group">${['A', 'B', 'C', 'D'].map(k => `<button data-a="cdiv" data-v="${k}" aria-pressed="${k === d}" aria-label="${DIVN[k]}">${k}</button>`).join('')}</div>`;
+  const divs = `<div class="seg" role="group">${['A', 'B', 'C', 'D', 'LIB', 'SUL'].filter(k => k.length < 2 || C.comps && C.comps[k]).map(k => `<button data-a="cdiv" data-v="${k}" aria-pressed="${k === d}" aria-label="${DIVN[k]}">${{ LIB: 'Liberta', SUL: 'Sula' }[k] || k}</button>`).join('')}</div>`;
   let p = '';
   if (cur === 'table') {
     const gs = safe(() => mod.Career.groups(C, d), [], 'groups');
@@ -715,7 +715,7 @@ function tComp() {
   }
   if (cur === 'ko') {
     const kd = S.kdiv || 'CUP', ks = safe(() => mod.Career.knockouts(C, kd), [], 'ko'), has = k => k === 'CUP' || safe(() => mod.Career.knockouts(C, k), []).length;
-    const opts = [['CUP', 'Copa do Brasil'], ['B', 'Série B'], ['C', 'Série C'], ['D', 'Série D']].filter(x => has(x[0]));
+    const opts = [['CUP', 'Copa do Brasil'], ['LIB', 'Libertadores'], ['SUL', 'Sul-Americana'], ['B', 'Série B'], ['C', 'Série C'], ['D', 'Série D']].filter(x => has(x[0]));
     p = `<div class="pane-h"><h2 class="d2">Mata-mata</h2>${opts.length > 1 ? seg('kdiv', opts, kd) : '<p class="cap">Copa do Brasil</p>'}</div><div class="scroll" data-k="ko${kd}" style="flex:1">${ks.length ? ks.slice().reverse().map(k => `<h3 class="d3" style="margin:.8rem 0 .3rem">${esc(k.label)}</h3><ul class="res">${k.ties.slice().sort((x, y) => (y.isUser ? 1 : 0) - (x.isUser ? 1 : 0)).map(t => `<li class="${t.isUser ? 'me' : ''}"><span class="ell">${esc(t.homeName)}</span><b>${t.agg ? t.agg[0] + TX + t.agg[1] + (t.pens ? ` (${t.pens[0]} a ${t.pens[1]} pên.)` : '') : 'x'}</b><span class="ell">${esc(t.awayName)}</span></li>`).join('')}</ul>`).join('') : '<p class="empty"><b>Falta o sorteio</b>As chaves ainda não saíram.</p>'}</div>`;
   }
   return rail([['table', 'Tabela'], ['cal', 'Calendário'], ['ko', 'Mata-mata'], ['goals', 'Artilharia']], cur) + `<div class="pane">${p}</div>`;
@@ -889,7 +889,7 @@ function vEnd(e) {
       <ul class="rows scroll" style="margin-top:1rem">${aw.map(a => `<li style="border:0;min-height:3.4rem"><b>${esc(a.title || a.name || a)}</b><span class="dim">${esc(a.detail || '')}</span></li>`).join('')}${(e.objectives || []).map(o => `<li style="border:0;min-height:2.8rem"><span class="${o.done ? 'gold' : 'dim'}" style="width:6rem;font-weight:750">${o.done ? 'Cumprido' : 'Faltou'}</span><span>${esc(o.text)}</span></li>`).join('')}</ul>
       <div style="margin-top:auto;padding-top:1rem"><button class="btn main" data-a="end-ok">Começar ${e.season + 1}</button></div></div>
     <div class="scroll"><dl class="facts">${facts.map(x => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
-      ${e.champions ? `<h2 class="d3" style="margin-top:1.4rem">Campeões</h2><dl class="facts">${[['A', 'Série A'], ['B', 'Série B'], ['C', 'Série C'], ['D', 'Série D'], ['CUP', 'Copa do Brasil']].filter(x => e.champions[x[0]]).map(x => `<div style="min-height:2.8rem"><dt>${x[1]}</dt><dd>${esc(nm(e.champions[x[0]]))}</dd></div>`).join('')}</dl>` : ''}
+      ${e.champions ? `<h2 class="d3" style="margin-top:1.4rem">Campeões</h2><dl class="facts">${[['A', 'Série A'], ['B', 'Série B'], ['C', 'Série C'], ['D', 'Série D'], ['CUP', 'Copa do Brasil'], ['LIB', 'Libertadores'], ['SUL', 'Sul-Americana']].filter(x => e.champions[x[0]]).map(x => `<div style="min-height:2.8rem"><dt>${x[1]}</dt><dd>${esc(nm(e.champions[x[0]]))}</dd></div>`).join('')}</dl>` : ''}
       ${D.map(d => `<h2 class="d3" style="margin-top:1.4rem">${DIVN[d]}</h2>${e.up[d] && e.up[d].length ? `<p><span class="dim">Sobem</span> ${esc(names(e.up[d]))}</p>` : ''}${e.down[d] && e.down[d].length ? `<p><span class="dim">Caem</span> ${esc(names(e.down[d]))}</p>` : ''}`).join('')}</div></div></section>`, 'end');
 }
 act['end-ok'] = () => { S.tab = 'home'; S.sub = {}; hub(); };

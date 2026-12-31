@@ -358,7 +358,7 @@ const ACCEPT = ['Vai lá. Confio em você.', 'Toma. Mas faz esse gol!', 'Hoje é
 const first = n => String(n || '').split(' ')[0];
 
 /* ---------- Objetos de cena: placa de substituição, troféu, taça, painel e papel picado ---------- */
-const PATROC = [['ZUMBRA', '#101014', '#d7ff1e'], ['LUMIVO', '#4b1fa8', '#ffffff'], ['VOAVIA', '#0b3f8f', '#ffd23c'], ['FIBRALUX', '#0a0f2c', '#38d6ff'], ['BRAVILHO', '#4a2412', '#ffe2b0'], ['PITANGUÁ', '#0c7a43', '#ffffff']];      // fictícios
+const PATROC = window.PATROCINIOS ? PATROCINIOS.painel.map(i => { const p = PATROCINIOS.marcas[i]; return [p[4], p[2], p[3]]; }) : [['ZUMBRA', '#101014', '#d7ff1e'], ['LUMIVO', '#4b1fa8', '#ffffff'], ['VOAVIA', '#0b3f8f', '#ffd23c'], ['FIBRALUX', '#0a0f2c', '#38d6ff'], ['BRAVILHO', '#4a2412', '#ffe2b0'], ['PITANGUÁ', '#0c7a43', '#ffffff']];      // fictícios
 function objetos(scene) {
   const lixo = [], feitos = {}, own = o => { lixo.push(o); return o; };
   const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = own(new THREE.CanvasTexture(c)); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; };
