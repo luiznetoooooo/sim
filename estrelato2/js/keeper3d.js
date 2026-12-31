@@ -188,10 +188,10 @@
     if (!vale && !F[0].ex && !F[0].ez && !F[1].ex && !F[1].ez) { F[0].on = F[1].on = 0; return; }
     for (i = 0; i < 2; i++) peDe(P0.q, P0.h, J, par, i ? 18 : 14, pa[i]);
     for (i = 0; i < 2; i++) {
-      f = F[i]; a = pa[i]; var wx = p.x + (a[3] * c + a[5] * s) * hw, wz = p.z + (-a[3] * s + a[5] * c) * hw, solo = vale && a[4] < 0.085 && a[4] <= pa[1 - i][4] + (f.on ? 0.03 : 0.004);
-      if (solo) { if (!f.on) { f.on = 1; f.x = wx + f.ex; f.z = wz + f.ez; } var ex = f.x - wx, ez = f.z - wz, e = Math.sqrt(ex * ex + ez * ez); if (e > 0.17) { ex *= 0.17 / e; ez *= 0.17 / e; f.x = wx + ex; f.z = wz + ez; if (e > 0.6) { ex = ez = 0; f.on = 0; } } f.ex = ex; f.ez = ez; }
-      else { f.on = 0; var g = Math.exp(-dt * 13); f.ex *= g; f.ez *= g; if (Math.abs(f.ex) + Math.abs(f.ez) < 0.002) f.ex = f.ez = 0; }
-      if (f.ex || f.ez) pe2(P0.q, P0.h, J, par, i ? 18 : 14, [a[0] + (f.ex * c - f.ez * s) / hw, a[1], a[2] + (f.ex * s + f.ez * c) / hw], 1, 0, 0, 0.995, 1);
+      f = F[i]; a = pa[i]; var wx = p.x + (a[3] * c + a[5] * s) * hw, wz = p.z + (-a[3] * s + a[5] * c) * hw, vg = f.px == null || dt <= 0 ? 0 : Math.hypot(wx - f.px, wz - f.pz) / dt, vc = Math.hypot(p.vx || 0, p.vz || 0), solo = vale && a[4] < (vale > 1 ? 0.12 : 0.085) && (vale < 2 || vg < (f.on ? 0.62 : 0.42) * vc + 0.4) && a[4] <= pa[1 - i][4] + (f.on ? 0.03 : 0.004);
+      f.px = wx; f.pz = wz; if (solo) { f.y = (f.y || 0) + (Math.max(0, a[4] - 0.048) * (vale > 1 ? 1 : 0) - (f.y || 0)) * (1 - Math.exp(-dt * 40)); if (!f.on) { f.on = 1; f.x = wx + f.ex; f.z = wz + f.ez; } var ex = f.x - wx, ez = f.z - wz, e = Math.sqrt(ex * ex + ez * ez); if (e > 0.17) { ex *= 0.17 / e; ez *= 0.17 / e; f.x = wx + ex; f.z = wz + ez; if (e > 0.6) { ex = ez = 0; f.on = 0; } } f.ex = ex; f.ez = ez; }
+      else { f.on = 0; var g = Math.exp(-dt * 13); f.y = (f.y || 0) * Math.exp(-dt * 22); f.ex *= g; f.ez *= g; if (Math.abs(f.ex) + Math.abs(f.ez) < 0.002) f.ex = f.ez = 0; }
+      if (f.ex || f.ez || f.y > 0.002) pe2(P0.q, P0.h, J, par, i ? 18 : 14, [a[0] + (f.ex * c - f.ez * s) / hw, a[1] - (f.y || 0), a[2] + (f.ex * s + f.ez * c) / hw], 1, 0, 0, 0.995, 1);
     }
   }
   // Batida: o pé encontra a bola onde ela está. Bola no alto vira voleio: o corpo tomba e a perna sobe.
