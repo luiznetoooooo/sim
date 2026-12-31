@@ -606,7 +606,7 @@ async function interview(next) {
 async function historia(next, id) {
   const H = window.Historia, C = S.C; id = id || (H && safe(() => H.proxima(C), null, 'historia.proxima')); if (!id || onAir || settings().scenes === 'nenhuma') return next();
   onAir = true; closeSheet(); hero.pause(); const c = club(C.clubId), sel = safe(() => mod.Career.natId(C), null, 'nat'), n = sel && club(sel), lista = id === 'convocacao' && sel ? safe(() => mod.Career.elencoSel(sel).slice().sort((a, b) => b.ovr - a.ovr).slice(0, 11).map(p => p.name).concat(C.user.name), [], 'lista') : [];
-  try { await H.play({ id, root: stage(), C, kit: kitOf(c), club: { name: c.name, stadium: c.stadium, coach: coachName() }, riv: window.Rival && Rival.info(C), rivClube: window.Rival && Rival.info(C) ? club(Rival.info(C).clubId).name : '', rivKit: window.Rival && Rival.info(C) ? kitOf(club(Rival.info(C).clubId)) : null, nat: n && n.name, natKit: n && kitOf(n), lista, volta: C.user.injury ? fmtDate(C.user.injury.until) : '', low: settings().quality === 'baixa' }); } catch (e) { errors.push('historia ' + e.message); safe(() => H.marca(C, id), 0, 'marca'); }
+  try { await H.play({ id, root: stage(), C, kit: kitOf(c), club: { name: c.name, stadium: c.stadium, coach: coachName() }, riv: window.Rival && Rival.info(C), rivClube: window.Rival && Rival.info(C) ? club(Rival.info(C).clubId).name : '', rivKit: window.Rival && Rival.info(C) ? kitOf(club(Rival.info(C).clubId)) : null, nat: n && n.name, natKit: n && kitOf(n), lista, fase: S.fix && S.fix.raw && S.fix.raw.label, rivalNome: S.fix && S.fix.raw ? (S.fix.raw.home === C.clubId ? S.fix.raw.awayName : S.fix.raw.homeName) : '', volta: C.user.injury ? fmtDate(C.user.injury.until) : '', low: settings().quality === 'baixa' }); } catch (e) { errors.push('historia ' + e.message); safe(() => H.marca(C, id), 0, 'marca'); }
   onAir = false; save(); const outra = safe(() => H.proxima(C), null, 'historia.proxima'); if (outra && outra !== id) return historia(next, outra); next();
 }
 act.talk = id => {
@@ -1002,6 +1002,7 @@ let playing = false;
 act.moments = () => act.play({ highlights: true });          // só os lances do usuário (js/moments.js)
 act.play = async extra => {
   if (playing) return; if (window.Rival && S.fix && S.fix.raw && S.C.hist && S.C.hist.rival !== S.C.season && settings().scenes !== 'nenhuma' && safe(() => Rival.enfrenta(S.C, S.fix.raw), false, 'rival')) { S.C.hist.rival = S.C.season; if (!S.C.apps) S.C.hist.estreia = 1; return historia(() => act.play(extra), 'rival'); }
+  if (window.Historia && S.C.hist && S.C.apps && S.fix && S.fix.raw && !S.C.user.injury && /^Final\b/i.test(S.fix.raw.label || '') && !(S.C.hist.vesperas || []).includes(S.fix.raw.competition) && settings().scenes !== 'nenhuma') { (S.C.hist.vesperas = S.C.hist.vesperas || []).push(S.fix.raw.competition); return historia(() => act.play(extra), 'vespera'); }
   if (window.Historia && S.C && !S.C.apps && S.C.hist && !S.C.hist.estreia && settings().scenes !== 'nenhuma' && !(S.fix && S.fix.raw && S.fix.raw.sel)) { S.C.hist.estreia = 1; return historia(() => act.play(extra), 'estreia'); } playing = true;
   const f = S.fix, args = Object.assign({}, S.spec, { settings: settings(), highlights: !!(extra && extra.highlights) });
   await cortina(() => { hero.drop(); app().classList.add('off'); inMatch = true; layout(); });

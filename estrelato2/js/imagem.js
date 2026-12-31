@@ -16,7 +16,7 @@ const NIVEL = {
 const COR = {
   dia:     { s: [.97, 1.0, 1.05], l: [1.03, 1.01, .97], sat: 1.06, bloom: .035, vin: .10 },
   tarde:   { s: [.96, .99, 1.07], l: [1.06, 1.0, .92], sat: 1.07, bloom: .055, vin: .14 },
-  noite:   { s: [.95, .99, 1.07], l: [1.02, 1.0, 1.0], sat: 1.08, bloom: .06, vin: .18 },
+  noite:   { s: [.95, .99, 1.07], l: [1.02, 1.0, 1.0], sat: 1.04, bloom: .085, vin: .30 },
   estudio: { s: [1, 1, 1.02], l: [1.02, 1, .98], sat: 1.03, bloom: .03, vin: .12 }
 };
 const VS = 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }';

@@ -12,7 +12,7 @@ const TIMES = {
   tarde: { sun: [.74, .40, .54], sunC: '#ffcf98', sunI: 3.7, sky: '#b9cbee', gnd: '#7a6a50', hemiI: .72, exp: .68,
            top: '#2f63ae', hor: '#ffc07a', cloud: .6, fog: '#dcc4a6', fogD: .0014, led: .95, lamp: .5, amb: [.47, .48, .54], csun: 1.35 },
   noite: { sun: [.34, .86, .38], sunC: '#f6f9ff', sunI: 1.75, sky: '#d6e4ff', gnd: '#5a6650', hemiI: .46, exp: .68,
-           top: '#04070f', hor: '#141d30', cloud: .1, fog: '#1c2536', fogD: .0012, led: 1.15, lamp: 1, amb: [.34, .37, .44], csun: .28 },
+           top: '#04070f', hor: '#141d30', cloud: .1, fog: '#1c2536', fogD: .0012, led: 1.15, lamp: 1, amb: [.21, .235, .30], csun: .24 },
 };
 // chuva: céu fechado, sol fraco e mais névoa; 'molhado' vale para o estádio que está sendo montado
 const CHUVA = { dia: { sunC: '#e8eef4', sunI: 1.15, sky: '#c6d0da', hemiI: 1.05, top: '#7c8894', hor: '#aeb8c0', cloud: 1, fog: '#a9b3bb', fogD: .0034, csun: .35, lamp: .75, led: 1 }, noite: { fogD: .0032, hor: '#1d2736', sunI: 1.6 } };
@@ -203,11 +203,12 @@ function buildPitch(cx) {
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     let v = 0; const x = ((i + .5) / W * 2 - 1) * X, z = ((j + .5) / H * 2 - 1) * Z;
     for (const [a, b] of [[-.3, -.3], [.3, -.1], [-.1, .3], [.25, .3]]) v += cx.sunLit(x + a, 0, z + b);
-    const k = (j * W + i) * 4; sd[k] = sd[k + 1] = sd[k + 2] = (.62 + .38 * v / 4) * 255; sd[k + 3] = 255;
+    const nz = cx.time === 'noite' ? .95 - .34 * Math.min(1, Math.pow(Math.hypot(x / 62, z / 44), 3)) + .05 * Math.sin(x * .11) * Math.cos(z * .15) : 1;   // refletor concentra no meio e cai nas beiradas
+    const k = (j * W + i) * 4; sd[k] = sd[k + 1] = sd[k + 2] = (.62 + .38 * v / 4) * nz * 255; sd[k + 3] = 255;
   }
   const bake = cx.own(new T.DataTexture(sd, W, H)); bake.magFilter = bake.minFilter = T.LinearFilter; bake.needsUpdate = true;
   const mat = cx.own(new T.MeshLambertMaterial({ color: 0xffffff }));
-  mat.color.setScalar(cx.time === 'noite' ? 1.5 : cx.time === 'tarde' ? 1.35 : 1);   // campo legível fora do sol do meio-dia
+  if (cx.time === 'noite') mat.color.setRGB(1.13, .98, 1.02); else mat.color.setScalar(cx.time === 'tarde' ? 1.35 : 1);   // campo legível fora do sol do meio-dia
   const U = { tGrass: { value: grass }, tNoise: { value: cx.noise }, tBake: { value: bake }, uPlain: { value: pl.lv === 1 ? 1 : 0 }, uCruz: { value: pl.lv > 2 ? 1 : 0 },
     uWet: { value: cx.time === 'noite' ? new T.Color(.030, .036, .036) : lin(tm.sky).multiplyScalar(cx.time === 'dia' ? .018 : .025) } }; if (molhado) U.uWet.value.multiplyScalar(3.2);
   mat.onBeforeCompile = s => {
@@ -350,7 +351,7 @@ function buildStands(cx) {
   const { pl, mods, q } = cx, steps = new Geo(), conc = new Geo(), fac = new Geo(), roof = new Geo(), lamps = new Geo(), rail = new Geo();
   const cc = lin('#b4b2ab'), dark = lin('#1b1d20'), wall = lin('#8f9294'), club = lin(lum(cx.homeCols.c1) < .12 ? '#2b2f36' : cx.homeCols.c1);
   const mul = (c, k) => [c.r * k, c.g * k, c.b * k];
-  const shade = (x, y, z, occ) => { const l = cx.sunLit(x, y, z), a = cx.time === 'noite' ? .5 : (.42 + .58 * l); const v = a * occ; return [v, v, v]; };
+  const shade = (x, y, z, occ) => { const l = cx.sunLit(x, y, z), a = cx.time === 'noite' ? .27 : (.42 + .58 * l); const v = a * occ; return [v, v, v]; };
   for (const m of mods) {
     const S = m.side === 'C' ? q.seg : 1, tp = topOf(pl, m.side), hasRoof = !!pl.roof.sides[m.side];
     for (let k = 0; k < S; k++) {
@@ -358,7 +359,7 @@ function buildStands(cx) {
       // visto de dentro, t cresce para a direita → ordem (t1 menor, t0 maior) dá face voltada ao campo
       const strip = (G, dA, yA, dB, yB, uv, col) => G.quad(pt(t1, dA, yA), pt(t0, dA, yA), pt(t0, dB, yB), pt(t1, dB, yB), uv, col);
       { // mureta: rodapé, concreto, faixa na cor do clube, capa e guarda-corpo
-        const Hm = pl.tiers[0].y + .15, cm = pl.lv === 1 ? lin('#d9d6cc') : lin('#a9adb0'), p0 = m.at((t0 + t1) / 2, -.5), sm = cx.time === 'noite' ? .78 : .55 + .4 * cx.sunLit(p0[0], .8, p0[1]);
+        const Hm = pl.tiers[0].y + .15, cm = pl.lv === 1 ? lin('#d9d6cc') : lin('#a9adb0'), p0 = m.at((t0 + t1) / 2, -.5), sm = cx.time === 'noite' ? .46 : .55 + .4 * cx.sunLit(p0[0], .8, p0[1]);
         strip(conc, -.06, 0, -.06, .22, [0, 0, 3, .1], mul(dark, 1.6)); strip(conc, -.06, .22, 0, .24, [0, 0, 3, .1], mul(cm, .5));
         strip(conc, 0, .22, 0, Hm - .34, [0, 0, 3, .3], [mul(cm, sm * .62), mul(cm, sm * .62), mul(cm, sm), mul(cm, sm)]); strip(conc, 0, Hm - .34, 0, Hm - .02, [0, 0, 3, .1], mul(club, sm * 1.05));
         strip(conc, -.05, Hm - .02, -.05, Hm + .06, [0, 0, 3, .1], mul(cm, sm * 1.1)); strip(conc, -.05, Hm + .06, .3, Hm + .06, [0, 0, 3, .1], mul(cm, sm * 1.25));
@@ -516,7 +517,7 @@ function buildCrowd(cx) {
     const n = L.length; if (!n) continue; const P = new Float32Array(n * 4), a = new Uint8Array(n * 4), b = new Uint8Array(n * 4), c = new Uint8Array(n * 4);
     // de frente para trás ajuda o teste de profundidade
     L.sort((s, t) => (Math.abs(s.x) + Math.abs(s.z)) - (Math.abs(t.x) + Math.abs(t.z)));
-    L.forEach((s, i) => { P.set([s.x, s.y, s.z, s.ban], i * 4); a.set([(r() * 21) | 0, r() * 255, s.l * 255, s.occ * 255], i * 4);
+    L.forEach((s, i) => { P.set([s.x, s.y, s.z, s.ban], i * 4); a.set([(r() * 21) | 0, r() * 255, s.l * 255, s.occ * 255 * (cx.time === 'noite' ? 1 - .5 * Math.min(1, Math.max(0, s.y - 2) / 22) : 1)], i * 4);
       let k1, k2, pt = 0; const v = r(), aw = s.side === 128, K = aw ? A : H, fan = s.side === 64 || aw ? .86 : pl.lv === 1 ? .42 : .6;
       if (s.c) { k1 = k2 = s.c; } else if (v < fan) { if (r() < .82) { k1 = K.a; k2 = K.b; pt = K.p; } else { k1 = K.b; k2 = K.a; } } else { k1 = plain[(Math.pow(r(), 1.35) * plain.length) | 0]; k2 = k1; }
       b.set([...k1, s.side], i * 4); c.set([...k2, pt], i * 4); });

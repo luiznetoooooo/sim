@@ -31,3 +31,9 @@ Próximo: rival, goleiro (poses), rostos/cabelo HD, estádio, capa de jornal, mo
 - Cenas novas: rival (No túnel, antes do 1º duelo de cada temporada) e menino (A camisa), com retorno meses depois pelo celular.
 - Celular: apps Rival e Capas. Cabelo cacheado em espirais (cachos() em players3d.js).
 - Mergulhos do goleiro conferidos em seis alturas: bons.
+
+## Lote 4 (31/12, madrugada)
+- Luz de noite de jogo (campo destacado, arquibancada escura); conferida no Ultra em noite seca, chuva, dia e tarde.
+- Cenas novas: `vespera` (hotel, antes de cada final, uma vez por competição, gatilho em `act.play`) e `mural` (bairro, 28+ jogos, torcida > 68, 9+ participações em gol).
+- Médico e convocação corrigidos (meias, bolsa de gelo, poses). Animação das poses independe da taxa de quadros.
+- Fluxo completo em 1180x730 e 844x390 sem erros (o de 1180x730 rodou antes das cenas novas).
