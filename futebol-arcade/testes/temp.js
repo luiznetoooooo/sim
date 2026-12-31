@@ -1,0 +1,8 @@
+global.window=global;const R=process.env.JSR;for(const s of 'abcd')require(R+'data/serie-'+s+'.js');for(const f of ['patrocinios','continental','aparencia'])try{require(R+'data/'+f+'.js')}catch(e){}
+for(const f of ['rating','career']){const x=require(R+f+'.js');if(x.newCareer)global.Career=x}
+const K=Career,div=process.argv[2]||'A',N=+process.argv[3]||3;let C=K.newCareer({name:'T',pos:'ST',foot:'R',height:180,app:{},country:'BRA',division:div,clubId:K.clubsIn(div)[0].id,seed:+process.argv[4]||5,settings:{}});
+console.log('save KB',(JSON.stringify(C).length/1024).toFixed(0),K.clubsIn(div)[0].name);
+let s=0,n=0,lib=0,seq={};for(let i=0;i<400&&s<N;i++){const f=K.nextFixture(C);if(!f){console.log('sem jogo');break}n++;if(f.comp==='LIB'||f.comp==='SUL'){lib++;seq[f.comp+f.phase]=(seq[f.comp+f.phase]||0)+1}
+const rep=K.applyResult(C,f,K.simulateMatch(C,f));if(i%20===0)C=K.migrate(JSON.parse(JSON.stringify(C)));if(rep.seasonEnd){s++;const e=rep.seasonEnd,nm=x=>x&&K.clubById(C,x).name;console.log(e.season,'jogos',n,e.label,Object.entries(e.champions).map(([k,v])=>k+':'+nm(v)).join(' '),JSON.stringify(seq),'LIB',(C.comps.LIB?C.comps.LIB.groups.map(g=>K.clubById(C,g[0]).short):'-')+'','KB',(JSON.stringify(C).length/1024).toFixed(0));n=0;seq={};
+ const dts=K.fixtures(C).map(f=>f.date),dup=dts.filter((d,i)=>dts.indexOf(d)!==i);if(dup.length)console.log('DATAS REPETIDAS',dup.join())}}
+const g=K.groups(C,'LIB');if(g.length)console.log(g[0].rows.map(r=>r.name+' '+r.pts).join(' | '),'| elenco:',K.squad(C,g[0].rows[1].clubId).slice(0,4).map(p=>p.name+' '+p.nat+' '+p.ovr).join(', '),'nivel',g.flatMap(x=>x.rows).slice(0,8).map(r=>K.clubById(C,r.clubId).short+K.clubById(C,r.clubId).level).join(' '))

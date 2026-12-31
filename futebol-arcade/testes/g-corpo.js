@@ -1,0 +1,3 @@
+module.exports=async(p,shot)=>{await p.evaluate(()=>{go(60);const {m}=Match._cur;const T=t=>m.players.filter(q=>q.onPitch!==false&&(q.team===m.userPlayer.team)===t).slice(1,6);
+window.linha=t=>{const L=T(t),D=Match._cur;L.forEach((q,i)=>{q.x=(i-2)*.75;q.z=0;q.fx=0;q.fz=1;q.vx=q.vz=0;q.act=null;q.lx=0});for(const q of m.players)if(!L.includes(q)){q.x=40;q.z=-30}m.ball.x=0;m.ball.z=20;window.__lod0=true;const os=Engine.step;Engine.step=()=>{};go(40);Engine.step=os;const c=D.camera||D.cam;c.fov=24;c.position.set(0,1.4,6);c.lookAt(0,1.1,0);c.updateProjectionMatrix();c.updateMatrixWorld();for(const k of Players3D.vivos)k._setLod(0);D.renderer.render(D.scene,c)}});
+for(const t of [0,1]){await p.evaluate(t=>{linha(!!t)},t);await shot(t)}};

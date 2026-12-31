@@ -1,0 +1,12 @@
+// joga uma partida real da Copa e um pênalti com time europeu, no navegador
+const {chromium}=require('/opt/node22/lib/node_modules/playwright');const http=require('http'),fs=require('fs'),path=require('path');const R='/home/user/sim/futebol-arcade';
+const srv=http.createServer((q,s)=>{let f=path.join(R,decodeURIComponent(q.url.split('?')[0]));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){s.writeHead(404);return s.end()}s.writeHead(200,{'content-type':{'.js':'text/javascript','.css':'text/css','.html':'text/html'}[path.extname(f)]||'application/octet-stream'});s.end(d)})}).listen(0);
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const er=[];const p=await b.newPage({viewport:{width:844,height:390}});p.on('pageerror',e=>er.push(e.message));p.on('console',m=>m.type()==='error'&&er.push(m.text().slice(0,200)));
+await p.goto('http://localhost:'+srv.address().port+'/');await p.waitForSelector('.open',{timeout:50000});
+await p.evaluate(()=>{const s=Career.novaCopa;});await p.click('[data-a=copa]');await p.click('[data-a=cstart]');
+await p.evaluate(()=>{const o=Match.start;Match.start=a=>{a.settings=Object.assign({},a.settings,{quality:'baixa',matchMinutes:2,sound:false});a.skipIntro=true;return o(a)}});
+await p.click('[data-a=cplay]');await p.waitForFunction(()=>window.Match&&Match._cur&&Match._cur.tick&&Match._cur.director.kind!=='abertura',null,{timeout:60000});
+await p.evaluate(()=>{const d=Match._cur;d.stop();for(let i=0;i<240;i++)d.tick(1/60);d.render()});await p.screenshot({path:__dirname+'/cj.png'});
+const u=await p.evaluate(()=>{const u=Match._cur.m.userPlayer;return u.name+' '+u.pos});
+const t0=Date.now();let fim=false;while(Date.now()-t0<75000&&!fim){fim=await p.evaluate(()=>{const d=Match._cur;if(!d)return true;try{for(let i=0;i<500&&Match._cur;i++)d.tick(1/60)}catch(e){return 'E '+e.message}for(const b of document.querySelectorAll('.match button'))if(/continuar|sair|menu|pular|seguir|segundo tempo/i.test(b.textContent)&&!/sair da partida/i.test(b.textContent)&&b.offsetParent)b.click();return !!document.querySelector('.cp-m')})}
+console.log('jogador',u,'fim',fim,await p.evaluate(()=>(document.querySelector('.cp-m')||{}).textContent),(Date.now()-t0)/1000|0,'s erros',er);await p.screenshot({path:__dirname+'/cj2.png'});await b.close();srv.close()})().catch(e=>{console.log('FALHA',e.message.slice(0,400));process.exit(1)});

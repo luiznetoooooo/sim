@@ -1,0 +1,1 @@
+global.window=global;const R=process.env.JSR;for(const s of 'abcd')require(R+'data/serie-'+s+'.js');for(const f of ['patrocinios','continental','aparencia','europa','selecoes'])require(R+'data/'+f+'.js');require(R+'rating.js');module.exports=require(R+'career.js');
