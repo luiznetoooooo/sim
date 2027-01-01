@@ -72,7 +72,7 @@ function createBall(scene, quality) {
   return {
     mesh,
     update(b, dt, camera, naMao) {
-      const d = camera.position.distanceTo(mesh.position), k = 1 + 0.5 * clamp((d - 20) / 40, 0, 1);   // tamanho real perto; só cresce um pouco a mais de 20 m
+      const d = camera.position.distanceTo(mesh.position), k = 1.27 + 0.45 * clamp((d - 20) / 40, 0, 1);   // só o desenho: 27% maior que a bola da física, na proporção dos personagens
       if (lx !== null) {
         const dx = b.x - lx, dz = b.z - lz, s = Math.hypot(dx, dz);
         if (b.y > 0.2 && (naMao || b.held)) gira = 0;                                    // na mão de alguém ela não rola
@@ -518,7 +518,7 @@ async function start(opts) {
       vb.x = lerp(prev.bx, b.x, far); vb.y = lerp(prev.by, b.y, far); vb.z = lerp(prev.bz, b.z, far);
     }
     // Cutscenes (js/scenes.js): param o motor, tomam a câmera e devolvem o lance
-    const cenas0 = window.Scenes && opts.scenes !== false && st.scenes !== false, ctxCenas = cenas0 && { m, quer: () => !['gols', 'nenhuma'].includes(st.scenes), modo: { gols: 'gols', nenhuma: 'nenhuma' }[st.scenes] || 'todas', momentos: !!mom || !!opts.drill, quality: st.quality, pontos: () => stadium.pontos, esconde: (q, sim) => stadium.esconde && stadium.esconde(q, sim), titulo: s => tituloDe(opts, userTeam, s), perdeu: s => !!(opts.decide && opts.decide.penaltis) && !tituloDe(opts, userTeam, s), memoria: opts.memoria, vm, scene, camera, host: root, hud, rig, director, ensureView, ensureModel, rel: opts.rel, toPlay,
+    const cenas0 = window.Scenes && opts.scenes !== false && st.scenes !== false, ctxCenas = cenas0 && { m, quer: () => !['gols', 'nenhuma'].includes(st.scenes), modo: { gols: 'gols', nenhuma: 'nenhuma' }[st.scenes] || 'todas', momentos: !!mom || !!opts.drill, quality: st.quality, pontos: () => stadium.pontos, esconde: (q, sim) => stadium.esconde && stadium.esconde(q, sim), titulo: s => tituloDe(opts, userTeam, s), perdeu: s => !!(opts.decide && opts.decide.penaltis) && !tituloDe(opts, userTeam, s), memoria: opts.memoria, classico: !!opts.classico, vm, scene, camera, host: root, hud, rig, director, ensureView, ensureModel, rel: opts.rel, toPlay,
       cap: venue.capacity || 30000, userName: m.userPlayer ? m.userPlayer.ref.name : '', ball: { set(x, y, z) { vb.x = x; vb.y = y; vb.z = z; } },
       resync() { for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; } prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z; acc = 0; sync(1); }, juiz: referee ? { view: refP, model: referee } : null, kit: kitOf, limpo: cleanRef, torcida: t => stadium.onEvent && stadium.onEvent({ type: 'chance', team: t }), grande: /final|decis|cl[aá]ssico/i.test([opts.competition, opts.label].join(' ')), som: k => { if (k === 'apito') audio.whistle([0.5]); else audio.roar(true); } };
     let cenas = cenas0 ? Scenes.forMatch(ctxCenas) : null; if (cenas && window.Scenes2 && !opts.drill) cenas = Scenes2.junta(cenas, ctxCenas);      // confusão, cartão e camisa (js/scenes2.js)
@@ -637,6 +637,7 @@ async function start(opts) {
     { const fila = [...models.values()]; const vai = () => { if (over || !fila.length) return; fila.shift().aquece(); setTimeout(vai, 60); }; setTimeout(vai, 400); }
     document.addEventListener('visibilitychange', onHide);
     raf = requestAnimationFrame(t => { last = t - 16; hud.ready(); frame(t); });
+    if (opts.adm) { await new Promise(r => setTimeout(r, 300)); toPlay(); await opts.adm(dbg); cleanup(); return { aborted: true }; }      // Menu ADM: toca uma cena e sai
     if (opts.drill) await opts.drill.intro(dbg, resolveEnd);
     if (!opts.skipIntro) await hud.panel('intro', { venue: venue.stadium, auto: 14000 });
     hud.wipe(); await new Promise(r => setTimeout(r, 260)); if (cenas && !opts.skipIntro) await cenas.entrance(); toPlay(); audio.whistle([0.55]); acc = 0;

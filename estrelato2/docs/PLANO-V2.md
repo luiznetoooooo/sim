@@ -65,3 +65,12 @@ Pedido: "Refaça o meu jogo atual por cordel, mas mantenha a ideia e cores do me
 - `js/assets/player-ossos.js`: só esqueletos e mãos do antigo player-geo. Versão realista: commit f58fec1.
 - O three não envia `cameraPosition` a material básico: tirar a câmera de `viewMatrix`.
 - Próximos, se aprovados: versos no gol, carreira em capítulos de folheto, mural de gravuras, corrida e drible exagerados.
+
+## Rodada de 01/01: variedade, Bola de Ouro e Menu ADM
+- Fotos: troféu na mão, cabelo Curto sem buraco, orelha redonda, escudo com contorno claro em camisa escura, torcida com o dobro de resolução. Bola 27% maior só no desenho.
+- Comemorações acabam na bandeirinha (rotas 'canto' e 'fundo').
+- Fim de jogo: 4 vitórias, 3 derrotas, 2 empates (scenes.js `fim`, memória em C.cenasMem). Melhor em campo: painel, torcida, túnel, vestiário (historia.js `craque`).
+- Entrevistas: 6 lugares, 10 repórteres (REPS e REP na mesma ordem), 24 marcas (`PATROCINIOS.usa`).
+- Bola de Ouro: calculada em career.js `endSeason` (C.gala), cena `gala`.
+- js/adm.js: Menu ADM de teste. Cenas rodam numa cópia da carreira (S.teste). Para tirar, ver o topo do arquivo.
+- ../exagero: teste separado de corrida, drible e sons exagerados (`aplica.py PASTA`). Não está no jogo principal.

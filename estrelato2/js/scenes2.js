@@ -334,7 +334,7 @@ function junta(C0, ctx) {
       else if (e.type === 'red') card = card && card.p && card.p.ref.id === e.id ? { ...card, dois: true } : { p: quemE(e.id), red: true, dois: false };
     },
     update(dt) { if (ativa) dir.update(dt); else C0.update(dt); },
-    fim(res) { if (querCamisa(res)) return camisa().then(r => { res.penAsk = { ...(res.penAsk || {}), ...api.result() }; return r; }); return C0.fim ? C0.fim(res) : Promise.resolve(false); }, camisa,
+    fim(res) { if (!(ctx.memoria && ctx.memoria.forca) && querCamisa(res)) return camisa().then(r => { res.penAsk = { ...(res.penAsk || {}), ...api.result() }; return r; }); return C0.fim ? C0.fim(res) : Promise.resolve(false); }, camisa,
     result: () => { const r = C0.result ? C0.result() : null; return rel ? { ...(r || {}), ...(rel.escolha ? { briga: rel } : {}), ...(rel.camisa ? { camisa: true } : {}) } : r; },
     dispose() { morto = true; dir.dispose(); meus.clear(); if (cartao) { cartao.geometry.dispose(); cartao.material.dispose(); } C0.dispose(); }
   });

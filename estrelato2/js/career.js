@@ -687,7 +687,7 @@ function train(C, id, score) {
   const up = Object.keys(g).map(k => `+${g[k]} ${ATTR_LABEL[k]}`).join(', '); return { ok: true, msg: `${d.name}: conceito ${grade}.` + (up ? ` ${up}!` : grade === 'A' ? ' O técnico gostou.' : grade === 'D' ? ' O técnico esperava mais.' : ''), gains: g, grade, attr: d.attr, record, progress: Math.round(u.prog[d.attr] * 100) };
 }
 function attrCost(C, k) { const v = C.user.attrs[k], c = v < 70 ? 1 : v < 80 ? 2 : v < 88 ? 3 : v < 94 ? 5 : 7; return C.user.ovr >= C.user.pot ? c * 2 : c; }
-function spendPoint(C, k) { const u = C.user; if (!ATTRS.includes(k)) return { ok: false, msg: 'Atributo inválido.' }; if (u.attrs[k] >= 99) return { ok: false, msg: 'Atributo no máximo.' }; const c = attrCost(C, k); if (u.points < c) return { ok: false, msg: `Faltam ${c - u.points} ponto(s).`, cost: c }; u.points -= c; u.attrs[k]++; refreshUser(C); return { ok: true, msg: `+1 ${ATTR_LABEL[k]}`, cost: c, ovr: u.ovr }; }
+function spendPoint(C, k) { const u = C.user; if (!ATTRS.includes(k)) return { ok: false, msg: 'Atributo inválido.' }; if (u.attrs[k] >= 99) return { ok: false, msg: 'Atributo no máximo.' }; const c = C.adm && C.adm.pontos ? 0 : attrCost(C, k); if (u.points < c) return { ok: false, msg: `Faltam ${c - u.points} ponto(s).`, cost: c }; u.points -= c; u.attrs[k]++; refreshUser(C); return { ok: true, msg: `+1 ${ATTR_LABEL[k]}`, cost: c, ovr: u.ovr }; }
 function potentialLabel(C) { const p = C.user.pot; return p >= 90 ? 'Potencial de craque mundial' : p >= 85 ? 'Potencial de seleção' : p >= 79 ? 'Potencial de Série A' : 'Potencial de bom profissional'; }
 function formArrow(C) { const f = C.user.form; return f > 1.6 ? 4 : f > .5 ? 3 : f > -.5 ? 2 : f > -1.6 ? 1 : 0; }
 function relLabels(C) { const L = (v, a) => a[v < 20 ? 0 : v < 40 ? 1 : v < 62 ? 2 : v < 82 ? 3 : 4]; return { coach: L(C.rel.coach, ['Rompida', 'Desconfiado', 'Observando', 'Confia em você', 'Homem de confiança']), fans: L(C.rel.fans, ['Vaias', 'Cobrança', 'Neutra', 'Apoio', 'Ídolo']), mates: L(C.rel.mates, ['Isolado', 'Distante', 'Integrado', 'Querido', 'Líder do grupo']) }; }
@@ -760,7 +760,7 @@ function talkOf(C, t) {
 }
 /* Cenário da entrevista: o assunto escolhe, mas nunca o mesmo da última vez. */
 const PALCO = { campo: ['titulo', 'titulopen', 'tres', 'dois', 'gol', 'melhor', 'classicovit', 'bancogol', 'penok', 'goleada', 'fimjejum', 'golperde', 'empate', 'classicoemp', 'assist', 'defesas'], coletiva: ['crise', 'proposta', 'transf', 'tecnico', 'tecnovo', 'rebaix', 'surra', 'finalperd', 'jejum', 'vermelho', 'vaia', 'estreia', 'topo', 'melhor', 'torcidabem'] };
-function palco(C, a) { const op = ['campo', 'coletiva'].filter(k => PALCO[k].includes(a)).concat('mista', 'coletiva', 'campo').filter(k => k !== C.palco); return (C.palco = op[0]); }
+function palco(C, a) { const u = C.palcos = C.palcos || [], op = ['mista', 'porta', 'ct', 'estudio'].concat(['campo', 'coletiva'].filter(k => PALCO[k].includes(a))), L = op.filter(k => !u.includes(k)), k = pick(L.length ? L : op.filter(x => x !== u[u.length - 1])); u.push(k); if (u.length > 3) u.shift(); return (C.palco = k); }
 /* Entrevista depois do jogo: assunto mais forte primeiro, depois outro bem diferente. Não acontece em toda rodada e
  * não repete pergunta enquanto houver outra guardada (C.perg lembra as últimas 45). */
 function press(C, c) {
@@ -997,6 +997,13 @@ function endSeason(C) {
   if (T.games) { if (champions[div] === me) A('Campeão', DIV_NAME[div]); if (champions.CUP === me) A('Campeão', 'Copa do Brasil'); for (const k of CONT) if (champions[k] === me) A('Campeão', DIV_NAME[k]); if (champions.EST === me) A('Campeão', cs.EST.name); if (champions.UF === me) A('Campeão', cs.UF.name); if (up[div].includes(me) && champions[div] !== me) A('Acesso', DIV_NAME[div], 'acesso'); }
   const sc = topScorers(C, div, 5), lead = sc[0]; if (sc.some(s => s.isUser && s.goals === lead.goals && s.goals > 0)) A('Artilheiro', `${lead.goals} gols na ${DIV_NAME[div]}`, 'chuteira');
   if (reg && T.avg >= 7.8) A('Melhor jogador', DIV_NAME[div], 'bola'); if (reg && T.avg >= 7.35) A('Seleção do campeonato', `${DIV_NAME[div]}, média ${String(T.avg).replace('.', ',')}`, 'estrela'); if (reg && u.age <= 21 && T.avg >= 6.95 && !C.awards.some(a => a.title === 'Revelação')) A('Revelação', DIV_NAME[div], 'estrela');
+  /* Bola de Ouro: os dez melhores do mundo por força do jogador, campanha e títulos. Entra quem joga na elite (Série A, Premier League, La Liga). */
+  if (reg && ['A', 'ING', 'ESP'].includes(div)) {
+    const nota = u.ovr + (T.avg - 7) * 7 + Math.min(6, T.goals / 9) + aw.filter(a => a.title === 'Campeão').length * 1.5 + (champions.CDM && champions.CDM === natId(C) ? 4 : 0), L = [];
+    for (const d of ['ING', 'ESP', 'A']) for (const id of divIds(C, d)) for (const r of C.sq[id] || []) if (r[5] >= 84) L.push([r[1], r[5] + h01('bo' + C.season + r[0]) * 7 - (d === 'A' ? 2 : 0), by[id].name]);
+    L.push([u.name, nota, by[me].name, 1]); L.sort((a, b) => b[1] - a[1]); const pos = L.findIndex(x => x[3]) + 1;
+    if (pos <= 10) { C.gala = { ano: C.season, pos, top: L.slice(0, 10).map(x => [x[0], x[2]]), venceu: pos === 1 }; if (pos === 1) { A('Bola de Ouro', 'Melhor jogador do mundo', 'bola'); N('selecao', `${u.name} ganha a Bola de Ouro`, 'O melhor jogador do mundo na temporada.'); } else N('selecao', `${u.name} é ${pos}º na Bola de Ouro`, `${L[0][0]}, do ${L[0][2]}, ficou com o prêmio.`); }
+  }
   const ob = sobjState(C).map(o => { if (o.done) { u.points += 1; } return o; }), nd = ob.filter(o => o.done).length; rel(C, { coach: (nd - 1) * 3, fans: up[div].includes(me) || champions[div] === me ? 10 : down[div].includes(me) ? -10 : 0, mates: 1 });
   if (div !== 'A' && champions.A) N('campeonato', `${by[champions.A].name} é campeão brasileiro`, `Rebaixados da Série A: ${down.A.map(i => by[i].name).join(', ')}.`); else N('campeonato', `${by[champions.A].name} é campeão da Série A`, '');
   const res = { season: C.season, division: div, clubId: me, position: sum.position, label: sum.label, champion: champions[div] === me, promoted: up[div].includes(me), relegated: down[div].includes(me), awards: aw, stats: Object.assign({}, T), objectives: ob, champions, up, down, topScorer: lead || null, ovrFrom: C.seasonOvr || from, ovrTo: 0, news };
@@ -1085,7 +1092,7 @@ const CAPS = [
 ];
 function chapters(C) { const t = careerTotals(C), pg = C.cap || []; let livre = true; return CAPS.map(c => { const [v, n] = c[5](t, C), done = pg.includes(c[0]), now = !done && livre; if (now) livre = false; return { id: c[0], name: c[1], text: c[2], xp: c[3], boots: c[4] || null, value: Math.min(+v || 0, n), target: n, done, now }; }); }
 function checkChapters(C, quieto) { const t = careerTotals(C), out = []; C.cap = C.cap || []; for (const c of CAPS) { const [v, n] = c[5](t, C); if (C.cap.includes(c[0]) || !(v >= n)) continue; C.cap.push(c[0]); if (!quieto) out.push({ name: c[1], xp: c[3], boots: c[4] || null }); } return out; }
-const bootsLocked = C => CAPS.filter(c => c[4] && !(C.cap || []).includes(c[0])).map(c => c[4]);
+const bootsLocked = C => C.adm && C.adm.chut ? [] : CAPS.filter(c => c[4] && !(C.cap || []).includes(c[0])).map(c => c[4]);
 function achievements(C) {
   const t = careerTotals(C);
   return CONQ.map(q => { const v = +q[4](t, C) || 0, n = Math.max((C.conq || {})[q[0]] || 0, q[3].filter(m => v >= m).length); return { id: q[0], name: q[1], what: q[2], value: v, tier: n, tierName: n ? NIVEL[n - 1] : '', next: q[3][n] || null, xp: CONQ_XP[n] || 0 }; });
@@ -1164,6 +1171,9 @@ return { selFixture, natId, novaCopa, andaCopa, elencoSel: id => DB().by[id].pla
   valor: (o, a) => valueOf(o, a, 50, 6.6), windowInfoDe: windowInfo, encaixe: (sl, pos) => (FIT[sl] || {})[pos] || .3, formas: forms, tecTime: (C, id) => { const x = xiOf(C, id); return { avg: x.avg, slots: x.slots, rows: x.rows, refs: x.rows.map(p => refOf(C, p)) }; }, tecMuda: (C, id) => { use(C); moveUser(C, id); C.contract = { clubId: id, until: 2999, salary: 0 }; dirty(C); }, sujou: C => dirty(C), refDe: refOf,
   editou: (C, n, o) => { for (const id in C.sq) for (const r of C.sq[id]) if (r[1] === n) { r[5] = o; r[6] = Math.max(r[6], o); } dirty(C); }, natNome: c => (DB().by['n-' + String(c).toLowerCase()] || {}).name || '', chapters, bootsLocked, challenges, claimChallenge, clubsIn: d => (DB().div[d] || []).map(c => ({ id: c.id, name: c.name })), clubDiv: id => TODAS.find(d => DB().div[d].some(c => c.id === id)) || null, achievements, V, ATTRS, ATTR_LABEL, POSITIONS, POS_LABEL, DIV_NAME, newCareer, startOffers, migrate, leagues, clubById, squad, table, groups, knockouts, fixtures, nextFixture, roundGames, topScorers, selection, matchSpec, applyResult, simulateMatch,
   trainingPlans, setTraining, drills, train, attrCost, spendPoint, offers, acceptOffer, rejectOffer, requestTransfer, availableNumbers, numberList, requestNumber, talk, pendingTalks, news, objectives, awards, careerTotals, seasonSummary, windowInfo, formArrow, relLabels, potentialLabel, shop, buy, setAppearance, setSettings, setName, userTrust,
+  /* usados só pelo Menu ADM (js/adm.js) */
+  admAtualiza: C => { use(C); refreshUser(C); }, admVai: (C, id) => { use(C); C.loan = null; C.selj = null; C.contract = { clubId: id, until: C.season + 3, salary: C.user.salary }; moveUser(C, id); C.offers = []; C.wantOut = null; C.role = 'titular'; return advance(C); },
+  admConvoca: C => { use(C); C.selj = { n: 2, sub: false, d: C.date, k: ri(1, 1e6) }; if (selFixture(C)) return true; C.selj = null; return false; }, admPropostas: C => { use(C); const n = C.offers.length; genOffers(C, 3, 'transferencia'); return C.offers.length - n; },
   money, _reset() { DBC = null; ENG = null; } };
 })();
 if (typeof window !== 'undefined') window.Career = Career;

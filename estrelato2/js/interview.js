@@ -7,8 +7,8 @@
   const HAND_R = 13, HEAD = 5;
   const ADS = window.PATROCINIOS ? PATROCINIOS.marcas.filter((p, i) => i !== 4).map(p => [p[0], p[0] === 'TINTAS COLORÊ' ? p[3] : p[2]]) : [['ZUMBRA', '#1b1b20'], ['BANCO LUMIVO', '#4b1fa8'], ['VOAVIA', '#0b3f8f'], ['CAFÉ BRAVILHO', '#7a3a14'], ['FIBRALUX', '#0878a8'], ['TINTAS COLORÊ', '#d5301f'], ['PITANGUÁ', '#0c7a43']];
   // repórteres: [nome, pele, cabelo, barba, roupa]
-  const REP = [['Murilo, do Correio do Gramado', 2, 3, 1, '#23304f'], ['Nando, da Rádio Arquibancada', 4, 1, 0, '#5a2230'], ['Caio, do Portal Escanteio', 1, 2, 2, '#2d3a36'], ['Tadeu, da TV Alambrado', 3, 2, 3, '#4a4f56']];
-  const PALCO = { mista: 'Zona mista', campo: 'Beira do campo', coletiva: 'Sala de coletiva' };
+  const REP = [['Murilo, do Correio do Gramado', 2, 3, 1, '#23304f'], ['Nando, da Rádio Arquibancada', 4, 1, 0, '#5a2230'], ['Caio, do Portal Escanteio', 1, 2, 2, '#2d3a36'], ['Tadeu, da TV Alambrado', 3, 2, 3, '#4a4f56'], ['Jussara, da TV Mandacaru', 3, 9, 0, '#b3452c'], ['Bento, da Rádio Sertania', 5, 4, 3, '#c9972b'], ['Lívia, do Diário da Bola', 1, 9, 0, '#3f6d74'], ['Zeca, do canal Resenha de Bar', 4, 10, 4, '#2f6a4a'], ['Dona Nair, da Folha do Interior', 2, 15, 0, '#6a3f7a'], ['Ícaro, do podcast Segundo Tempo', 0, 7, 1, '#22262e']];   // a aparência completa fica em historia.js (REPS, mesma ordem)
+  const PALCO = { mista: 'Zona mista', campo: 'Beira do campo', coletiva: 'Sala de coletiva', estudio: 'Estúdio de TV', porta: 'Saída do vestiário', ct: 'Centro de treinamento' };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -217,5 +217,5 @@
     })();
     const out = await done; el.classList.add('bye'); await wait(calm() ? 0 : 260); if (w) w.dispose(); el.remove(); return out;
   }
-  window.Interview = { play, _kit: { actor, reach } };
+  window.Interview = { play, REP, _kit: { actor, reach } };
 })();

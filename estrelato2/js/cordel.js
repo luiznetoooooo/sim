@@ -6,7 +6,7 @@
 window.Cordel = (() => {
 'use strict';
 const T = window.THREE, TI = '#17120e', PAPEL = '#f4dfae', H = 0, SP = 2, CH = 3, HD = 5;
-const PELE = ['#f6d0aa', '#eebb8c', '#dd9f68', '#b87442', '#8a4f2a', '#653a22'];
+const PELE = ['#f3d3b8', '#e2b48f', '#c98f63', '#a56b42', '#7a4a2c', '#553322'];   // as mesmas do menu Aparência
 const V = (x, y, z) => new T.Vector3(x, y, z), C = c => new T.Color(c).convertSRGBToLinear();
 const rnd = s => () => (s = Math.imul(s ^ s >>> 15, 2246822519) + 1 | 0, ((s ^ s >>> 13) >>> 0) / 4294967296);
 const lum = c => { const k = new T.Color(c || '#fff'); return .3 * k.r + .59 * k.g + .11 * k.b; };
@@ -83,10 +83,10 @@ function cabelo(k, tubo, y0, ca, det) {
   const A = (y, z, x) => V(x || 0, y0 + y, z), capa = (L, n) => tubo(L.map(([y, x, z, d]) => [A(y, d), x, z, HD]), { cor: ca, n: n || 18 }), bola = (x, y, z, r) => tubo([[A(y - r * .8, z, x), r * .62, r * .62, HD], [A(y, z, x), r, r, HD], [A(y + r * .8, z, x), r * .5, r * .5, HD]], { cor: ca, n: 7 });
   const mecha = (P, r, n) => tubo(P.map((p, i) => [A(p[1], p[2], p[0]), r * (p[3] || 1), r * (p[3] || 1), HD]), { cor: ca, n: n || 7 });
   if (k === 0) return; if (k === 1) return capa(RENTE);
-  if (k === 2) { capa(CAPA); for (let i = 0; i < 4; i++) mecha([[-.075 + i * .05, .29, .1], [-.07 + i * .05, .262, .137], [-.06 + i * .05, .24, .143, .3]], .026); return; }
-  if (k === 3) { capa(CAPA); for (let i = 0; i < 5; i++) mecha([[-.09 + i * .045, .285, .1], [-.08 + i * .045, .34 + (i % 2) * .02, .125, 1.15], [-.06 + i * .045, .385 + (i % 2) * .02, .08, .35]], .031); return; }
+  if (k === 2) { capa(CAPA); for (let i = 0; i < 7; i++) { const x = -.108 + i * .036, c = Math.sqrt(1 - (x / .19) ** 2); mecha([[x * .8, .298, .0], [x * .92, .296, .075 * c, 1.15], [x, .262, .126 * c, 1.05], [x, .228 + (i % 2) * .008, .138 * c, .35]], .032); } return; }
+  if (k === 3) { capa(CAPA); for (let i = 0; i < 5; i++) mecha([[-.095 + i * .046, .235, .1], [-.09 + i * .045, .285, .112, 1.15], [-.08 + i * .045, .34 + (i % 2) * .02, .125, 1.15], [-.06 + i * .045, .385 + (i % 2) * .02, .08, .35]], .031); return; }
   if (k === 4) { capa([[.13, .142, .1, -.07], [.2, .152, .142, -.03], [.28, .138, .145, -.02], [.335, .075, .1, -.03]]); for (let i = 0; i < 5; i++) mecha([[-.08 + i * .04, .27, .118], [-.082 + i * .041, .335, .03, 1.1], [-.085 + i * .042, .26, -.15, 1], [-.08 + i * .04, .13, -.165, .4]], .022); return; }
-  if (k === 5) { capa(CAPA); for (let i = 0; i < 5; i++) mecha([[-.1 + i * .035, .31, .06], [-.055 + i * .04, .285, .128, 1.2], [-.01 + i * .036, .235 - i * .006, .142 - i * .01, .4]], .031); return; }
+  if (k === 5) { capa(CAPA); for (let i = 0; i < 5; i++) mecha([[-.1 + i * .038, .3, .0], [-.085 + i * .04, .3, .07, 1.2], [-.055 + i * .04, .285, .128, 1.2], [-.01 + i * .036, .235 - i * .006, .142 - i * .01, .4]], .031); return; }
   if (k === 6) { capa([[.13, .15, .1, -.075], [.2, .205, .17, -.045], [.29, .215, .195, -.02], [.37, .17, .165, -.015], [.425, .07, .075, -.015]], 22); return; }
   if (k === 7) { capa(RENTE); for (let i = 0; i < 6; i++) { const x = -.1 + i * .04, c = Math.sqrt(1 - Math.min(.9, (x / .15) ** 2)); mecha([[x * .9, .235, .128 * c + .01], [x, .17 + .16 * c, .05], [x * 1.05, .165 + .155 * c, -.06], [x * 1.05, .12, -.15 * c - .01], [x, .04, -.15 * c - .01, .7]], .016); } return; }
   if (k === 8) { capa(CAPA); mecha([[0, .25, -.13, .8], [0, .27, -.185, 1.1], [0, .17, -.215, 1.2], [0, .05, -.2, .8], [0, -.02, -.19, .3]], .045, 10); return; }
@@ -132,7 +132,7 @@ function camisaTex(kit, det, num, nome, corN, semi, e) {
     const nu = (t, cx, cy, f, L) => { x.save(); x.translate(cx, cy); x.font = '900 ' + f + 'px Anybody,Impact,sans-serif'; const m = x.measureText(t).width; if (L && m > L) x.scale(L / m, 1); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'miter'; x.miterLimit = 3; x.lineWidth = f * (lum(corN) > .5 ? .2 : .1); x.strokeStyle = lum(corN) > .5 ? TI : lum(a) > .5 && p === 'solid' ? a : PAPEL; x.strokeText(t, 0, 0); x.fillStyle = corN; x.fillText(t, 0, 0); x.restore(); };
     if (num !== '' && num != null) for (const c of [0, 1004]) nu(String(num), c, 296, 190, 230); if (nome) for (const c of [0, 1004]) nu(nome, c, 150, 58, 330);
     if (num !== '' && num != null && !semi) nu(String(num), 440, 210, 62);
-    if (!semi) { x.save(); x.translate(590, 196); x.fillStyle = TI; x.beginPath(); x.moveTo(-26, -30); x.lineTo(26, -30); x.lineTo(24, 8); x.lineTo(0, 34); x.lineTo(-24, 8); x.fill(); x.fillStyle = det; x.beginPath(); x.moveTo(-19, -23); x.lineTo(19, -23); x.lineTo(17, 5); x.lineTo(0, 24); x.lineTo(-17, 5); x.fill(); x.fillStyle = TI; for (let i = 0; i < 8; i++) { x.rotate(Math.PI / 4); x.fillRect(-1.5, -11, 3, 7); } x.restore(); }
+    if (!semi) { x.save(); x.translate(590, 196); if (Math.min(lum(kit.shirt || '#fff'), lum(kit.shirt2 || kit.shirt || '#fff')) < .22) { x.fillStyle = PAPEL; x.beginPath(); x.moveTo(-32, -36); x.lineTo(32, -36); x.lineTo(30, 11); x.lineTo(0, 42); x.lineTo(-30, 11); x.fill(); } x.fillStyle = TI; x.beginPath(); x.moveTo(-26, -30); x.lineTo(26, -30); x.lineTo(24, 8); x.lineTo(0, 34); x.lineTo(-24, 8); x.fill(); x.fillStyle = det; x.beginPath(); x.moveTo(-19, -23); x.lineTo(19, -23); x.lineTo(17, 5); x.lineTo(0, 24); x.lineTo(-17, 5); x.fill(); x.fillStyle = TI; for (let i = 0; i < 8; i++) { x.rotate(Math.PI / 4); x.fillRect(-1.5, -11, 3, 7); } x.restore(); }
     x.fillStyle = '#fff'; x.fillRect(w - 14, 0, 14, 14);
   }, e);
 }
@@ -148,7 +148,7 @@ function cria(o) {
   tubo([[A(cy + .03, -.01), .062, .062, CH], [A(y0 + .06), .056, .06, HD]], { cor: pe });
   const h0 = m.n(), cab = [[-.028, .03 + qx * .15, .035, .03], [-.012, .066 + qx * .3, .072, .022], [.03, .098 + qx * .2, .108, .014], [.085, .124, .13, .006], [.15, .135, .14, 0], [.215, .132, .138, -.004], [.27, .108, .115, -.006], [.305, .065, .07, -.006], [.318, .02, .02, -.006]];
   tubo(cab.map(([y, x, z, dz]) => [A(y0 + (y < .1 ? .1 + (y - .1) * cp : y), dz), x * lg, z, HD]), { cor: '#ffffff', n: 24, liso: 1, uv: (a, v, p) => p.z > -.03 ? [.5 + p.x / lg / .32, ((p.y - y0 < .1 ? .1 + (p.y - y0 - .1) / cp : p.y - y0) + .04) / .38] : [p.x > 0 ? .99 : .01, .99] }); const h1 = m.n();
-  for (const s of [-1, 1]) tubo([[A(y0 + .095, -.005, s * .128 * lg), .012, .022, HD], [A(y0 + .13, -.008, s * .142 * lg), .018, .032, HD], [A(y0 + .165, -.008, s * .138 * lg), .012, .022, HD]], { cor: pe, n: 8 });
+  for (const s of [-1, 1]) tubo([[A(y0 + .088, 0, s * .126 * lg), .007, .012, HD], [A(y0 + .1, -.002, s * .134 * lg), .014, .023, HD], [A(y0 + .12, -.006, s * .14 * lg), .018, .031, HD], [A(y0 + .142, -.01, s * .143 * lg), .019, .034, HD], [A(y0 + .16, -.012, s * .142 * lg), .015, .028, HD], [A(y0 + .172, -.012, s * .138 * lg), .007, .014, HD]], { cor: pe, n: 16, liso: 1 });
   const nz = TRACO[L.variant % 8][2]; tubo([[A(y0 + .16, .132), .012, .014, HD], [A(y0 + .108, .142), .026 * nz, .034 * nz, HD], [A(y0 + .092, .136), .02 * nz, .018, HD]], { cor: pe, n: 8, liso: 1 });
   cabelo(L.hair, tubo, y0, ca, det);
   const ACC = ['', '#f6ead0', '#2a211b', cam]; if (L.band && !o.isGK) tubo([[A(y0 + .206, -.012), .152 * lg, .15, HD], [A(y0 + .236, -.012), .15 * lg, .146, HD]], { cor: ACC[L.band % 4], n: 20, liso: 1 });
