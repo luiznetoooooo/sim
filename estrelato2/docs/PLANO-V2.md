@@ -95,3 +95,9 @@ Exagero + ritmo 0.87 entraram em match.js/players3d.js/exagero.js. `apruma` limi
 - Mais ligas: acesso e rebaixamento nas que já existem (segundas divisões), Holanda e Argentina.
 - Liga Europa, Conference League e Sul-Americana, além da Liga dos Campeões.
 - Testar o jogo muitas vezes, principalmente a partida.
+
+## Fechamento da madrugada (01/01)
+- Juntado: modo treinador completo, finanças, cenas novas, 16 ligas europeias e argentinas, Europa League e Conference League.
+- Cenas: `topo()` em historia.js abaixa o quadro quando o cabelo seria cortado.
+- Falta ouvir do usuário: ritmo da partida, dificuldade das finanças e cenas preferidas. Nada foi testado em iPad real.
+- Pendente conhecido: medalha do Sub-20 não aparece; quem não gasta no modo treinador acumula caixa.
