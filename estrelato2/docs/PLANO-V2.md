@@ -148,3 +148,10 @@ Ordem: contratos e empréstimos reais; legado (aposentar e virar treinador); rec
 - Lesão durante o jogo (sai na parada, entra reserva; a do usuário vira desfalque) e banco que levanta no gol.
 - Abertura: rodapé (Nova carreira, Menu ADM) estava escondido, corrigido.
 - FALTA: movimento e recepção; sub-17/sub-23, troca de jogadores, mosaicos, pré-temporada. Fora: elástico, PBR.
+
+## Comemorações, resultados e fim da lista (01/01)
+- Cinco comemorações decisivas (família, técnico, camisa, choro, joelhos) em scenes3.js, sorteadas sem repetir as últimas três; ninguém pula parado. Ver em ADM > Cenas.
+- Resultados: a diferença de elenco pesa mais (lambdas .058 -> .088; melhores momentos .05 -> .08). Chapecoense: 3 vitórias e 19,8º em média (8 temporadas), antes 6 vitórias (campeonato isolado).
+- Celular: conversa longa empurrava o aparelho para fora da tela (linha da grade sem limite).
+- Treinador: troca de jogadores, sub-17/sub-23, pré-temporada. Mosaico em finais e clássicos (estádio de 9 mil ou mais).
+- Fora: elástico (usuário não quis) e PBR (não combina com cordel).

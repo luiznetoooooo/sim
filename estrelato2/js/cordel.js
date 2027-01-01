@@ -152,8 +152,13 @@ function trajeTex(kit, pe, e) {
   }, e);
 }
 const dif2 = (a, b) => Math.abs(lum(a) - lum(b)) > .15;
+function nuTex(pe, e) { // peito e costas riscados na pele; a frente fica em x = 502
+  return tela(1024, 512, (x, w, h) => { x.fillStyle = pe; x.fillRect(0, 0, w, h); x.strokeStyle = TI; x.lineCap = 'round'; x.lineWidth = 5; const l = (...p) => { x.beginPath(); x.moveTo(p[0], p[1]); x.quadraticCurveTo(p[2], p[3], p[4], p[5]); x.stroke(); };
+    for (const s of [-1, 1]) { l(502 + s * 12, 212, 502 + s * 62, 238, 502 + s * 112, 192); l(502 + s * 14, 84, 502 + s * 60, 76, 502 + s * 104, 90); l(502 + s * 52, 300, 502 + s * 60, 360, 502 + s * 46, 420); const c = s < 0 ? 0 : w; l(c - s * 50, 150, c - s * 96, 190, c - s * 60, 236); }
+    l(502, 120, 499, 250, 502, 400); for (const y of [290, 336, 382]) l(476, y, 502, y + 7, 528, y); l(3, 90, 0, 250, 3, 430); l(w - 3, 90, w, 250, w - 3, 430); x.fillStyle = '#fff'; x.fillRect(w - 14, 0, 14, 14); }, e);
+}
 function camisaTex(kit, det, num, nome, corN, semi, e) {
-  const a = kit.shirt || '#fff', b = kit.shirt2 || a, r = rnd(97), p = kit.pattern || 'solid';
+  const a = kit.shirt || '#fff', b = kit.shirt2 || a, r = rnd(97), p = kit.pattern || 'solid'; if (kit.nu) return nuTex(kit.nu, e);
   return tela(1024, 512, (x, w, h) => {
     x.fillStyle = a; x.fillRect(0, 0, w, h); x.fillStyle = b; const rec = (l, t, c, d, f) => { x.beginPath(); x.moveTo(l, t); x.lineTo(l + c, t); for (let i = 0; i <= 8; i++) x.lineTo(l + c + (r() - .5) * f, t + d * i / 8); for (let i = 8; i >= 0; i--) x.lineTo(l + (r() - .5) * f, t + d * i / 8); x.fill(); };
     if (p === 'stripes') for (let i = 0; i < 8; i++) rec(32 + i * 125.6, 0, 60, h, 7); if (p === 'hoops') for (let i = 0; i < 4; i++) x.fillRect(0, 70 + i * 118, w, 56); if (p === 'half') x.fillRect(502, 0, w - 502, h);
@@ -169,7 +174,7 @@ function camisaTex(kit, det, num, nome, corN, semi, e) {
 /* o: {J, skel, body, L (look), kit, isGK, luva, nome, num, corCab, bota:[cor, sola], under, noName, grande} */
 function cria(o) {
   const { J, kit } = o, tj = kit.traje || '', saia = tj === 'vestido', L = tj ? Object.assign({}, o.L, { longa: !saia && !kit.arregaca, under: 0, wrist: 0, band: 0 }) : o.L, m = malha(), tubo = m.tubo, j = k => V(...J[k]), A = (y, z = 0, x = 0) => V(x, y, z), pe = PELE[L.skin] || PELE[2], ca = lum(o.corCab) < .1 ? '#33271f' : o.corCab;
-  const cam = kit.shirt || '#ffffff', c2 = tj === 'agasalho' ? kit.shirt2 || cam : tj && !saia ? kit.dentro || '#fbf7ea' : kit.shirt2 || cam, dif = (a, b) => Math.abs(lum(a) - lum(b)) > .12 || new T.Color(a).getHSL({}).h.toFixed(1) !== new T.Color(b).getHSL({}).h.toFixed(1), det = dif(c2, cam) ? c2 : kit.num && dif(kit.num, cam) ? kit.num : lum(cam) > .5 ? TI : PAPEL, cal = kit.shorts || '#ffffff', mei = kit.socks || '#ffffff', corN = kit.num || (lum(cam) > .5 ? TI : '#ffffff'), man = kit.pattern === 'sleeves' ? c2 : cam, dCal = dif(cam, cal) ? cam : det, dMei = dif(cam, mei) ? cam : det;
+  const cam = kit.nu ? pe : kit.shirt || '#ffffff', c2 = tj === 'agasalho' ? kit.shirt2 || cam : tj && !saia ? kit.dentro || '#fbf7ea' : kit.shirt2 || cam, dif = (a, b) => Math.abs(lum(a) - lum(b)) > .12 || new T.Color(a).getHSL({}).h.toFixed(1) !== new T.Color(b).getHSL({}).h.toFixed(1), det = kit.nu ? pe : dif(c2, cam) ? c2 : kit.num && dif(kit.num, cam) ? kit.num : lum(cam) > .5 ? TI : PAPEL, cal = kit.shorts || '#ffffff', mei = kit.socks || '#ffffff', corN = kit.num || (lum(cam) > .5 ? TI : '#ffffff'), man = kit.pattern === 'sleeves' ? c2 : cam, dCal = dif(cam, cal) ? cam : det, dMei = dif(cam, mei) ? cam : det;
   const hy = j(H).y, cy = j(7).y, y0 = j(HD).y - .03, uvC = (a, v) => [a * .98, .02 + v * .94], ro = L.rosto ? L.rosto.a : [0, 0, 0, 0], lg = 1 + ro[0] * 1.1, cp = 1 + ro[1] * .8, qx = ro[2];
   tubo([[A(hy - .03), .222, .182, H], [A(hy + .04), .2, .16, H], [A(hy + .13), .178, .132, H, SP, .6], [A((hy + cy) / 2 + .04), .194, .138, SP, CH, .6], [A(cy - .09, -.005), .226, .148, CH], [A(cy, -.012), .216, .13, CH], [A(cy + .055, -.012), .148, .1, CH], [A(cy + .085, -.012), .085, .082, CH]], { cor: '#ffffff', uv: uvC, n: 20, giro: .5 }   // emenda nas costas, onde a estampa se repete
   );
@@ -204,7 +209,7 @@ function cria(o) {
     tubo([[S2(.052, -.085), .03, .028, f], [S2(.062, -.06), .05, .056, f], [S2(.066, 0), .054, .062, f], [S2(.056, .08), .058, .05, f], [S2(.048, .15), .058, .04, f], [S2(.042, .2), .04, .029, f], [S2(.04, .218), .012, .012, f]], { cor: o.bota[0], n: 12 }); tubo([[S2(.008, -.08), .04, .01, f], [S2(.008, .06), .06, .01, f], [S2(.008, .195), .042, .01, f]], { cor: o.bota[1], n: 8, liso: 1 });
   }
   const G = m.fim(true), I = m.g.i, r1 = [], r2 = []; for (let i = 0; i < I.length; i += 3) (I[i] >= h0 && I[i] < h1 ? r2 : r1).push(I[i], I[i + 1], I[i + 2]); G.setIndex(r1.concat(r2)); G.addGroup(0, r1.length, 0); G.addGroup(r1.length, r2.length, 1); costura(G); const G2 = G.clone(); G2.clearGroups();
-  const e = o.grande ? 1 : .625, tC = tj ? trajeTex(kit, pe, e) : camisaTex(kit, det, o.num, o.nome, corN, o.noName, e), tR = rostoTex(L, ca, pe, o.grande ? .75 : .4); tR.repeat.set(.2, 1);
+  const e = o.grande ? 1 : .625, tC = tj ? trajeTex(kit, pe, e) : camisaTex(kit.nu ? { nu: pe } : kit, det, o.num, o.nome, corN, o.noName, e), tR = rostoTex(L, ca, pe, o.grande ? .75 : .4); tR.repeat.set(.2, 1);
   const mats = [gravura(new T.MeshBasicMaterial({ map: tC, vertexColors: true, side: T.DoubleSide }), 30), gravura(new T.MeshBasicMaterial({ map: tR, vertexColors: true }), 36)], mL = LINHA(), meshes = [], add = (g, k) => { const x = new T.SkinnedMesh(g, k); x.bindMode = 'detached'; x.bind(o.skel, new T.Matrix4()); x.frustumCulled = false; o.body.add(x); meshes.push(x); }; add(G, mats); add(G2, mL);
   return { meshes, cara(n) { tR.offset.x = n * .2; }, kit(k) { const t = k.traje ? trajeTex(k, pe, e) : camisaTex(k, det, o.num, o.nome, k.num || corN, o.noName, e); mats[0].map.dispose(); mats[0].map = t; }, solta() { G.dispose(); G2.dispose(); mats[0].map.dispose(); tR.dispose(); mats.forEach(x => x.dispose()); mL.dispose(); } };
 }

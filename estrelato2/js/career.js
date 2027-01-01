@@ -551,7 +551,7 @@ function nextFixture(C) { let b = null; eachUserFx(C, C.clubId, (k, i, j, r) => 
 const gameOf = (C, id) => { const [k, i, j] = String(id).split('|'); const r = C.comps[k] && C.comps[k].rounds[+i]; return r && r.g[+j] ? { k, r, g: r.g[+j], i: +i, j: +j } : null; };
 
 /* ---------- Simulação estatística ---------- */
-function lambdas(a, b) { const d = clamp(a - b, -16, 16); return [1.42 * Math.exp(d * .058), 1.03 * Math.exp(-d * .058)]; }
+function lambdas(a, b) { const d = clamp(a - b, -16, 16); return [1.38 * Math.exp(d * .088), 1 * Math.exp(-d * .088)]; }
 const gols = l => { let n = poisson(Math.min(l, 3.1)); while (n > 5 && rand() < .6) n--; return n; };      // goleada acontece, 8 a 0 quase nunca
 let RDIA = null; // rodada em curso: guarda gols e passes para a seleção da rodada
 function rodada(C, k, d) { const R = C.rod = C.rod || {}; if (!R[k] || R[k].d !== d) R[k] = { d, s: {} }; RDIA = R[k]; return RDIA; }
@@ -566,7 +566,7 @@ const LIGAR = ['A', 'B', 'C', 'D', 'ING', 'ESP', 'ITA', 'GER', 'FRA', 'POR', 'NE
 function quickGame(C, k, r, j) {
   if (k === 'CDM' && !C.sq[r.g[j][0]]) return comNac(C, [r.g[j][0], r.g[j][1]], false, () => quickGame(C, k, r, j));
   RDIA = null; if (LIGAR.includes(k)) rodada(C, k, r.d);
-  const g = r.g[j], H = xiOf(C, g[0]), A = xiOf(C, g[1]), [lh, la] = k === 'CDM' ? [H.avg - A.avg, A.avg - H.avg].map(d => 1.24 * Math.exp(clamp(d, -16, 16) * .068)) : lambdas(H.avg, A.avg); g[2] = gols(lh); g[3] = gols(la);
+  const g = r.g[j], H = xiOf(C, g[0]), A = xiOf(C, g[1]), [lh, la] = k === 'CDM' ? [H.avg - A.avg, A.avg - H.avg].map(d => 1.22 * Math.exp(clamp(d, -16, 16) * .088)) : lambdas(H.avg, A.avg); g[2] = gols(lh); g[3] = gols(la);
   for (const [t, n] of [[H, g[2]], [A, g[3]]]) for (let i = 0; i < n; i++) {
     const s = weighted(t.rows, p => GOALW[posOf(p)] * Math.exp((p[5] - t.avg) * .07)); addGoal(C, k, s[0], 0);
     if (rand() < .72) { const q = weighted(t.rows, p => p === s ? 0 : ASSTW[posOf(p)] * Math.exp((p[5] - t.avg) * .05)); addGoal(C, k, q[0], 1); }

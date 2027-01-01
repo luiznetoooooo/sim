@@ -289,7 +289,7 @@ async function start(opts) {
     await Promise.all([Players3D.load ? Promise.race([Players3D.load(), new Promise((_, no) => { prazo = setTimeout(() => no(new Error('Os jogadores 3D não carregaram')), 30000); })]) : null, Stadium3D.preload ? ready(() => Stadium3D.preload()) : null]);
     clearTimeout(prazo);
     const chove = !!(window.Clima && Clima.chove(opts, st)); const hora = chove && venue.time === 'tarde' ? 'dia' : venue.time || 'noite';      // sem pôr do sol na chuva
-    stadium = Stadium3D.build(scene, renderer, { home, away, quality: st.quality, chuva: chove, time: hora, capacity: venue.capacity || 30000, competition: opts.competition, label: opts.label });
+    stadium = Stadium3D.build(scene, renderer, { home, away, quality: st.quality, chuva: chove, time: hora, capacity: venue.capacity || 30000, competition: opts.competition, label: opts.label, classico: opts.classico });
     dbg.stadium = stadium;
     im = dbg.im = Imagem.create(renderer, { look: hora, quality: st.quality }); sombras = Imagem.sombras(scene);
     if (stadium.limit) Object.assign(rig.limit, stadium.limit);

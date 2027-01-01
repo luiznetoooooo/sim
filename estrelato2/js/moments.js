@@ -13,7 +13,7 @@ const ROLE = { CB: [.35, 1], LB: [.6, .85], RB: [.6, .85], CDM: [.65, .85], CM: 
 function previsao(m, ctx) {
   const t = m.userTeam, T = ctx && [ctx.home, ctx.away], media = q => { const L = (q && q.lineup || []).map(p => p.ovr || (p.attrs && Engine.overallOf ? Engine.overallOf(p.pos, p.attrs) : 65)); return L.length ? L.reduce((a, b) => a + b, 0) / L.length : 65; };
   const dif = T ? clamp(media(T[t]) - media(T[1 - t]), -16, 16) : 0, F = ctx && ctx.fase || [0, 0], fase = clamp((F[t] || 0) - (F[1 - t] || 0), -2, 2), nv = m.difficulty, u = m.userPlayer, [A, D] = ROLE[u && u.pos] || [1, .3];
-  const k = dif * .05 + fase * .13 + (t ? -.05 : .05), dia = () => .78 + m.rng() * .44;
+  const k = dif * .08 + fase * .1 + (t ? -.05 : .05), dia = () => .78 + m.rng() * .44;
   return { dif, fase, k, ataque: clamp(FAVOR[nv] * Math.exp(k) * (.4 + .6 * A) * dia(), 1.5, 10), defesa: clamp(CONTRA[nv] * Math.exp(-k) * D * dia(), 0, 8), aperto: clamp(nv * .2 - k * .45 + .05, 0, 1) };
 }
 

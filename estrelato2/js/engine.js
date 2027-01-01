@@ -3011,6 +3011,8 @@ function contacts(m, bx0, bz0, h) {
     else {
       const T = m.tm[p.team], n = nearestOpp(m, p);
       wx = T.dir * .5; wz = 0;
+      if (n < 7 && p.line !== 'G') { // leva a bola para onde há espaço: compara sete saídas e pesa a frente do gol
+        const sk = p.a.dribble * .5 + p.a.pass * .5; let bs = -1e9; for (let i = -3; i <= 3; i++) { const an = i * .62, cx = T.dir * Math.cos(an), cz = Math.sin(an), X = p.x + cx * 3.4, Z = p.z + cz * 3.4; if (Math.abs(Z) > FZ - 1 || Math.abs(X) > FX - 1) continue; let L = 6; for (const q of m.tm[1 - p.team].on) if (q.line !== 'G') L = Math.min(L, hyp(q.x + q.vx * .35 - X, q.z + q.vz * .35 - Z)); const s = L * (.55 + sk * .5) + Math.cos(an) * 2 - Math.max(0, -(cx * p.fx + cz * p.fz)) * (1.6 - sk); if (s > bs) { bs = s; wx = cx * .62; wz = cz * .62; } } }
       if (n < 3) for (const q of m.tm[1 - p.team].on) { const d = hyp(q.x - p.x, q.z - p.z); if (d < 3) { wx += (p.x - q.x) / (d + .2) * .7; wz += (p.z - q.z) / (d + .2) * .7; } }
       const l = hyp(wx, wz); if (l > 1) { wx /= l; wz /= l; }
       p.wx = wx || T.dir; p.wz = wz; p.wsp = false;

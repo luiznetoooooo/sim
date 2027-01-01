@@ -118,7 +118,7 @@ function tecido(kit, ref) {
 function junta(C0, ctx) {
   if (!C0) return C0;
   const { m, vm, scene, camera, host, hud, director: D, ensureView, ensureModel, toPlay, juiz, som } = ctx;
-  const dir = Scenes.director({ scene, camera, host }), meus = new Set();
+  const dir = Scenes.director({ scene, camera, host }), meus = new Set(); ctx.tecido = tecido;
   let ativa = false, foco = null, morto = false, falta = null, card = null, cartao = null, rel = null, feita = false, visto = null;      // visto: reinício que já teve cena
   const usa = (id, v) => { const a = dir.actor(id, { view: v, model: ensureModel(v) }); meus.add(v); v.act = v.act ? { ...v.act } : null; v.gph = null; return a; };
   function abre() { ativa = true; D.kind = 'cena'; D.t = 0; hud.releaseAll(); hud.setCinema('cena'); }
