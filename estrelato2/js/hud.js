@@ -543,6 +543,7 @@ function mount(root, ctx) {
       case 'sub': lowerThird('sub', e.in || nm || e.text || 'Substituição', e.out ? `Entra no lugar de ${e.out}  ·  ${mn}` : `Substituição  ·  ${mn}`, t); break;
       case 'penalty': lowerThird('pen', 'Pênalti', t ? t.name : '', t, 2600); break;
       case 'foul': say('Falta'); break;
+      case 'lesao': setTimeout(() => say('Lesão: ' + nm + ' vai sair'), 700); break;
       case 'vantagem': say('Vantagem'); break;
       case 'corner': say('Escanteio'); break;
       case 'post': say('Na trave'); break;

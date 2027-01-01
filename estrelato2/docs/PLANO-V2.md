@@ -138,3 +138,13 @@ Ordem: contratos e empréstimos reais; legado (aposentar e virar treinador); rec
 - Só vale para carreiras novas (`C.v27`). Carreiras antigas continuam em 2026 com os próprios elencos.
 - Estimado: Argentina e Série C sem página atualizada (parte dos contratos de 2026 foi tratada como renovada); empréstimos vindos do exterior seguem até 2027.
 - Athletico-PR e Santos (fase preliminar da Libertadores) ficam fora: o jogo só tem fase de grupos.
+
+## Checklist, primeira leva (01/01, feita)
+- `js/legado.js`: aposentadoria (30+), virar treinador com o mesmo nome, recordes, confrontos, ranking mundial, ídolo, galeria, ex-jogadores que viram técnicos.
+- Seleção da rodada, líderes de assistência, mudar de posição (uma vez por temporada).
+- 8 copas nacionais e 11 supercopas (emblemas desenhados, não oficiais). Carreira antiga recebe na temporada seguinte.
+- Até 3 carreiras guardadas além da atual; criar carreira nova guarda a antiga.
+- `js/agente.js`: empresário, bônus de contrato, patrocínios pessoais, "Pedir mais" na proposta.
+- Lesão durante o jogo (sai na parada, entra reserva; a do usuário vira desfalque) e banco que levanta no gol.
+- Abertura: rodapé (Nova carreira, Menu ADM) estava escondido, corrigido.
+- FALTA: movimento e recepção; sub-17/sub-23, troca de jogadores, mosaicos, pré-temporada. Fora: elástico, PBR.

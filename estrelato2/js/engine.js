@@ -1225,6 +1225,8 @@ function foul(m, p, q, sev) {
   m.stats[p.team].fouls++; p.st.fouls++;
   const jeito = Math.floor(m.t * 13 + Math.abs(q.x * 7)); const cai = hyp(q.vx, q.vz) > 4 ? [6, 5, 7, 6, 1] : [4, 7, 3, 5], vq = sev > .85 ? [2, 4][jeito % 2] : cai[jeito % cai.length]; q.act = { name: 'fall', t: 0, dur: QUEDA_T[vq] || 1.4, v: vq, k: { mir: jeito % 2 > 0 } }; q.stun = Math.max(1.2, q.act.dur - .35); q.kick = null;
   rate(m, p, -.12, 'Falta cometida'); rate(m, q, .06, 'Sofreu falta');
+  // entrada dura pode machucar: o jogador sai na próxima parada e alguém do banco entra
+  if (m.subsOn && !m.lesao && q.line !== 'G' && m.tm[q.team].subs < 5 && m.rng() < sev * .035 + (q.energy < 35 ? .025 : 0)) { m.lesao = q; q.stun += .8; if (q.isUser) m.lesaoU = Math.min(3, Math.floor(m.rng() * 2 + sev * 1.9)); ev(m, 'lesao', q, { text: `${q.ref.name} sente a pancada e pede para sair` }); }
   const d = m.tm[q.team].dir, pen = inBox(d, q.x, q.z);
   const promising = d * q.x > offsideU(m, q.team) - 3 && d * q.x > 10;
   const x = m.rng(), yel = sev * .3 + (promising ? .2 : 0) + (pen ? .1 : 0) + (m.minute > 80 ? .05 : 0);
@@ -1569,7 +1571,8 @@ const losePassQuiet = m => { m.pass = null; };
 /* ---------- Substituições (decisão do técnico) ---------- */
 function considerSubs(m) {
   if (!m.subsOn) return;
-  const min = m.minute, u = m.userPlayer;
+  const min = m.minute, u = m.userPlayer, L = m.lesao;
+  if (L && L.onPitch && !L.saiu) { const T = m.tm[L.team], B = (m.teams[L.team].bench || []).filter(r => !T.usedBench.has(r.id) && !r.isUser && LINE[r.pos] !== 'G').sort((a, b) => (LINE[b.pos] === L.line) * 20 + (b.pos === L.pos) * 6 + b.ovr - ((LINE[a.pos] === L.line) * 20 + (a.pos === L.pos) * 6 + a.ovr)); L.saiu = true; if (B[0]) doSub(m, L, B[0]); else if (L.isUser) m.lesaoU = null; }
   if (u && !u.onPitch && !m.userOut && m.userSubIn != null && min >= m.userSubIn) userComesOn(m);
   for (let ti = 0; ti < 2; ti++) {
     const T = m.tm[ti], bench = (m.teams[ti].bench || []).filter(r => !T.usedBench.has(r.id) && !r.isUser);
@@ -3265,7 +3268,7 @@ function result(m) {
     stats: m.stats.map(s => ({ shots: s.shots, sot: s.sot, passes: s.passes, passOk: s.passOk, poss: Math.round(s.possT / tot * 100), tackles: s.tackles,
       corners: s.corners, fouls: s.fouls, offsides: s.offsides, yellow: s.yellow, red: s.red })),
     events: m.log.filter(e => keep[e.type]),
-    players: rows.map(row), user: up && up.st.minIn != null ? row(up) : null
+    players: rows.map(row), user: up && up.st.minIn != null ? row(up) : null, lesao: m.userOut && m.lesaoU != null ? m.lesaoU : null
   };
 }
 

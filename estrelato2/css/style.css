@@ -413,3 +413,21 @@ svg { display: block; }
 #app .estante .trf { height: 11rem; width: auto; } #app .estante b { font-size: 1.3rem; line-height: 1.15; margin-top: .6rem; } #app .estante span { font-size: 1.1rem; opacity: .75; }
 #app .estante .no { border-color: var(--line); } #app .estante .no b { opacity: .6; }
 #app .g-li .trf { height: 4.4rem; width: auto; flex: none; }
+
+/* seleção da rodada e mudança de posição */
+.pane > .seg + * { margin-top: 1rem; }
+.selr { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; padding: 1rem 0; background: linear-gradient(#1c7a3d, #146332); border: .2rem solid rgba(255,255,255,.7); color: #fff; }
+.selr > div { display: flex; justify-content: space-evenly; } .selr span { width: 11rem; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.15; } .selr svg { width: 3.4rem; height: 3.4rem; } .selr b { max-width: 100%; font-size: 1.25rem; } .selr em { font-style: normal; font-size: 1.15rem; } .selr .eu b { color: #ffd21f; }
+.posl { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1.2rem 0; } #app .pane-h .mp { margin-left: auto; }
+#app .leg-fim .cn, .leg-fim .cn { margin-top: 2.4rem; } .leg-fim .cn div:first-child b, .leg-fim .cn b { font-size: 5rem !important; }
+/* legado: recordes, ranking, ídolo, galeria */
+.leg h3 { margin: 1.2rem 0 .2rem; } .leg h3:first-child { margin-top: .2rem; }
+.leg ul, .leg ol { list-style: none; margin: 0; padding: 0; }
+.leg li { display: flex; align-items: center; gap: 1.2rem; padding: .8rem 0; border-top: .1rem solid color-mix(in srgb, currentColor 18%, transparent); } .leg li > div, .leg li > p { flex: 1; min-width: 0; } .leg li > b.num { font-size: 2rem; white-space: nowrap; }
+.leg.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4rem; align-content: start; } .leg ol li { padding: .5rem 0; gap: .9rem; } .leg ol li > span { min-width: 2.6rem; text-align: right; opacity: .7; } .leg ol li > b.num { font-size: 1.6rem; } .leg li.eu { font-weight: 700; color: var(--gold, #c9971b); }
+.leg .ids svg { width: 4.4rem; height: 4.4rem; flex: none; }
+.g-leg { display: flex; flex-direction: column; flex: 1; min-height: 0; } .g-leg table { width: 100%; }
+.baixo #app .selr svg, .baixo .selr svg { width: 2.5rem; height: 2.5rem; } .baixo .selr { padding: .3rem 0; } .baixo .selr span { line-height: 1.05; } .baixo .selr b { font-size: 1.15rem; } .baixo .selr em { font-size: 1rem; }
+/* empresário e patrocínios */
+.agl article { display: flex; align-items: center; gap: 1.2rem; padding: 1rem 0; border-top: .1rem solid color-mix(in srgb, currentColor 18%, transparent); } .agl article:first-child { border-top: 0; } .agl article > div { flex: 1; min-width: 0; } .agl article > b { color: var(--gold); white-space: nowrap; } .agl .vago { opacity: .75; } .agl .novo h3 { color: var(--gold); } .agl .btn { flex: none; }
+.baixo #app .deal b { font-size: 2.8rem; } .baixo #app .deal + .facts > div { min-height: 2.5rem; }

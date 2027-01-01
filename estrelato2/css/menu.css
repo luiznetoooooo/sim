@@ -116,3 +116,8 @@
 #app .adm-cenas button span { flex: 1; } #app .adm-times button:disabled { opacity: .45; } #app .adm-times .kit { width: 3.6rem; height: 3.6rem; flex: none; } #app .adm-times button { min-width: 0; }
 #app .adm-cenas button:active, #app .adm-times button:active { background: rgba(255,210,31,.3); }
 #app .adm-rep { flex: none; display: flex; align-items: center; gap: 1.4rem; font-size: 1.5rem; } #app .adm-n { flex: none; font-size: 1.5rem; }
+
+/* cinco modos: dois em cima, três embaixo; os botões do rodapé ficam sempre na tela */
+#app .modo.tcn { background: linear-gradient(140deg, #1f4fc4, #0a1f5c); }
+#app .modos:has(.tcn) { grid-template-columns: repeat(6, 1fr); width: 70%; } #app .modos:has(.tcn) .modo { grid-column: span 2; } #app .modos:has(.tcn) .est, #app .modos:has(.tcn) .tcn { grid-column: span 3; }
+.baixo #app .modos:has(.tcn) { width: 76%; }

@@ -23,7 +23,7 @@
   function tick(C) { const d = C.clubs[C.clubId].div, b = Math.round((9 + Math.pow(C.clubs[C.clubId].rep / 20, 2.35)) * (RICO[d.slice(0, 3)] || 1) * (d.length > 3 ? .72 : 1)), o = co(C), md = Object.keys(SET).reduce((s, k) => s + o.set[k] * SET[k][1] * SET[k][2], 0) / 1.111; return { base: b, preco: Math.round(b * md), soc: Math.round(b * .62), md }; }
   const preco = (C, k, gr) => Math.max(1, Math.round(tick(C).base * SET[k][2] * co(C).set[k] * (gr ? co(C).cl : 1)));
   const LOT = { B: .8, C: .55, D: .42, ITA2: .55, GER2: .85, FRA2: .55, POR2: .45, NED: .82, NED2: .7, ARG: .66, ARG2: .7 }; // quanto a divisão enche estádio
-  const grande = (C, fx) => { const r = fx.home === C.clubId ? fx.away : fx.home, a = C.clubs[r], e = C.clubs[C.clubId]; return ['CUP', 'LIB', 'SUL', 'UCL', 'UEL', 'UECL'].includes(fx.comp) || !!a && a.rep >= e.rep + 6 || !!a && a.rep >= 60 && (clube(C, r) || {}).uf && (clube(C, r) || {}).uf === clube(C).uf; };
+  const grande = (C, fx) => { const r = fx.home === C.clubId ? fx.away : fx.home, a = C.clubs[r], e = C.clubs[C.clubId]; return ['LIB', 'SUL', 'UCL', 'UEL', 'UECL'].concat(K().MATA.filter(k => k !== 'UF')).includes(fx.comp) || !!a && a.rep >= e.rep + 6 || !!a && a.rep >= 60 && (clube(C, r) || {}).uf && (clube(C, r) || {}).uf === clube(C).uf; };
   function setores(C, fx) { // quantos vão a cada setor
     const T = C.tec, F = T.fin, o = co(C), rp = C.clubs[C.clubId].rep, av = C.clubs[fx.away] ? C.clubs[fx.away].rep : 50, gr = grande(C, fx), cap = F.cap;
     const dem = Math.pow(rp / 10, 2.15) * 340 * (1 + (av - rp) * .006) * (fx.comp === 'UF' ? .55 : gr ? 1.25 : 1) * (.55 + T.torc * .009) * (.9 + F.inst.gram * .012) * (1 + o.des * .0012) * (LOT[C.clubs[C.clubId].div] || 1), L = {}; let sobra = 0;

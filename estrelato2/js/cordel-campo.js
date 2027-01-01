@@ -75,7 +75,7 @@ function build(scene, renderer, o) {
   const bt = tela(1024, 512, (x, w, h) => { x.fillStyle = h1; x.fillRect(0, 0, w, h); x.fillStyle = h2; for (let i = 0; i < 24; i += 2) { x.beginPath(); x.moveTo(w / 2, h / 2); x.lineTo(w / 2 + Math.cos(i * .2618) * 900, h / 2 + Math.sin(i * .2618) * 900); x.lineTo(w / 2 + Math.cos((i + 1) * .2618) * 900, h / 2 + Math.sin((i + 1) * .2618) * 900); x.fill(); } x.fillStyle = TI; x.fillRect(0, 160, w, 192); x.fillStyle = h1; x.fillRect(0, 172, w, 168); x.fillStyle = letra(h1); texto(x, nome, w / 2, 262, 960, 150); x.strokeStyle = TI; x.lineWidth = 18; x.strokeRect(0, 0, w, h); }, .5);
   const uT = { value: 0 }, bm = M({ map: bt, side: T.DoubleSide }); bm.onBeforeCompile = s => { s.uniforms.uT = uT; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z+=sin(position.x*.7+uT*3.)*.16+sin(position.y*1.1+uT*2.3)*.12;'); }; const ban = me(new T.PlaneGeometry(20, 7.4, 30, 8), bm); { const G = new T.Group(); G.position.set(-RX, 0, 0); G.rotation.y = Math.PI / 2; g.add(G); G.add(ban); ban.position.set(0, 5.6, -2.9); ban.rotation.x = -.62; }
   const PN = 420, pp = new Float32Array(PN * 3), pc = new Float32Array(PN * 3), pv = []; for (let i = 0; i < PN; i++) { const k = C([h1, h2, AM, '#fbf3dc'][i % 4]); pc.set([k.r, k.g, k.b], i * 3); pp.set([(r() - .5) * 110, r() * 20, (r() - .5) * 74], i * 3); pv.push(1.1 + r() * 1.3); } const pg = dono(new T.BufferGeometry()); pg.setAttribute('position', new T.BufferAttribute(pp, 3)); pg.setAttribute('color', new T.BufferAttribute(pc, 3)); const papel = new T.Points(pg, dono(new T.PointsMaterial({ size: .17, vertexColors: true }))); papel.frustumCulled = false; papel.visible = false; g.add(papel);
-  let tt = 0, fes = 0, qd = 0, papT = /final|decis/i.test([o.competition, o.label].join(' ')) ? 25 : 0, banT = lv > 1 ? 26 : 0, rede = 0;
+  let pulo = [0, 0], tt = 0, fes = 0, qd = 0, papT = /final|decis/i.test([o.competition, o.label].join(' ')) ? 25 : 0, banT = lv > 1 ? 26 : 0, rede = 0;
   return {
     group: g, info: {}, pontos, limit: { x: 58, z: 38.6 }, wave() {}, setShadowFocus() {},
     esconde(q, sim) { if (gen[q]) gen[q].visible = sim === false; },
@@ -83,9 +83,10 @@ function build(scene, renderer, o) {
     update(dt, m) {
       dt = dt || 0; tt += dt; uT.value = tt; fes -= dt; papT -= dt; banT -= dt; const q = Math.floor(tt * (fes > 0 ? 6 : 1.6)) & 1; if (q !== qd) { qd = q; mT.map = tH[q]; mA.map = tA[q]; } ban.visible = banT > 0; papel.visible = papT > 0;
       if (papel.visible) { for (let i = 0; i < PN; i++) { const j = i * 3; pp[j] += Math.sin(tt * 2 + i) * dt * .7; pp[j + 1] -= pv[i] * dt; if (pp[j + 1] < 0) pp[j + 1] = 20; } pg.attributes.position.needsUpdate = true; }
+      for (let i = 0; i < 2; i++) { const q = gen[i ? 'bancoVisitante' : 'banco']; if (!q) continue; pulo[i] = Math.max(0, pulo[i] - dt); const k = Math.min(1, pulo[i] / 1.2); q.position.y = k * (.16 + .2 * Math.abs(Math.sin(tt * 7.5 + i))); q.position.z = -k * .55; }   // o banco levanta e pula no gol
       const b = m && m.ball; if (b && Math.abs(b.x) > FX + .9 && Math.abs(b.z) < GW + .3 && b.y < GH) { uB.value.set(Math.sign(b.x), b.y, b.z, 0); rede = Math.max(rede, clamp((Math.abs(b.x) - FX - .8) * .45, 0, .55)); } rede *= Math.exp(-dt * 2.2); uB.value.w = rede;
     },
-    onEvent(e) { if (e && e.type === 'goal') fes = 7; else if (e && /shot|save|post/.test(e.type)) fes = Math.max(fes, 1.2); },
+    onEvent(e) { if (e && e.type === 'goal') { fes = 7; if (e.team != null) pulo[e.team] = 6.5; } else if (e && /shot|save|post/.test(e.type)) fes = Math.max(fes, 1.2); },
     dispose() { scene.remove(g); own.forEach(x => x.dispose()); }
   };
 }
