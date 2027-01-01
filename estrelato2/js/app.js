@@ -954,7 +954,8 @@ function tCareer() {
   }
   if (cur === 'awards') {
     const l = safe(() => mod.Career.awards(C), [], 'awards');
-    p = l.length ? `<div class="pane-h"><h2 class="d2">Prêmios</h2></div><ul class="trophies scroll">${l.map(a => `<li><span class="num">${esc(a.season || '')}</span><div><b class="d3">${esc(a.title)}</b><p class="dim">${esc(a.detail || '')}</p></div></li>`).join('')}</ul>` : `<div class="empty"><b>A estante está vazia</b>Seleção da rodada, artilharia e título vêm parar aqui.</div>`;
+    const falta = window.Trofeus ? safe(() => mod.Career.tacas(C), [], 'tacas') : [], est = window.Trofeus ? Trofeus.estante(l, falta) : '';
+    p = l.length || est ? `<div class="pane-h"><h2 class="d2">Troféus e prêmios</h2></div><div class="scroll" data-k="aw">${est}<ul class="trophies">${l.map(a => `<li><span class="num">${esc(a.season || '')}</span><div><b class="d3">${esc(a.title)}</b><p class="dim">${esc(a.detail || '')}</p></div></li>`).join('')}</ul></div>` : `<div class="empty"><b>A estante está vazia</b>Seleção da rodada, artilharia e título vêm parar aqui.</div>`;
   }
   if (cur === 'conq') {
     const l = safe(() => mod.Career.achievements(C), [], 'conq'), feito = l.reduce((n, a) => n + a.tier, 0), num = v => Math.round(v).toLocaleString('pt-BR');

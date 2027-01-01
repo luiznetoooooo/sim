@@ -89,7 +89,7 @@ function junta(C0, ctx) {
   }
   /* O time já está no palco; o craque vai até a taça, ergue, e a cena fecha na foto oficial. */
   function taca(nomeT, U, M) {
-    const S = monta(nomeT), tc = K.obj.taca(), kU = U.model.look.height, dupla = { ph0: 0, rt: 1 }; S.g.visible = S.tp.visible = S.ped.visible = true; let foto = 0;
+    const S = monta(nomeT), tc = K.obj.taca(nomeT), kU = U.model.look.height, dupla = { ph0: 0, rt: 1 }; S.g.visible = S.tp.visible = S.ped.visible = true; let foto = 0;
     const time = vm.players.filter(v => v.team === userTeam && v.onPitch !== false && v !== U.view); const atores = Object.values(dir.actors), L = time.map((v, i) => atores.find(a => a.view === v) || K.atleta('p' + i, v)).slice(0, 10);
     atores.forEach((a, i) => { if (a === U || L.includes(a)) return; a.perto = false; a.livre = false; a.view.calm = true; a.encara(null).place((i % 2 ? 1 : -1) * (15 + i * 1.3), 9 + i % 4 * 2, 0, -1); K.para(a, 0, PZ); K.gesto(a, 'clap', 60); });
     const LUG = [[-1.25, .35, 0], [1.25, .35, 0], [-2.45, .1, 0], [2.45, .1, 0], [-3.7, .3, 0], [-.7, -1.75, 1], [.75, -1.75, 1], [-2.1, -1.75, 1], [2.15, -1.75, 1], [3.7, .3, 0]];

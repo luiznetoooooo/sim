@@ -67,7 +67,7 @@ window.Trofeus = (() => {
     if (t.topo === 'bola') s += `<circle cx="100" cy="${Y(y + .035)}" r="16" fill="${M[1]}" ${st}/><path d="M100 ${n(+Y(y + .035) - 7)}l7 5-3 8h-8l-3-8z" fill="${c(TI)}"/>`; else if (t.topo === 'globo') s += `<circle cx="100" cy="${Y(y + .055)}" r="27" fill="${M[0]}" ${st}/><path d="M74 ${Y(y + .055)}q26 12 52 0M100 ${Y(y + .13)}q-16 24 0 50" fill="none" ${st.replace('5"', '3"')}/>`;
     else if (t.topo === 'estrela') { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 12 : 28; d += `${i ? 'L' : 'M'}${n(100 + Math.cos(a) * r)} ${n(+Y(y + .06) + Math.sin(a) * r)}`; } s += `<path d="${d}z" fill="${M[1]}" ${st}/>`; } else if (t.topo === 'coroa') { const b = +Y(y + .005); s += `<path d="M80 ${b}l-5-26 13 11 12-17 12 17 13-11-5 26z" fill="${c('#f2b21b')}" ${st}/>`; }
     else if (t.topo === 'sol') { const b = +Y(y + .07); s += `<g ${st}>${Array.from({ length: 10 }, (_, i) => `<path d="M100 ${b}m-5-14l5-14 5 14z" fill="${c('#f2b21b')}" transform="rotate(${i * 36} 100 ${b})"/>`).join('')}</g><circle cx="100" cy="${b}" r="14" fill="${c('#f2b21b')}" ${st}/>`; }
-    s += `<path d="M68 ${Y(.09)}h64l4 30H64z" fill="${c(t.base)}" ${st}/>`; return `<svg class="trf" viewBox="30 0 140 226" aria-hidden="true">${s}</svg>`;
+    s += `<path d="M68 ${Y(.09)}h64l4 30H64z" fill="${c(t.base)}" ${st}/>`; return `<svg class="trf" viewBox="18 0 164 226" aria-hidden="true">${s}</svg>`;
   }
   /* Estante: um troféu por conquista; os que ainda faltam ficam apagados. L: prêmios da carreira, falta: competições que o jogador disputa. */
   function estante(L, falta) {

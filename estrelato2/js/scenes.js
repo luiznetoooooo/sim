@@ -387,7 +387,8 @@ function objetos(scene) {
       const q = new THREE.Group(), pr = std('#15161a', 0.35, 0.2); malha(new THREE.CylinderGeometry(0.056, 0.062, 0.075, 28), pr, 0.0375, q); malha(torno([[0.0, 0.075], [0.046, 0.075], [0.04, 0.088], [0.016, 0.105], [0.013, 0.15], [0.02, 0.17], [0.05, 0.195], [0.0, 0.2]]), ouro(), 0, q);
       malha(new THREE.IcosahedronGeometry(0.058, 2), ouro(), 0.245, q); const pl = malha(new THREE.PlaneGeometry(0.05, 0.03), std('#e9c874', 0.4, 0.5), 0.038, q); pl.position.z = 0.0605; return q;
     }),
-    taca: () => guarda('taca', () => {
+    taca: nome => guarda('taca' + (nome && window.Trofeus ? Trofeus.chave(nome) : ''), () => {
+      if (nome && window.Trofeus) return Trofeus.grupo(nome, std);
       const q = new THREE.Group(); malha(new THREE.CylinderGeometry(0.095, 0.105, 0.09, 32), std('#12201a', 0.4, 0.15), 0.045, q); malha(torno([[0, 0.09], [0.085, 0.09], [0.075, 0.11], [0.028, 0.14], [0.02, 0.2], [0.034, 0.225], [0.024, 0.245], [0.06, 0.28], [0.105, 0.34], [0.122, 0.42], [0.118, 0.5], [0.13, 0.515], [0.122, 0.518], [0.108, 0.5], [0.1, 0.42], [0.06, 0.32], [0, 0.3]], 40), ouro(), 0, q);
       for (const s of [1, -1]) { const a = malha(new THREE.TorusGeometry(0.075, 0.011, 10, 24, Math.PI * 1.15), ouro(), 0.405, q); a.position.x = 0.115 * s; a.rotation.z = s > 0 ? -Math.PI * 0.575 : Math.PI * 0.425; } return q;
     }),
@@ -913,7 +914,7 @@ function forMatch(ctx) {
   }
   /* Título: todos em volta, a taça sobe com papel picado. */
   function levanta(nomeT, U, M, poe, papel) {
-    const x = 0, z = 6, tc = obj.taca(), K = m.teams[userTeam].kit || {}; const f = obj.papel([K.shirt || '#ffffff', K.shirt2 || '#ffd21f', '#ffd21f', '#ffffff'], x, z + 1, 5.5, ctx.quality === 'baixa' ? 200 : 380); poe(f);
+    const x = 0, z = 6, tc = obj.taca(nomeT), K = m.teams[userTeam].kit || {}; const f = obj.papel([K.shirt || '#ffffff', K.shirt2 || '#ffd21f', '#ffd21f', '#ffffff'], x, z + 1, 5.5, ctx.quality === 'baixa' ? 200 : 380); poe(f);
     Object.values(dir.actors).forEach((a, i) => { if (a === U || M.includes(a)) return; a.place(x + (i % 2 ? 1 : -1) * (14 + i), -12 - i, 0, -1); a.corre([a.x, -30], { vel: 1.1 }); });
     U.encara(null); U.place(x, z, 0, 1); para(U, x, 90); U.look([x, 7, 40]); gesto(U, 'trofeu', 40, { ph0: 0 }); M.forEach((a, i) => { const s = [[-0.95, -0.25], [0.98, -0.3], [-1.75, 0.15], [1.8, 0.1], [0.25, -1.05]][i]; a.livre = true; a.place(x + s[0], z + s[1], -s[0] * 0.35, 1); para(a, x - s[0] * 0.2, z + 8); a.look('eu'); gesto(a, ['fe_soco2', 'fe_soco', 'clap', 'fe_soco', 'fe_soco2'][i]); gestoFace(a, 'grito'); });
     tarja(`<small>${esc(nomeT)}</small><b>Campeão!</b><em>${esc(m.teams[userTeam].name)}</em>`, 'craque'); let subiu = false, tq = 0, alto = 0; const kU = U.model.look.height, sv = q => q * q * (3 - 2 * q), onde = () => { const s1 = sv(alto), a = no(U, 0, 0.9 * kU, 0.38).lerp(no(U, 0, 1.98 * kU, 0.16), s1); a.add(eixoDe(U, 0, 0, 0.16 * Math.sin(Math.PI * s1))); if (subiu) a.y += Math.sin((tq - 1.6) * 6) * 0.03 * s1; return a; };

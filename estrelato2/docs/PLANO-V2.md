@@ -116,8 +116,13 @@ Exagero + ritmo 0.87 entraram em match.js/players3d.js/exagero.js. `apruma` limi
 - Carreira antiga: Career.novosElencos(C), oferecido ao continuar e em Opções. No modo treinador o próprio elenco não muda.
 - Segunda divisão argentina: 18 dos 36 clubes. Brasil não mudou (já era de dezembro de 2026).
 
-## Em andamento (01/01, pausa pelo limite semanal; NÃO está no link ainda)
-- Feito e testado: scenes3.js (gol do título/fim/primeiro gol, palco da taça), regra do primeiro gol, ímã do rebote, goleiro na pequena área, marcador ataca dono parado, chute de companheiro bate no corpo/dá para completar, treino de faltas começa atrás da bola.
-- trofeus.js criado, FALTA ligar: index.html, scenes.js (taca(nome)), scenes3.js e levanta, historia.taca, estante em Prêmios (app.js + css), adm. Depois ver render de todos.
-- FALTA: comparar equilíbrio no Lenda antes/depois (r27/gols.js e bal.js; gols sofridos caíram na amostra), ver f1/f2/m1.log, testar save antigo e o aviso do primeiro gol no Simular, atualizar o link (base 1798820457-d188).
+## Gols decisivos, rebote, goleiro e troféus (01/01, 14h)
+- scenes3.js: gol do título, do fim e primeiro gol; palco da taça. Primeiro gol só com o usuário jogando (aviso no Simular).
+- Rebote com ímã, goleiro ataca bola na pequena área, marcador dá o bote, chute de companheiro bate no corpo, treino de faltas atrás da bola.
+- trofeus.js: 29 troféus (mesma receita em 3D e SVG), palco, vestiário do treinador e estante em Carreira > Prêmios. Menu ADM: "Taça: ...".
+- Lenda medido (Brentford x City, 14 jogos): 1,43 x 1,57 agora, 1,14 x 1,71 antes.
+
+## Checklist de 14 áreas: usuário aprovou TUDO (01/01, 14h)
+Ordem: contratos e empréstimos reais; legado (aposentar e virar treinador); recordes, rankings, confrontos e ídolos; copas nacionais e supercopas; seleção da rodada e líderes de assistência; mudar de posição; vários espaços; empresário, bônus e patrocínio; lesão em jogo e banco; movimento e recepção; sub-17/sub-23, trocas, mosaicos, pré-temporada.
+
 - PEDIDO NOVO (01/01): contratos reais dos jogadores, no modo treinador (e onde aparecer): data de fim e EMPRÉSTIMO (clube dono + fim), não tudo como definitivo. Exemplo dado: Arthur no São Paulo está como definitivo, mas segundo o usuário é empréstimo que acaba no fim do ano (conferir na fonte). Europeus: usuário recomenda a base do FC 27; procurar conjunto público com licença/acesso permitido, sem furar recusas. Fim do empréstimo: jogador volta ao dono, com opção de negociar compra/renovar. Saves antigos: preencher sem quebrar.

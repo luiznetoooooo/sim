@@ -407,3 +407,9 @@ svg { display: block; }
 
 /* nada rola por trás da partida */
 @supports (overflow: clip) { #stage { overflow: clip; } }
+/* estante de troféus */
+#app .estante { list-style: none; margin: 0 0 1.6rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 1rem; }
+#app .estante li { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 1rem .6rem; background: rgba(255,255,255,.07); border-bottom: .4rem solid var(--gold); }
+#app .estante .trf { height: 11rem; width: auto; } #app .estante b { font-size: 1.3rem; line-height: 1.15; margin-top: .6rem; } #app .estante span { font-size: 1.1rem; opacity: .75; }
+#app .estante .no { border-color: var(--line); } #app .estante .no b { opacity: .6; }
+#app .g-li .trf { height: 4.4rem; width: auto; flex: none; }
