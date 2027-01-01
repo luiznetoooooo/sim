@@ -389,6 +389,7 @@ async function start(opts) {
     };
     const mom = opts.highlights && window.Moments ? Moments.mount(root, { m, home, away, fase: opts.fase, project, chao, speed: st.momentSpeed, onSpeed: v => { st.momentSpeed = v; if (opts.settings) opts.settings.momentSpeed = v; },
       onPause: () => togglePause(), onFinish: () => { if (director.kind === 'avanco') { mom.hide(); fulltime(true); } }, onGoal: () => { audio.net(); audio.roar(true); } }) : null;
+    m.semGolEu = !!mom || !!opts.primeiro; m.primeiro = !!opts.primeiro;      // fora da tela (narração, simular o resto) o seu jogador passa a bola: gol seu é sempre jogado
     dbg.mom = mom;
     const snap = () => { for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; v.pgph = p.gph; } prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z; };
     function toFeed() { if (mom.live) { mom.leave(); hud.wipe(); } director.kind = 'avanco'; director.t = 0; rig.cinema(null); hud.setCinema('momentos'); mom.show(); }
@@ -522,10 +523,11 @@ async function start(opts) {
       vb.x = lerp(prev.bx, b.x, far); vb.y = lerp(prev.by, b.y, far); vb.z = lerp(prev.bz, b.z, far);
     }
     // Cutscenes (js/scenes.js): param o motor, tomam a câmera e devolvem o lance
-    const cenas0 = window.Scenes && opts.scenes !== false && st.scenes !== false, ctxCenas = cenas0 && { m, quer: () => !['gols', 'nenhuma'].includes(st.scenes), modo: { gols: 'gols', nenhuma: 'nenhuma' }[st.scenes] || 'todas', momentos: !!mom || !!opts.drill, quality: st.quality, pontos: () => stadium.pontos, esconde: (q, sim) => stadium.esconde && stadium.esconde(q, sim), titulo: s => tituloDe(opts, userTeam, s), perdeu: s => !!(opts.decide && opts.decide.penaltis) && !tituloDe(opts, userTeam, s), memoria: opts.memoria, classico: !!opts.classico, vm, scene, camera, host: root, hud, rig, director, ensureView, ensureModel, rel: opts.rel, toPlay,
+    const cenas0 = window.Scenes && opts.scenes !== false && st.scenes !== false, ctxCenas = cenas0 && { m, quer: () => !['gols', 'nenhuma'].includes(st.scenes), modo: { gols: 'gols', nenhuma: 'nenhuma' }[st.scenes] || 'todas', momentos: !!mom || !!opts.drill, quality: st.quality, pontos: () => stadium.pontos, esconde: (q, sim) => stadium.esconde && stadium.esconde(q, sim), festa: q => stadium.festa && stadium.festa(q), ruge: () => audio.roar(true), primeiro: opts.primeiro ? { feito: false } : null, titulo: s => tituloDe(opts, userTeam, s), perdeu: s => !!(opts.decide && opts.decide.penaltis) && !tituloDe(opts, userTeam, s), memoria: opts.memoria, classico: !!opts.classico, vm, scene, camera, host: root, hud, rig, director, ensureView, ensureModel, rel: opts.rel, toPlay,
       cap: venue.capacity || 30000, userName: m.userPlayer ? m.userPlayer.ref.name : '', ball: { set(x, y, z) { vb.x = x; vb.y = y; vb.z = z; } },
       resync() { for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; } prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z; acc = 0; sync(1); }, juiz: referee ? { view: refP, model: referee } : null, kit: kitOf, limpo: cleanRef, torcida: t => stadium.onEvent && stadium.onEvent({ type: 'chance', team: t }), grande: /final|decis|cl[aá]ssico/i.test([opts.competition, opts.label].join(' ')), som: k => { if (k === 'apito') audio.whistle([0.5]); else audio.roar(true); } };
     let cenas = cenas0 ? Scenes.forMatch(ctxCenas) : null; if (cenas && window.Scenes2 && !opts.drill) cenas = Scenes2.junta(cenas, ctxCenas);      // confusão, cartão e camisa (js/scenes2.js)
+    if (cenas && window.Scenes3 && !opts.drill) cenas = Scenes3.junta(cenas, ctxCenas);      // gols que valem a carreira e a taça no palco (js/scenes3.js)
     dbg.cenas = cenas;
     let lastOwnerSpeed = 0, exag = null;
     function stepEngine(inp) {

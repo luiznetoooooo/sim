@@ -60,6 +60,7 @@ function create(id) {
     Object.assign(m.ball, { x, y: .11, z, vx: 0, vy: 0, vz: 0, sx: 0, sy: 0, sz: 0, px: 0, owner: null, held: false, last: null, prevLast: null, kick: null, target: null, shot: null, slideTo: 0, inGoal: 0, hitPost: 0, off: null, lastTouchTeam: 0 });
     m.phase = 'play'; m.restart = null; m.goalInfo = null; m.pass = null; m.uq = null; m.utk = null; m.lastShot = null; m.poss = 0; m.stuckT = 0; m.pred.dirty = true;
   }
+  function putBall2(x, z) { Object.assign(m.ball, { x, y: .11, z, vx: 0, vy: 0, vz: 0, owner: null, held: false }); m.pred.dirty = true; }
   function facing(x, z, tx, tz) { const d = hyp(tx - x, tz - z) || 1; return [(tx - x) / d, (tz - z) / d]; }
   const KICK = [[33, -8], [32, 9], [35, 2], [34, -12], [33, 13]], FREE = [[33, 0], [32, -9], [31, 10], [34, -5], [34, 7]];
   const SPOT = [[14, -11], [19, -4], [17, 6], [11, 13]], ORDER = [1, 2, 0, 3, 1, 3, 0, 2];
@@ -72,7 +73,7 @@ function create(id) {
       put(u, x - fx * .6, z - fz * .6, fx, fz); put(gk, 51.3, z * .1, -1, 0); gk.act = null; putBall(x, z);
       foes.forEach((p, i) => { const o = (i - 1.5) * .66 + (z > 0 ? -.7 : .7); put(p, x + fx * 9.2 - fz * o, z + fz * 9.2 + fx * o, -fx, -fz); p.tx0 = p.x; p.tz0 = p.z; p.fx0 = -fx; p.fz0 = -fz; });
       m.cut++;
-      if (id === 'falta') { Engine.falta(m, 0, x, z); u.x = 1e3; }      // cobrança de verdade: espera atrás da bola e corre para bater
+      if (id === 'falta') { const r = Engine.falta(m, 0, x, z); putBall2(x, z); r.placed = true; r.taker = null; Engine.setTaker(m, u); }      // cobrança de verdade: já começa atrás da bola e corre para bater
     } else if (id === 'passe') {
       if (!S.i) { put(u, 0, 0, 1, 0); mates.forEach((p, i) => { const [x, z] = SPOT[i]; put(p, x, z, ...facing(x, z, 0, 0)); }); m.cut++; }
       else for (const p of mates) { p.hasBall = false; p.kick = null; }

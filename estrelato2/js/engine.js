@@ -1477,7 +1477,7 @@ function aiRestart(m, p, r, cobra) {
     startKick(m, p, 'throwin', best ? { target: best } : { x: p.x + d * 8, z: p.z - Math.sign(p.z) * 6 });
     return;
   }
-  if (r.kind === 'freekick' && r.danger && gd < 29 && Math.abs(r.z) < 17) { cobra('shoot', { power: .5 + m.rng() * .16 }); return; }
+  if (r.kind === 'freekick' && r.danger && !foraDaTela(m, p) && gd < 29 && Math.abs(r.z) < 17) { cobra('shoot', { power: .5 + m.rng() * .16 }); return; }
   if (r.kind === 'corner' || r.danger) {
     // bola na área: escolhe um dos cabeceadores
     const c = T.on.filter(q => q !== p && d * q.x > 32 && Math.abs(q.z) < 12);
@@ -1537,11 +1537,13 @@ function kickoffTick(m, h) {
   }
 }
 
+const foraDaTela = (m, p) => p.isUser && m.semGolEu && !m.live;      // parte narrada: o usuário não chuta sozinho
 function goalScored(m, side) {
   const b = m.ball, team = side > 0 ? 0 : 1, sh = b.shot;
   let sc = sh && sh.p.team === team ? sh.p : b.last && b.last.team === team ? b.last : null, own = false;
   if (!sc) { const l = m.lastShot; if (l && l.p.team === team && m.t - l.t < 3) sc = l.p; }
   if (!sc) { own = true; sc = b.last || keeperOf(m, 1 - team); }
+  if (!own && foraDaTela(m, sc)) { const q = m.tm[team].on.filter(p => p !== sc && p.line !== 'G').sort((a, c) => hyp(a.x - b.x, a.z - b.z) - hyp(c.x - b.x, c.z - b.z))[0]; if (q) { sc = q; if (sh) sh.p = q; if (m.lastShot) m.lastShot.p = q; } }      // sobrou nele e entrou: quem divide o lance fica com o gol
   m.score[team]++;
   losePassQuiet(m);
   const shot = sh || (m.lastShot && m.t - m.lastShot.t < 3 ? m.lastShot : null);
@@ -1670,17 +1672,19 @@ function goesFor(m, u) {
   const b = m.ball, dx = b.x - u.x, dz = b.z - u.z, l = hyp(dx, dz) || 1, i = m.input, ml = i ? hyp(i.mx, i.mz) : 0;
   return !!m.uq || l < 1.5 || ml > .25 && (i.mx * dx + i.mz * dz) / (l * ml) > .5;
 }
+const naPequena = (d, b) => d * b.x < -FX + 7 && Math.abs(b.z) < 10;      // d: direção de ataque de quem defende esse gol
 function chaseThink(m, ti) {
   const T = m.tm[ti], b = m.ball, d = T.dir, u = userOn(m), lv = T.lv, since = b.kick ? m.t - b.kick.t : 9;
   let best = null, bt = 99, second = null, st = 99, ct = 9;          // ct: quando alguém deste time corta mesmo a bola
   for (const p of T.on) {
     const inOff = b.off && b.off.team === ti && b.off.list.indexOf(p) >= 0;
     if (inOff || p.stun > .5 || p.kickCd > .3) continue;
-    if (p.line === 'G' && (!inBox(-d, b.x, b.z) || Math.abs(m.pred.x[predIdx(m, .6)]) > FX)) continue;
+    if (p.line === 'G' && (!inBox(-d, b.x, b.z) || Math.abs(m.pred.x[predIdx(m, .6)]) > FX && Math.abs(m.pred.z[predIdx(m, .6)]) > GH + .4 && b.lastTouchTeam !== ti)) continue;
     const react = b.kick && b.kick.team !== ti ? Math.max(0, lv.react + (b.kick.kind === 'lob' || b.kick.kind === 'cross' ? b.kick.p === userOn(m) || b.target && b.target === userOn(m) ? .15 + m.assist * .3 : 0 : 0) - since) : 0;      // leitura da bola longa do usuário
     const it = (b.target === p ? meet : intercept)(m, p, react, p.line === 'G' ? 2.6 : b.target === p && nearestOpp(m, p) > 3.2 ? 1.5 : 2.25);
     if (it.ok && it.t < ct) ct = it.t;
-    let t = it.t; p.itT = t; p.ix = it.x; p.iz = it.z; p.iy = it.y;
+    let t = it.t; p.itT = t; p.ix = it.x; p.iz = it.z; p.iy = it.y; p.itOk = it.ok;
+    if (p.line === 'G' && naPequena(d, b) && t < 1.2) t -= .4;      // pequena área é do goleiro
     if (b.target === p) {
       t -= .55;
       if (p.mw && p.line !== 'G') { const q = runMeet(m, p, p.mw[0], p.mw[1], 1.5); if (q.ok) { p.ix = q.x; p.iz = q.z; p.itT = q.t; p.itAt = m.t; } else p.itAt = null; } else p.itAt = null;
@@ -1705,6 +1709,7 @@ function sideThink(m) {
   const T = m.tm[u.team], t = intercept(m, u, Math.max(0, u.kickCd - .1), 2.25).t, dist = hyp(b.x - u.x, b.z - u.z), k = was ? .3 : 0;
   const foe = m.tm[1 - u.team].chaseT, mate = T.chase === u ? T.secT : T.chaseT;
   if (m.loose) m.free = dist < 5 + k * 5 && t < 1.7 + k || t < 2.4 + k && t < foe + .45 + k && t < mate + .3 + k;
+  else if (b.shot && !b.shot.dead && b.shot.p.team === u.team && b.shot.p !== u) m.free = !b.shot.on && dist < 9 && t < 1.3 + k;      // o companheiro chutou para fora: dá para completar
   else m.free = m.poss !== u.team && !b.shot && t < 1.4 + k && t < Math.min(foe, mate) - .3 + k;        // passe rival que dá para cortar
 }
 
@@ -1977,6 +1982,7 @@ function decide(m, p) {
   const dif = m.score[p.team] - m.score[1 - p.team], fim = clamp((m.minute - 68) / 20, 0, 1), calma = fim * clamp(dif, -1, 1);      // ganhando no fim, segura; perdendo, arrisca
   const pass = bestPass(m, p, .3 - pr * .12 + T.sty.risco + calma * .09);
   const pv = pass ? pass.v + pr * .02 : -9;
+  if (foraDaTela(m, p)) sv = -9;
   if (sv > dv * .95 && sv > pv * .95 && sv > .04) { startKick(m, p, 'shoot', {}); return; }
   // zona perigosa sob pressão: afasta
   if (pu < -30 && pr > .55 && Math.max(dv, pv) < .004) { longBall(m, p); return; }
@@ -2194,6 +2200,9 @@ function playerThink(m, p, h) {
     }
     p.holdT += h; p.thinkT -= h; if (p.thinkT <= 0 && foraDoPe(p, b)) p.thinkT = .01;
     if (!(p.kick && !p.kick.done) && p.thinkT <= 0) decide(m, p);
+    { const sv = hyp(p.vx, p.vz), fr = 1.3 + sv * .42, lx = T.dir * p.x, wx = p.wx || T.dir; p.wx = wx;
+      if (lx > FX - fr && wx * T.dir > -.3) { p.wx = -T.dir * .45; p.wz = -(Math.sign(p.z) || 1); p.wsp = false; }      // linha de fundo: corta para dentro
+      if (Math.abs(p.z) > FZ - fr * .8 && (p.wz || 0) * p.z > 0) p.wz = -Math.sign(p.z) * .25; }
     dribble(m, p, p.wx || T.dir, p.wz || 0, p.wsp, h);
     turnBody(p, p.kick && !p.kick.done && p.kick.target ? p.kick.target.x - p.x : p.vx, p.kick && !p.kick.done && p.kick.target ? p.kick.target.z - p.z : p.vz, 12, h);
     return;
@@ -2206,6 +2215,9 @@ function playerThink(m, p, h) {
     if (D) { D.seen = m.t; if (D.go || D.t - m.t < Math.max(1.6, (p.itT || 0) + .25)) { moveDom(m, p, D, h); return; } }
     let tx = p.ix, tz = p.iz;
     if (p.itT == null || tx == null) { tx = b.x; tz = b.z; }
+    else if (p.itOk === false && b.target !== p && b.y < 1.5) { // a bola está saindo: corre nela até o fim, sem parar na linha
+      tx = clamp(b.x + b.vx * .22, -FX - .9, FX + .9); tz = clamp(b.z + b.vz * .22, -FZ - .9, FZ + .9); const q = hyp(tx - p.x, tz - p.z) || 1; accel(p, (tx - p.x) / q * p.vtop, (tz - p.z) / q * p.vtop, h, 1.15); turnBody(p, p.vx, p.vz, 12, h); return;
+    }
     const l = hyp(tx - p.x, tz - p.z);
     if (b.target === p && p.itAt != null) { // chega junto com a bola: regula o ritmo em vez de esperar parado
       const v = Math.min(p.vtop, l / Math.max(.08, p.itT - (m.t - p.itAt)) * 1.04), q = 1 / (l || 1);
@@ -2250,9 +2262,10 @@ function pressBall(m, p, h) {
   if (l > .05) accel(p, (tx - p.x) / l * v, (tz - p.z) / l * v, h, 1);
   turnBody(p, b.x - p.x, b.z - p.z, 9, h);
   if (p.tackleCd > 0 || p.act && p.act.name === 'tackle') return;
+  o.parT = hyp(o.vx, o.vz) < 1.6 ? (o.parM === m.t ? o.parT : (o.parT || 0) + h) : 0; o.parM = m.t;      // parado com a bola: o marcador não fica olhando
   const sep = exposed(o, b), rng = m.rng();
   // bola descolada do pé = hora do bote; senão, arrisca de tempos em tempos
-  const rate0 = (sep > .98 ? 4.2 : sep > .74 ? 1.7 : .55) * lv.press * (goalSide > -.3 ? 1 : .5) * (userOn(m) === o ? 1 - lv.prot * .75 : 1) * (o.skBad > m.t ? 3 : 1) * (m.promessa && m.promessa.para !== o && m.promessa.para.team === o.team ? .15 : 1);
+  const rate0 = (sep > .98 ? 4.2 : sep > .74 ? 1.7 : .55) * lv.press * (goalSide > -.3 ? 1 : .5) * (userOn(m) === o ? 1 - lv.prot * .75 : 1) * (o.skBad > m.t ? 3 : 1) * (1 + clamp((o.parT - .5) * 2.4, 0, Math.abs(o.x) > FX - 9 ? 8 : 4)) * (m.promessa && m.promessa.para !== o && m.promessa.para.team === o.team ? .15 : 1);
   if (dist < 1.05 && goalSide < .1 && hyp(o.vx, o.vz) > 4.2 && !inBox(-T.dir, o.x, o.z) && m.rng() < .9 * h * (1.3 - p.a.defend)) { foul(m, p, o, .45); return; }      // batido na corrida: puxa a camisa
   if (db < 1.45 && rng < rate0 * h) startTackle(m, p);
   else if (db < 2.4 && db > 1.2 && sep > 1.0 && goalSide < .2 && !inBox(-T.dir, p.x, p.z) && rng < .25 * h * lv.press) startSlide(m, p);
@@ -2263,13 +2276,13 @@ function aiFirstTime(m, p) {
   const b = m.ball, T = m.tm[p.team], d = T.dir;
   if (p.act && !DOM[p.act.name] || p.dom && p.dom.go || p.kickCd > 0 || b.held) return;
   if (b.kick && b.kick.team !== p.team && m.t - b.kick.t < T.lv.react) return;
-  if (!(p.acT > m.t)) { const q = acrobacia(m, p, .95); if (q) { p.acT = m.t + 1.2; if (m.rng() < (q.acro === 'bicicleta' ? .12 + p.a.shoot * .3 : .55)) { startKick(m, p, 'shoot', q); return; } } }
+  if (!(p.acT > m.t) && !foraDaTela(m, p)) { const q = acrobacia(m, p, .95); if (q) { p.acT = m.t + 1.2; if (m.rng() < (q.acro === 'bicicleta' ? .12 + p.a.shoot * .3 : .55)) { startKick(m, p, 'shoot', q); return; } } }
   const i = predIdx(m, .3), y = m.pred.y[i], x = m.pred.x[i], z = m.pred.z[i];
   if (y > 1.35 && y < HEAD + (p.height - 180) * .01) {
     const dd = hyp(x - p.x - p.vx * .3, z - p.z - p.vz * .3);
     if (dd > .75 || Math.abs(x) > FX - .3) return;
     const pu = d * x, pw = d * z, gd = hyp(FX - pu, pw);
-    if (gd < 17 && xG(pu, pw) > .07) startKick(m, p, 'shoot', { head: true });
+    if (gd < 17 && xG(pu, pw) > .07 && !foraDaTela(m, p)) startKick(m, p, 'shoot', { head: true });
     else if (pu < -28) { startKick(m, p, 'lob', { head: true, x: x + d * 16, z: z + Math.sign(z || 1) * 8 }); }
     else if (nearestOpp(m, p) > 1.9) return;                    // com espaço: domina (prepDom)
     else {
@@ -2288,7 +2301,7 @@ function aiFirstTime(m, p) {
   if (!quick && !shot) return;
   const pu = d * x, pw = d * z, gd = hyp(FX - pu, pw), pr = pressure(m, p);
   if (devePasse(m, p)) { if (quick && y < .6 && m.t > m.promessa.min) cumpre(m, p, m.promessa, .3); return; }
-  if (shot && gd < 18 && xG(pu, pw) * shotBlock(m, p) > .1 && m.rng() < .6 + pr * .3) { startKick(m, p, 'shoot', {}); return; }
+  if (shot && !foraDaTela(m, p) && gd < 18 && xG(pu, pw) * shotBlock(m, p) > .1 && m.rng() < .6 + pr * .3) { startKick(m, p, 'shoot', {}); return; }
   if (!quick) return;
   if (y < .5 && m.rng() < (.03 + pr * .2) * (.4 + p.a.pass)) {
     const o = bestPass(m, p, .62);
@@ -2476,7 +2489,7 @@ function keeper(m, p, h) {
   if (usr && m.input && hyp(m.input.mx, m.input.mz) > .2) { accel(p, m.input.mx * p.vtop * .75, m.input.mz * p.vtop * .75, h, 1); turnBody(p, b.x - p.x, b.z - p.z, 8, h); return; }
   // cruzamento alto na pequena área: sai para cortar se chega antes de todo mundo
   if (m.phase === 'play' && !b.owner && b.kick && b.kick.team !== p.team && !b.shot && b.y > 1 && !usr) {
-    if (p.saiT !== b.kick.t) { p.saiT = b.kick.t; p.sai = m.rng() < clamp(.25 + p.a.defend * .45 * lv.gk + p.a.physical * .1, .3, .85); p.saiE = (m.rng() - .5) * .5 / lv.gk; }
+    if (p.saiT !== b.kick.t) { p.saiT = b.kick.t; p.sai = m.rng() < clamp(.45 + p.a.defend * .4 * lv.gk + p.a.physical * .1, .5, .93); p.saiE = (m.rng() - .5) * .5 / lv.gk; }
     if (p.sai && m.t - b.kick.t > .3) {
       const P = m.pred, i0 = predIdx(m, 0); let best = null;
       for (let i = i0; i < PN; i += 2) { const y = P.y[i], up = d * P.x[i] + FX; if (up < .4 || up > 9 || Math.abs(P.z[i]) > 9.5) continue; if (y > 2.65 || y < 1.2) continue;
@@ -2493,8 +2506,8 @@ function keeper(m, p, h) {
   const loose = !b.owner && m.phase === 'play' && T.chase === p && inBox(-d, p.ix, p.iz);
   let otherT = 9;
   if (loose) { const q = m.tm[1 - p.team].chase; if (q) otherT = m.tm[1 - p.team].chaseT; }
-  const back = b.kick && b.kick.team === p.team;
-  if (loose && (p.itT < otherT - .12 || back || b.target === p)) {
+  const back = b.kick && b.kick.team === p.team, peq = loose && naPequena(d, b);      // na pequena área ele ataca a bola mesmo na dividida
+  if (loose && (p.itT < otherT + (peq ? .4 : -.12) || back || b.target === p)) {
     const l = hyp(p.ix - p.x, p.iz - p.z) || 1; accel(p, (p.ix - p.x) / l * p.vtop, (p.iz - p.z) / l * p.vtop, h, 1);
     turnBody(p, b.x - p.x, b.z - p.z, 9, h);
     // bola pelo alto: sobe para encaixar ou, com gente em cima, soca
@@ -2819,13 +2832,24 @@ function userControl(m, p, h) {
     p.abre = rem < .85 ? m.t : 0;      // frear ou curvar pode; comando claro para longe da bola manda mais que a ajuda
     vx = lerp(vx, dx / l * v, k); vz = lerp(vz, dz / l * v, k);
   } else if (coming) { // passe para ele ou bola solta por perto (rebote, sobra, dividida)
-    if (m.t > (p.uiT || 0) || m.pred.t > p.uiT - .1) { p.uiT = m.t + .1; const it = (sobra ? intercept : meet)(m, p, 0, sobra && vai ? 2.25 : 1.6); p.ix = it.x; p.iz = it.z; p.itT = it.t; }
+    if (m.t > (p.uiT || 0) || m.pred.t > p.uiT - .1) { p.uiT = m.t + .1; const it = (sobra ? intercept : meet)(m, p, 0, sobra && vai ? 2.25 : 1.6); p.ix = it.x; p.iz = it.z; p.itT = it.t; p.itOk = it.ok; }
     const dx = p.ix - p.x, dz = p.iz - p.z, l = hyp(dx, dz) || 1;
     p.uiA = null;
     if (ml < .15) { if (!sobra || vai || p.itT < 1.6) { const v = Math.min(p.vtop * .95, l * (sobra ? 7 : 4.5)); vx = dx / l * v; vz = dz / l * v; } }
     else if (sobra) { // com o analógico: só corrige a linha de quem já vai na direção da bola
       const al = (i.mx * dx + i.mz * dz) / (l * ml);
-      if (al > .45 || vai && l < 2.5 && al > -.2) {
+      // rebote perto: a bola puxa a corrida para ela (gira o rumo, sem frear); analógico firme para o lado contrário solta
+      // depois de puxado ele continua indo, mesmo que a bola passe para trás; mudar o analógico (mais de ~50°) devolve o comando
+      const I = p.ima, segue = I && m.t - I.t < .25 && (I.x * i.mx + I.z * i.mz) / ml > .64, ataca = l < 4 && m.tm[p.team].dir * p.x > FX - 24;
+      const pega = (m.loose || b.shot) && l < 7 && p.itT < 2.1 && (segue || al > -.8 || ataca && !(I && m.t - I.t < 1.2));
+      if (pega) { if (segue) I.t = m.t; else p.ima = { x: i.mx / ml, z: i.mz / ml, t: m.t }; }
+      const ima = pega ? (segue || ataca ? 1 : clamp((al + .8) / .3, 0, 1)) * clamp(1.5 - l * .1, .8, 1) * lerp(.82, .97, m.assist) : 0;
+      if (ima > .05) {
+        const cx = i.mx / ml, cz = i.mz / ml, q = l < 1.6 || p.itOk === false ? 1 : 0, bx = q ? b.x + b.vx * .12 - p.x : dx, bz = q ? b.z + b.vz * .12 - p.z : dz, bl = hyp(bx, bz) || 1;
+        let ux = lerp(cx, bx / bl, ima), uz = lerp(cz, bz / bl, ima); const ul = hyp(ux, uz) || 1; ux /= ul; uz /= ul;
+        const frente = (p.vx * ux + p.vz * uz) / (hyp(p.vx, p.vz) || 1), v = Math.min(p.vtop * .97, Math.max(frente < .5 ? 2.6 : 4.2, bl * (frente < .5 ? 3.2 : 6.5)) + hyp(b.vx, b.vz) * .5);
+        vx = ux * v; vz = uz * v;
+      } else if (al > .45 || vai && l < 2.5 && al > -.2) {
         const k = lerp(.35, .7, m.assist) * (vai ? 1.3 : 1) * clamp((al + .2) * 1.2, .3, 1), v = Math.min(vai ? p.vtop * .95 : top, l * 7);
         vx = lerp(vx, dx / l * v, Math.min(k, .92)); vz = lerp(vz, dz / l * v, Math.min(k, .92));
       }
@@ -2921,14 +2945,19 @@ function contacts(m, bx0, bz0, h) {
   if (b.held) return;
   const u = userOn(m), sx = b.x - bx0, sz = b.z - bz0, sl2 = sx * sx + sz * sz;
   const sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy + b.vz * b.vz);
+  // a física manda: chute que perdeu força, ou que já não vai para o gol, é bola de quem chegar
+  if (b.shot && !b.shot.dead && !b.shot.pen && m.t - b.shot.t > .25 && sp < (b.shot.on ? 7 : 13)) b.shot.dead = true;
   let pick = null, pd = 9;
   for (const p of m.players) {
     if (!p.onPitch) continue;
     const ex = p.x - bx0, ez = p.z - bz0;
     if (Math.abs(ex) > 3 || Math.abs(ez) > 3) continue;
     if (p.line === 'G' && keeperHands(m, p)) return;
-    if (p === b.owner || p.kickCd > 0 || p.stun > .15) continue;
-    if (p.act && (LOCK[p.act.name])) continue;
+    if (p === b.owner) continue;
+    if (p.kickCd > 0 || p.stun > .15 || p.act && LOCK[p.act.name]) { // caído ou fora do lance não joga a bola, mas o corpo dele está ali
+      if (p.kickCd > 0 || p.line === 'G' || b.owner || sp < 5 || p.act && !/^(fall|slide|sad)$/.test(p.act.name)) continue;
+      const q = sl2 > 1e-9 ? clamp((ex * sx + ez * sz) / sl2, 0, 1) : 0; if (b.y < (p.act ? .55 : 1.8) && hyp(ex - sx * q, ez - sz * q) < .36) { deflect(m, p, .3); return; } continue;
+    }
     const D = p.dom;
     if (D && D.go) {
       if (D.seen !== m.t) dropDom(p);
@@ -2944,10 +2973,12 @@ function contacts(m, bx0, bz0, h) {
     const kickT = b.kick ? m.t - b.kick.t : 9, foe = b.kick && b.kick.team !== p.team;
     if (p.kick && !p.kick.done) { continue; }                                    // vai bater de primeira
     const lv = m.tm[p.team].lv, react = p === u ? .12 : lv.react * (.65 + (1 - p.a.defend) * .4);
-    if (b.shot && !b.shot.dead || foe && kickT < react && !(b.shot && b.shot.dead) || b.y > 1.1) {
+    // chute de companheiro: o usuário pode completar, e quem está perto domina o que vai para fora
+    const comp = b.shot && !b.shot.dead && !foe && b.y <= 1.1 && !b.shot.pen && (p === u ? sp < 21 : sp < 15 && !b.shot.on);
+    if (b.shot && !b.shot.dead && !comp || foe && kickT < react && !(b.shot && b.shot.dead) || b.y > 1.1) {
       // sem tempo de reagir ou bola alta: só o corpo desvia
-      const br = b.shot ? (foe ? .36 : .22) : .27, topY = 1.85;
-      if (b.y < topY && d < br && sp > 5 && (b.kick ? b.kick.p !== p : true)) {
+      const br = b.shot ? .36 : .3, topY = 1.85;      // o mesmo corpo para os dois times
+      if (b.y < topY && d < br && sp > 5 && (b.kick ? b.kick.p !== p || (b.devT || -9) > b.kick.t : true)) {
         const s = deflect(m, p, .3);
         if (s) { if (s.p.team !== p.team) { rate(m, p, .12, 'Bloqueio'); m.lastShot = s; } }
         return;
@@ -2962,7 +2993,7 @@ function contacts(m, bx0, bz0, h) {
       if (d < .5 && d < od - .3 && od > .98) { if (d < pd) { pd = d; pick = p; } }   // bola adiantada demais
       continue;
     }
-    const reach = b.target === p ? 1.08 : b.lastTouchTeam === p.team || p === u && m.loose ? .8 : .48 + p.a.defend * .24;
+    const reach = comp ? (p === u && !b.shot.on ? .8 : .45) : b.target === p ? 1.08 : b.lastTouchTeam === p.team || p === u && m.loose ? .8 : .48 + p.a.defend * .24;
     // espera a bola chegar ao pé: só estica a perna se ela já está passando
     const aperto = b.target === p && nearestOpp(m, p) < 2.2;      // rival chegando: estica a perna já
     if (!aperto && d > .5 && b.y < .5 && hyp(b.x - p.x, b.z - p.z) > .5 && (p.x - b.x) * (b.vx - p.vx) + (p.z - b.z) * (b.vz - p.vz) > .3 * d) continue;

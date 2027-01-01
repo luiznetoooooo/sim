@@ -115,3 +115,8 @@ Exagero + ritmo 0.87 entraram em match.js/players3d.js/exagero.js. `apruma` limi
 - 17 clubes saíram das ligas do jogo e ficam em EUROPA_ANTIGOS, só para carreiras que já os tinham (sem isso migrate() descartaria a carreira).
 - Carreira antiga: Career.novosElencos(C), oferecido ao continuar e em Opções. No modo treinador o próprio elenco não muda.
 - Segunda divisão argentina: 18 dos 36 clubes. Brasil não mudou (já era de dezembro de 2026).
+
+## Em andamento (01/01, pausa pelo limite semanal; NÃO está no link ainda)
+- Feito e testado: scenes3.js (gol do título/fim/primeiro gol, palco da taça), regra do primeiro gol, ímã do rebote, goleiro na pequena área, marcador ataca dono parado, chute de companheiro bate no corpo/dá para completar, treino de faltas começa atrás da bola.
+- trofeus.js criado, FALTA ligar: index.html, scenes.js (taca(nome)), scenes3.js e levanta, historia.taca, estante em Prêmios (app.js + css), adm. Depois ver render de todos.
+- FALTA: comparar equilíbrio no Lenda antes/depois (r27/gols.js e bal.js; gols sofridos caíram na amostra), ver f1/f2/m1.log, testar save antigo e o aviso do primeiro gol no Simular, atualizar o link (base 1798820457-d188).

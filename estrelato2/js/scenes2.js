@@ -29,7 +29,7 @@ function corpo(p, S, L, P, J, par, clav, eixo, dt) {
   [M.L, M.R].forEach((t, i) => {
     const o = W[i]; o.w += ((t ? 1 : 0) - o.w) * (1 - Math.exp(-dt * (t && t.v || 8))); if (t && o.w > 0.995) o.w = 1; if (o.w < 0.01) return; vivo = true; if (!t || t.j != null) return;
     const w = t.p(), dx = w.x - p.x, dz = w.z - p.z, dir = v => (v ? V3((v.x * c - v.z * s), v.y, (v.x * s + v.z * c)).normalize() : null);
-    o.t = V3((dx * c - dz * s) / hw, w.y / L.height, (dx * s + dz * c) / hw); o.n = dir(typeof t.n === 'function' ? t.n() : t.n); o.d = dir(typeof t.d === 'function' ? t.d() : t.d); o.cot = t.cot;
+    o.t = V3((dx * c - dz * s) / hw, (w.y - (p.alt || 0)) / L.height, (dx * s + dz * c) / hw); o.n = dir(typeof t.n === 'function' ? t.n() : t.n); o.d = dir(typeof t.d === 'function' ? t.d() : t.d); o.cot = t.cot;
   });
   if (!vivo) { if (!p.maos && !S.palmas && !p.jeito && a.every(x => Math.abs(x) < 0.05)) S.mw = S.jt = null; return; }
   for (const j of CAD) {

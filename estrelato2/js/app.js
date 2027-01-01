@@ -1056,7 +1056,13 @@ async function jornal(c, next) {
   try { let u = fotos.get(id); if (!u && window.Historia && Historia.foto && window.Players3D) { u = await Historia.foto({ ref: Object.assign({}, S.C.user, { num: c.num }), kit: kitOf(k), clube: k.name, humor: c.h, low: settings().quality === 'baixa' }); fotos.set(id, u); } if (u) { im.src = u; im.classList.add('ok'); } } catch (e) { errors.push('jornal ' + e.message); }
 }
 act.capa = i => { const c = (S.C.capas || [])[+i]; if (!c) return; closeSheet(); jornal(c, () => { hub(); act.cel('capas'); }); };
-act.sim = () => { const f = S.fix, r = safe(() => mod.Career.simulateMatch(S.C, f.raw, { fase: [f.h, f.a].map(faseDe), dif: settings().difficulty }), null, 'simulateMatch'); if (!r) return toast('A simulação falhou. Tente de novo.'); finish(r); };
+const semGols = C => !(C.stats || []).some(s => s.goals > 0);
+// o primeiro gol da carreira é jogado, não simulado: se ele sairia agora, o jogo oferece os melhores momentos
+const passaGol = r => { const R = r.players || [], u = R.find(p => p.id === 'user'), q = u && R.filter(p => p.team === u.team && p !== u && p.minutes > 60).sort((a, b) => b.shots - a.shots || b.rating - a.rating)[0]; if (!q) return r; for (const e of r.events) if (e.type === 'goal' && e.id === 'user') { e.id = q.id; e.name = q.name; if (e.assist === q.name) e.assist = null; e.text = `Gol de ${q.name}`; } q.goals += u.goals; q.shots = Math.max(q.shots, q.goals); q.sot = Math.max(q.sot, q.goals); u.rating = Math.max(5, Math.round((u.rating - u.goals) * 10) / 10); u.goals = 0; if (r.user) Object.assign(r.user, u); return r; };
+act.sim = () => { const f = S.fix, r = safe(() => mod.Career.simulateMatch(S.C, f.raw, { fase: [f.h, f.a].map(faseDe), dif: settings().difficulty }), null, 'simulateMatch'); if (!r) return toast('A simulação falhou. Tente de novo.');
+  if (!f.raw.sel && semGols(S.C) && r.user && r.user.goals > 0) return sheet(`<h2 class="d2">O primeiro gol pode sair hoje</h2><p>Seu jogador ainda não marcou como profissional. Esse gol é seu: jogue os lances e faça você mesmo.</p><div class="row"><button class="btn quiet" data-a="sim1">Simular sem o gol</button><button class="btn main" data-a="moments">Jogar os lances</button></div>`, 1), void (S.sim1 = r);
+  finish(r); };
+act.sim1 = () => { const r = S.sim1; S.sim1 = null; if (r) finish(passaGol(r)); };
 let playing = false;
 act.moments = () => act.play({ highlights: true });          // só os lances do usuário (js/moments.js)
 act.play = async extra => {
@@ -1064,7 +1070,7 @@ act.play = async extra => {
   const ex = exDeHoje(); if (ex && !ex.visto && window.Historia && settings().scenes !== 'nenhuma') { ex.visto = 1; S.C.hist.lei = null; return historia(() => { ex.op = S.C.hist.lei; ex.fx = S.fix.raw.id; act.play(extra); }, 'lei', { pas: ex, exNome: club(ex.id).name, exKit: kitOf(club(ex.id)) }); }
   if (window.Historia && S.C.hist && S.C.apps && S.fix && S.fix.raw && !S.C.user.injury && /^Final\b/i.test(S.fix.raw.label || '') && !(S.C.hist.vesperas || []).includes(S.fix.raw.competition) && settings().scenes !== 'nenhuma') { (S.C.hist.vesperas = S.C.hist.vesperas || []).push(S.fix.raw.competition); return historia(() => act.play(extra), 'vespera'); }
   if (window.Historia && S.C && !S.C.apps && S.C.hist && !S.C.hist.estreia && settings().scenes !== 'nenhuma' && !(S.fix && S.fix.raw && S.fix.raw.sel)) { S.C.hist.estreia = 1; return historia(() => act.play(extra), 'estreia'); } playing = true;
-  const f = S.fix, cA = club(f.h), cB = club(f.a), args = Object.assign({}, S.spec, { fase: [f.h, f.a].map(faseDe), classico: !!(cA.city && cA.city === cB.city), semFesta: !!(ex && ex.fx === f.raw.id && ex.op === 'respeito'), settings: settings(), highlights: !!(extra && extra.highlights) });
+  const f = S.fix, cA = club(f.h), cB = club(f.a), args = Object.assign({}, S.spec, { fase: [f.h, f.a].map(faseDe), classico: !!(cA.city && cA.city === cB.city), semFesta: !!(ex && ex.fx === f.raw.id && ex.op === 'respeito'), primeiro: semGols(S.C) && !f.raw.sel, settings: settings(), highlights: !!(extra && extra.highlights) });
   await cortina(() => { hero.drop(); app().classList.add('off'); inMatch = true; layout(); });
   let out = null, err = null;
   try { out = await mod.Match.start(args); } catch (e) { err = e; errors.push('match ' + (e && e.message)); if (window.console) console.error(e); }

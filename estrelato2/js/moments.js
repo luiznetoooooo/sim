@@ -136,8 +136,9 @@ function core(m, ctx) {
       if (s.kind === 'escanteio' && tk) { s.zona = pt(d * 45, clamp(u.z, -4, 4)); s.marcas = [{ de: r, ate: s.zona }, { anel: s.zona, nome: 'Ataque aqui' }]; }
     }
   }
+  const primeiro = s => { if (m.primeiro && m.userPlayer && !m.userPlayer.st.goals && s.side === 'ataque') s.meta = 'O seu primeiro gol na carreira'; };
   function begin(s) {
-    const u = me(); s.t = 0; s.g = m.score.slice(); s.lost = 0; s.won = 0; s.team = u.team; s.t0 = m.t; s.tk = u.st.tackles; s.sh = u.st.shots; s.as = u.st.assists; s.gl = u.st.goals; s.min = Math.floor(m.minute); s.touched = false; s.log = m.log.length; if (s.kind === 'passe') Engine.afina(m); guia(s, u);      // ainda fora da tela: a bola passa a ir para o ponto futuro
+    const u = me(); s.t = 0; s.g = m.score.slice(); s.lost = 0; s.won = 0; s.team = u.team; s.t0 = m.t; s.tk = u.st.tackles; s.sh = u.st.shots; s.as = u.st.assists; s.gl = u.st.goals; s.min = Math.floor(m.minute); s.touched = false; s.log = m.log.length; if (s.kind === 'passe') Engine.afina(m); guia(s, u); primeiro(s);      // ainda fora da tela: a bola passa a ir para o ponto futuro
     S.cur = s; S.live = true; S.n++; if (s.side === 'defesa') S.nd++; else S.na++; m.rigor = s.side === 'defesa' ? 0 : prev().aperto; return s;
   }
   function done(dt) {                                        // true quando a jogada terminou

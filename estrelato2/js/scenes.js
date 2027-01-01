@@ -671,7 +671,7 @@ function forMatch(ctx) {
   }
   /* Objeto com base redonda (troféu, taça): o objeto segue um caminho e as mãos vão até ele, então nada atravessa.
    * no(a, lado, alto, frente): ponto no eixo do corpo do ator. lados: palmas dos dois lados da base (raio r, altura y); palma: base apoiada na mão direita aberta, gira = para onde os dedos apontam. folga: afasta a mão antes de pegar e depois de soltar. */
-  const no = (a, l, y, f) => { const w = a.model._S.yaw == null ? Math.atan2(a.view.fx, a.view.fz) : a.model._S.yaw, s = Math.sin(w), c = Math.cos(w); return V(a.x + s * f - c * l, y, a.z + c * f + s * l); }, eixoDe = (a, l, y, f) => no(a, l, y, f).sub(V(a.x, 0, a.z));
+  const no = (a, l, y, f) => { const w = a.model._S.yaw == null ? Math.atan2(a.view.fx, a.view.fz) : a.model._S.yaw, s = Math.sin(w), c = Math.cos(w); return V(a.x + s * f - c * l, y + (a.view.alt || 0), a.z + c * f + s * l); }, eixoDe = (a, l, y, f) => no(a, l, y, f).sub(V(a.x, a.view.alt || 0, a.z));
   const lados = (a, onde, r, y, ponta = 0, folga = () => 0, v = 11) => { const m = q => ({ p: () => { const o = onde(); o.y += y; return o.add(eixoDe(a, q * (r + 0.012 + folga()), 0, 0)); }, n: () => eixoDe(a, -q, 0, 0), d: () => eixoDe(a, 0, ponta, 1 - ponta), v }); return { R: m(1), L: m(-1) }; };
   const apoia = (a, onde, gira, folga = () => 0) => ({ p: () => { const o = onde(); o.y -= 0.012 + folga(); return o; }, n: V(0, 1, 0), d: () => { const g = gira(); return eixoDe(a, Math.sin(g), 0, Math.cos(g)); }, cot: [0.75, -0.6, -0.1], v: 11 });
   /* Bola debaixo do braço direito. Do ponto onde foi apanhada (b, no mundo) sobe pela frente até o quadril; a direita não larga, a esquerda solta no meio.
@@ -883,7 +883,7 @@ function forMatch(ctx) {
     };
     prog.sort((a, b) => a[0] - b[0]);
     const lista = [{ dur, cut: planos, alvo: 'eu', tick: roteiro }];
-    if (titulo) lista.push(() => (solta([U, ...M]), levanta(titulo, U, M, f => { papel = f; }, () => papel))); else if (premia) lista.push(() => (solta([U, ...M]), premio(craque, dados(craque), Object.values(dir.actors).filter(a => a.view !== cv && a.view.team === cv.team && a.view.ref.pos !== 'GK'), cv)));
+    if (titulo) lista.push(() => (solta([U, ...M]), ctx.palco && ctx.palco(titulo, U, M) || levanta(titulo, U, M, f => { papel = f; }, () => papel))); else if (premia) lista.push(() => (solta([U, ...M]), premio(craque, dados(craque), Object.values(dir.actors).filter(a => a.view !== cv && a.view.team === cv.team && a.view.ref.pos !== 'GK'), cv)));
     return dir.play(lista).then(() => new Promise(ok => { solta([U, ...M, ...R]); for (const v of borrowed) delete v.calm; if (papel) papel.fim(); limpa(); if (dead) ok(true); else end(() => ok(true)); }));
   }
   /* Prêmio de melhor em campo: painel na beira do gramado, entrega, troféu ao alto. */
@@ -933,7 +933,7 @@ function forMatch(ctx) {
   }
 
   let lance = null, forward0 = false;
-  const K = { m, vm, ctx, dir, obj, modo, uso, MAXIMO, pode, conta, begin, end, cena, atleta, pessoa, para, resto, cumprimenta, gesto, gestoFace, prende, palma, naMao, tarja, limpa, pontos: P0, ensureView, rnd, clamp, distEm, tempoAte, ball, V, userTeam, saldo, GENTE, set foco(a) { foco = a; } };
+  const K = { m, vm, ctx, dir, obj, modo, uso, MAXIMO, pode, conta, begin, end, cena, atleta, pessoa, para, resto, cumprimenta, gesto, gestoFace, prende, no, eixoDe, lados, palma, naMao, tarja, limpa, pontos: P0, ensureView, rnd, clamp, distEm, tempoAte, ball, V, userTeam, saldo, GENTE, set foco(a) { foco = a; } };
 
   /* Entrada em campo: as duas filas saem do túnel */
   function entrance(qual) {
