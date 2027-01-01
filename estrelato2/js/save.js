@@ -33,15 +33,38 @@
     return JSON.parse(new TextDecoder().decode(await pipe(bytes, new DecompressionStream('gzip'))));
   }
 
+  /* compactação síncrona (estilo LZ4) para caber no limite do navegador: 15 bits por caractere, com prefixo Z1 e o tamanho.
+   * Texto sem o prefixo é um salvamento antigo, em JSON puro. */
+  function zip(str) {
+    const b = new TextEncoder().encode(str), n = b.length, o = new Uint8Array(n + (n >> 3) + 64), T = new Int32Array(65536).fill(-1); let i = 0, a = 0, w = 0;
+    const num = v => { while (v >= 255) { o[w++] = 255; v -= 255; } o[w++] = v; };
+    const par = (len, m, d) => { o[w++] = (Math.min(len, 15) << 4) | Math.min(m, 15); if (len >= 15) num(len - 15); o.set(b.subarray(a, a + len), w); w += len; if (d) { o[w++] = d & 255; o[w++] = d >> 8; if (m >= 15) num(m - 15); } };
+    while (i < n - 8) {
+      const v = b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24, h = Math.imul(v, 2654435761) >>> 16, p = T[h]; T[h] = i;
+      if (p >= 0 && i - p < 65536 && b[p] === b[i] && b[p + 1] === b[i + 1] && b[p + 2] === b[i + 2] && b[p + 3] === b[i + 3]) { let m = 4; while (i + m < n && b[p + m] === b[i + m]) m++; par(i - a, m - 4, i - p); i += m; a = i; } else i++;
+    }
+    par(n - a, 0, 0);
+    const P = []; let acc = 0, bits = 0, L = []; for (let k = 0; k < w; k++) { acc = (acc << 8) | o[k]; bits += 8; while (bits >= 15) { bits -= 15; L.push(((acc >>> bits) & 32767) + 48); acc &= (1 << bits) - 1; } if (L.length > 8000) { P.push(String.fromCharCode.apply(null, L)); L = []; } }
+    if (bits) L.push(((acc << (15 - bits)) & 32767) + 48); P.push(String.fromCharCode.apply(null, L)); return 'Z1:' + n + ':' + w + ':' + P.join('');
+  }
+  function unzip(s) {
+    const c1 = s.indexOf(':', 3), c2 = s.indexOf(':', c1 + 1), n = +s.slice(3, c1), w = +s.slice(c1 + 1, c2), e = new Uint8Array(w + 2); let k = 0, acc = 0, bits = 0;
+    for (let i = c2 + 1; i < s.length; i++) { acc = (acc << 15) | (s.charCodeAt(i) - 48); bits += 15; while (bits >= 8) { bits -= 8; if (k < w) e[k++] = (acc >>> bits) & 255; acc &= (1 << bits) - 1; } }
+    const o = new Uint8Array(n); let r = 0, q = 0; const num = v => { let x; do { x = e[r++]; v += x; } while (x === 255); return v; };
+    while (r < w) { const t = e[r++]; let len = t >> 4, m = t & 15; if (len === 15) len = num(15); o.set(e.subarray(r, r + len), q); r += len; q += len; if (q >= n) break; const d = e[r] | e[r + 1] << 8; r += 2; if (m === 15) m = num(15); m += 4; for (let j = 0; j < m; j++, q++) o[q] = o[q - d]; }
+    return new TextDecoder().decode(o);
+  }
+  const poe = (k, o) => { const j = JSON.stringify(o); localStorage.setItem(k, j.length > 20000 ? zip(j) : j); }, tira = k => { const s = localStorage.getItem(k); return s ? JSON.parse(s.slice(0, 3) === 'Z1:' ? unzip(s) : s) : null; };
+
   function readLocal() {
     try {
-      const w = JSON.parse(localStorage.getItem(KEY) || 'null');
+      const w = tira(KEY);
       if (!w || !w.C) return null;
       return w;
     } catch (e) { return null; }
   }
   async function writeLocal(C, at) {
-    try { localStorage.setItem(KEY, JSON.stringify({ at, C })); return true; } catch (e) { return false; }
+    try { poe(KEY, { at, C }); return true; } catch (e) { return false; }
   }
 
   async function readRemote() {
@@ -113,9 +136,9 @@
       return writeLocal(snap, at);
     },
     // dados soltos, fora da carreira: modo Editar e modo Copa
-    local(k) { try { return JSON.parse(localStorage.getItem('rumo-' + k) || 'null'); } catch (e) { return null; } },
+    local(k) { try { return tira('rumo-' + k); } catch (e) { return null; } },
     extra(k, o) {
-      try { localStorage.setItem('rumo-' + k, JSON.stringify(o)); } catch (e) { /* sem armazenamento */ }
+      try { poe('rumo-' + k, o); } catch (e) { /* sem armazenamento */ }
       clearTimeout(Save['t-' + k]); Save['t-' + k] = setTimeout(() => { if (col) { const s = JSON.stringify(o), n = Math.ceil(s.length / CHUNK), at = Date.now(); if (n <= 1) col.doc('x-' + k).set({ s }).catch(() => {}); else if (n < 9) (async () => { for (let i = 0; i < n; i++) await col.doc('x-' + k + '-' + i).set({ at, s: s.slice(i * CHUNK, (i + 1) * CHUNK) }); await col.doc('x-' + k).set({ n, at }); })().catch(() => {}); } }, 1200);
     },
     async busca(k) { if (!col) return null; try { const d = await col.doc('x-' + k).get(); if (!d.exists) return null; const v = d.data(); if (!v.n) return JSON.parse(v.s); const P = await Promise.all(Array.from({ length: v.n }, (_, i) => col.doc('x-' + k + '-' + i).get())); if (P.some(p => !p.exists || p.data().at !== v.at)) return null; return JSON.parse(P.map(p => p.data().s).join('')); } catch (e) { return null; } },
@@ -124,7 +147,7 @@
       queue = { clear: true, at: Date.now() };
       schedule();
     },
-    flush
+    flush, zip, unzip
   };
   root.addEventListener && root.addEventListener('pagehide', () => { clearTimeout(timer); flush(); });
   root.Save = Save;

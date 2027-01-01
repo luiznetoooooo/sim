@@ -6,7 +6,7 @@
   const D = window.__dbg, { S, act, ui } = D, { esc, safe, club, kitOf, draw, sheet, toast, seg, stepper, I, save, hub } = ui, K = () => window.Career;
   const A = { aba: 'cenas', grupo: 'hist', who: -1, liga: 'A', volta: 'open' };
   const ATT = () => K().ATTRS, copia = C => JSON.parse(JSON.stringify(C)), fundo = () => (A.volta === 'hub' ? hub() : act.modos());
-  const LIGAS = [['A', 'Série A'], ['B', 'Série B'], ['C', 'Série C'], ['D', 'Série D'], ['ING', 'Premier League'], ['ING2', 'Championship'], ['ESP', 'La Liga'], ['ESP2', 'LaLiga 2']];
+  const LIGAS = [['A', 'Série A'], ['B', 'Série B'], ['C', 'Série C'], ['D', 'Série D'], ['ING', 'Premier League'], ['ING2', 'Championship'], ['ESP', 'La Liga'], ['ESP2', 'LaLiga 2'], ['ITA', 'Itália'], ['GER', 'Alemanha'], ['FRA', 'França'], ['POR', 'Portugal']];
 
   const HIST = (window.Historia2 ? window.Historia2.lista : []).concat([['peneira', 'Peneira'], ['contrato', 'Primeiro contrato'], ['estreia', 'Estreia'], ['convocacao', 'Convocação'], ['gala', 'Bola de Ouro: você ganha'], ['gala2', 'Bola de Ouro: você perde'], ['craque', 'Melhor em campo no vestiário'], ['tecnico', 'Conversa com o técnico'], ['medico', 'Departamento médico'], ['rival', 'O rival no túnel'], ['menino', 'O menino na rua'], ['vespera', 'Véspera de final'], ['lei', 'Lei do ex'], ['despedida', 'Despedida do clube'], ['mural', 'O mural do bairro']]);
   const GOLS = [['estrela', 'Estrelinha'], ['joelhos', 'Joelhos'], ['pulo', 'Pulo'], ['ceu', 'Mãos ao céu'], ['mortal', 'Mortal'], ['ponte', 'Ponte'], ['voo', 'Peixinho'], ['rodopio', 'Rodopio'], ['vibra', 'Vibração'], ['raca', 'Raça']];

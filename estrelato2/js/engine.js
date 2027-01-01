@@ -547,7 +547,7 @@ function firstTouch(m, p, wantX, wantZ) {
   let dx = wantX, dz = wantZ;
   if (!dx && !dz) { dx = p.fx * .4; dz = p.fz * .4; }
   const sp = Math.min(hyp(p.vx, p.vz), 6);
-  const ang = m.rng() * 6.283, esc = loose * (3 + vr * .34);
+  const el0 = hyp(dx, dz), bate = clamp(vr / 22, 0, 1) * (1 - .6 * clamp(-cf, 0, 1)), ang = Math.atan2(dz / (el0 || 1) + p.fz * (.5 + bate), dx / (el0 || 1) + p.fx * (.5 + bate)) + gauss(m) * .5, esc = loose * (3 + vr * .34);      // o domínio errado escapa à frente do pé, não para um lado qualquer
   b.vx = p.vx * .55 + dx * (1.2 + sp * .45) + Math.cos(ang) * esc;
   b.vz = p.vz * .55 + dz * (1.2 + sp * .45) + Math.sin(ang) * esc;
   b.vy = b.y > .5 ? Math.min(0, b.vy * .15) : 0;
@@ -589,8 +589,8 @@ function deflect(m, p, e) {
   nx = nx * .6 - b.vx / (v0 || 1) * .4; nz = nz * .6 - b.vz / (v0 || 1) * .4;
   const l = hyp(nx, nz) || 1;
   bounceOff(b, nx / l, 0, nz / l, e);
-  b.vx = b.vx * .7 + p.vx * .2; b.vz = b.vz * .7 + p.vz * .2;
-  b.vy = b.vy * .5 + m.rng() * v0 * .14;
+  const am = b.shot ? .72 : .6; b.vx = b.vx * am + p.vx * .25; b.vz = b.vz * am + p.vz * .25;
+  b.vy = Math.min(4.2, b.vy * .4 + (b.y < .5 ? .25 + m.rng() * .75 : m.rng()) * v0 * .085);      // na perna ela sobe um pouco; no corpo ela cai perto
   b.sx = b.sy = b.sz = 0; b.slideTo = 0;
   if (b.owner && b.owner !== p) setOwner(m, null);
   losePass(m);
@@ -1149,7 +1149,7 @@ function wonBall(m, p, o, clean) {
   setOwner(m, null); touched(m, p); b.shot = null; b.off = null; losePass(m);
   if (clean) { b.vx = p.vx * .6 + p.fx * 1.5; b.vz = p.vz * .6 + p.fz * 1.5; b.slideTo = 1; setOwner(m, p); }
   else {
-    const a = Math.atan2(p.fz, p.fx) + gauss(m) * .6, v = 4 + m.rng() * 4;
+    const a = Math.atan2(p.fz, p.fx) + gauss(m) * .38, v = 3.4 + m.rng() * 3;
     b.vx = Math.cos(a) * v; b.vz = Math.sin(a) * v; b.vy = m.rng() * 1.2; p.kickCd = .15; m.poss = p.team;
   }
 }

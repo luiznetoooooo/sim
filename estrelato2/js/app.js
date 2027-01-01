@@ -28,8 +28,8 @@ const POS = { GK: 'GOL', CB: 'ZAG', LB: 'LE', RB: 'LD', CDM: 'VOL', CM: 'MC', CA
 const POSN = { GK: 'Goleiro', CB: 'Zagueiro', LB: 'Lateral-esquerdo', RB: 'Lateral-direito', CDM: 'Volante', CM: 'Meia central', CAM: 'Meia-atacante', LM: 'Meia-esquerda', RM: 'Meia-direita', LW: 'Ponta-esquerda', RW: 'Ponta-direita', ST: 'Centroavante' };
 const ATTR = [['pace', 'Velocidade'], ['shoot', 'Finalização'], ['pass', 'Passe'], ['dribble', 'Drible'], ['defend', 'Marcação'], ['physical', 'Físico']];
 const ATTRN = Object.fromEntries(ATTR);
-const DIVN = { A: 'Série A', B: 'Série B', C: 'Série C', D: 'Série D', LIB: 'Libertadores', SUL: 'Sul-Americana', CUP: 'Copa do Brasil', UF: 'Estadual', ING: 'Premier League', ING2: 'Championship', ESP: 'La Liga', ESP2: 'LaLiga 2', SEL: 'Seleção', CDM: 'Copa do Mundo' };
-const LIGAS = [['BR', 'Brasil', ['A', 'B', 'C', 'D']], ['EN', 'Inglaterra', ['ING', 'ING2']], ['ES', 'Espanha', ['ESP', 'ESP2']]];
+const DIVN = { A: 'Série A', B: 'Série B', C: 'Série C', D: 'Série D', LIB: 'Libertadores', SUL: 'Sul-Americana', CUP: 'Copa do Brasil', UF: 'Estadual', ING: 'Premier League', ING2: 'Championship', ESP: 'La Liga', ESP2: 'LaLiga 2', ITA: 'Serie A da Itália', GER: 'Bundesliga', FRA: 'Ligue 1', POR: 'Liga Portugal', UCL: 'Liga dos Campeões', SEL: 'Seleção', CDM: 'Copa do Mundo' };
+const LIGAS = [['BR', 'Brasil', ['A', 'B', 'C', 'D']], ['EN', 'Inglaterra', ['ING', 'ING2']], ['ES', 'Espanha', ['ESP', 'ESP2']], ['IT', 'Itália', ['ITA']], ['GE', 'Alemanha', ['GER']], ['FR', 'França', ['FRA']], ['PT', 'Portugal', ['POR']]];
 const SKIN = ['#f3d3b8', '#e2b48f', '#c98f63', '#a56b42', '#7a4a2c', '#4d2e1c'];
 const HAIR = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#a98750', '#8f8a84', '#e9e2cf', '#a3281c', '#2352c9', '#d8579f'];   // mesma ordem de players3d.js
 const BOOTS = ['#f4f5f7', '#14161a', '#e8372c', '#d8f13a', '#2f7df0', '#ff6a1f', '#f25fa8', '#21d3b8', '#d9b04a', '#7a3ff2', '#0b0c0e', '#0d7a4a', 'linear-gradient(135deg,#fff 55%,#c9a24a 0)', 'linear-gradient(135deg,#0b1e4f 55%,#5ad1ff 0)', 'linear-gradient(135deg,#e6b422 55%,#fff6d0 0)', 'linear-gradient(135deg,#101014 55%,#ffcf3a 0)'];
@@ -408,7 +408,7 @@ ${costas(m.name)}${foot('Continuar', !!m.name.trim())}</div>
     const T = TESTES(m.pos), P = m.prova || (m.prova = {}), feitos = T.filter(t => P[t] != null), pronto = feitos.length === T.length, nota = pronto ? notaPeneira(m) : null;
     b = head('A peneira') + `<div class="mk pn"><div class="box"><p class="quote pn-q">${pronto ? falaNota(nota) : feitos.length ? 'O técnico anota alguma coisa na prancheta e chama o próximo teste.' : 'Trezentos garotos, três testes e um técnico com a prancheta na mão. A nota dele decide qual clube vai ligar para você.'}</p>
         <p class="cap">${feitos.length ? 'Você tenta a sorte aqui' : 'Onde você vai tentar'}</p>${feitos.length ? `<p class="d2">${esc(ligaDe(m.division)[1])}</p>` : seg('liga', LIGAS.map(l => [l[0], l[1]]), ligaDe(m.division)[0])}
-        <p class="dim pn-d">${ligaDe(m.division)[0] === 'BR' ? 'Aqui há espaço da Série D à Série A. Quanto melhor a nota, maior o clube.' : 'Fora do Brasil a régua é mais alta. Nota baixa leva para a segunda divisão.'}</p>${pronto ? `<div class="pn-n"><b>${nota.toFixed(1).replace('.', ',')}</b><span>nota do técnico</span></div>` : ''}</div>
+        <p class="dim pn-d">${ligaDe(m.division)[0] === 'BR' ? 'Aqui há espaço da Série D à Série A. Quanto melhor a nota, maior o clube.' : ligaDe(m.division)[2].length > 1 ? 'Fora do Brasil a régua é mais alta. Nota baixa leva para a segunda divisão.' : 'Fora do Brasil a régua é mais alta. Nota baixa leva para um clube menor da primeira divisão.'}</p>${pronto ? `<div class="pn-n"><b>${nota.toFixed(1).replace('.', ',')}</b><span>nota do técnico</span></div>` : ''}</div>
       <div class="box"><ol class="pn-l">${T.map(t => { const v = P[t], vez = v == null && T.find(k => P[k] == null) === t; return `<li class="${v != null ? 'ok' : vez ? 'vez' : ''}"><div class="pn-p">${Training.art(t, true)}</div><div><h2 class="d3">${esc(Training.INFO[t].name)}</h2><p class="dim">${esc(DICA[t])}</p></div>${v != null ? `<b class="pn-v">${(v * 10).toFixed(1).replace('.', ',')}</b>` : `<button class="btn ${vez ? 'main' : 'quiet'}" data-a="mk-prova" data-v="${t}">Fazer</button>`}</li>`; }).join('')}</ol>
         <div class="mk-foot">${pronto ? '<button class="btn main" data-a="mk-fala">Ouvir o técnico</button>' : '<button class="btn quiet" data-a="mk-auto">Pular os testes</button>'}</div></div></div>`;
   }
@@ -434,7 +434,7 @@ const falaNota = n => n >= 8.5 ? '“Trinta anos nisso e eu lembro de dois assim
 act['mk-prova'] = async t => {
   const m = S.make; if (playing || !m.prova || m.prova[t] != null) return; playing = true; let out = null, args = null;
   try {
-    const d = { EN: 'ING2', ES: 'ESP2' }[ligaDe(m.division)[0]] || 'D', L = mod.Career.clubsIn(d), C = S.tmp && S.tmp.k === m.pos + d ? S.tmp.C : mod.Career.newCareer({ name: m.name, pos: m.pos, foot: m.foot, height: m.height, app: m.app, country: m.country, nat: m.country, division: d, clubId: L[L.length >> 1].id }); S.tmp = { k: m.pos + d, C };
+    const d = ligaDe(m.division)[2].slice(-1)[0], L = mod.Career.clubsIn(d), C = S.tmp && S.tmp.k === m.pos + d ? S.tmp.C : mod.Career.newCareer({ name: m.name, pos: m.pos, foot: m.foot, height: m.height, app: m.app, country: m.country, nat: m.country, division: d, clubId: L[L.length >> 1].id }); S.tmp = { k: m.pos + d, C };
     args = Training.spec(C, t); args.home = Object.assign({}, args.home, { name: 'Peneira', short: 'Peneira', kit: { shirt: '#f3f1ea', shirt2: '#d8d3c4', pattern: 'solid', shorts: '#2a4f8f', socks: '#f3f1ea', num: '#2a4f8f' } }); args.settings = Object.assign({}, DEFAULTS, S.saved && S.saved.settings, { camera: camDefault() });
   } catch (e) { playing = false; errors.push('peneira ' + e.message); m.prova[t] = .5; vMake(); return toast('Este teste não abriu. O técnico deu nota 5.'); }
   await cortina(() => { hero.drop(); app().classList.add('off'); inMatch = true; layout(); });
@@ -445,7 +445,7 @@ act['mk-prova'] = async t => {
 };
 act['mk-auto'] = () => ask('Pular os testes?', 'O técnico avalia você só pelo que viu no aquecimento. A nota dos testes que faltam fica perto de 5.', 'Pular', () => { const m = S.make; TESTES(m.pos).forEach(t => { if (m.prova[t] == null) m.prova[t] = Math.round((.38 + Math.random() * .24) * 100) / 100; }); vMake(); });
 act['mk-fala'] = () => {
-  const m = S.make, n = notaPeneira(m), o = safe(() => mod.Career.avalia({ nota: n, liga: { EN: 'ING', ES: 'ESP' }[ligaDe(m.division)[0]] || ligaDe(m.division)[3] || 'BR', pos: m.pos, nome: m.name }), null, 'avalia'); if (!o) return toast('A avaliação falhou. Tente de novo.');
+  const m = S.make, n = notaPeneira(m), o = safe(() => mod.Career.avalia({ nota: n, liga: ligaDe(m.division)[0] === 'BR' ? 'BR' : ligaDe(m.division)[2][0], pos: m.pos, nome: m.name }), null, 'avalia'); if (!o) return toast('A avaliação falhou. Tente de novo.');
   m.offer = o; m.num = o.num; m.clubId = o.clubId; m.nota = n; m.ligaOrig = m.division; m.division = o.division;
   const C = safe(() => mod.Career.newCareer({ name: m.name, pos: m.pos, foot: m.foot, height: m.height, app: m.app, country: m.country, nat: m.country, division: o.division, clubId: o.clubId, nota: n, settings: Object.assign({}, DEFAULTS, { camera: camDefault(), side: 'direita' }) }), null, 'newCareer'); if (!C) return toast('Não foi possível criar a carreira. Tente de novo.');
   S.tmp = null; S.rasc = C; C.nota0 = n; C.hist = {}; S.teste = true; S.C = C;
@@ -888,7 +888,7 @@ const short = n => { const p = String(n || '').split(' '); return p.length > 1 &
 function tComp() {
   const C = S.C, cur = S.sub.comp || (S.sub.comp = 'table'), myDiv = divOf(), d = S.div || myDiv;
   // escolha do campeonato: emblemas no pé do menu lateral, cada um com o seu fundo
-  const ordem = ['A', 'B', 'C', 'D', 'LIB', 'SUL', 'ING', 'ING2', 'ESP', 'ESP2', 'CDM'].filter(k => C.comps && C.comps[k]), divs = '';
+  const ordem = ['A', 'B', 'C', 'D', 'LIB', 'SUL', 'UCL', 'ING', 'ING2', 'ESP', 'ESP2', 'ITA', 'GER', 'FRA', 'POR', 'CDM'].filter(k => C.comps && C.comps[k]), divs = '';
   let menu = cur === 'table' || cur === 'goals' ? embs('cdiv', ordem, d) : '';
   let p = '';
   if (cur === 'table') {
@@ -917,13 +917,13 @@ function tComp() {
   }
   if (cur === 'ko') {
     const kd = S.kdiv || 'CUP', ks = safe(() => mod.Career.knockouts(C, kd), [], 'ko'), has = k => k === 'CUP' || safe(() => mod.Career.knockouts(C, k), []).length;
-    menu = embs('kdiv', ['CUP', 'LIB', 'SUL', 'CDM', 'UF', 'B', 'C', 'D', 'ING2', 'ESP2'].filter(has), kd);
+    menu = embs('kdiv', ['CUP', 'LIB', 'SUL', 'UCL', 'CDM', 'UF', 'B', 'C', 'D', 'ING2', 'ESP2'].filter(has), kd);
     p = `<div class="pane-h">${emb(kd)}<h2 class="d2">${esc(kd === 'UF' ? (C.comps.UF || {}).name || 'Estadual' : DIVN[kd])}</h2></div><div class="scroll" data-k="ko${kd}" style="flex:1">${ks.length ? ks.slice().reverse().map(k => `<h3 class="d3" style="margin:.8rem 0 .3rem">${esc(k.label)}</h3><ul class="res">${k.ties.slice().sort((x, y) => (y.isUser ? 1 : 0) - (x.isUser ? 1 : 0)).map(t => `<li class="${t.isUser ? 'me' : ''}"><span class="ell">${esc(t.homeName)}</span><b>${t.agg ? t.agg[0] + TX + t.agg[1] + (t.pens ? ` (${t.pens[0]} a ${t.pens[1]} pên.)` : '') : 'x'}</b><span class="ell">${esc(t.awayName)}</span></li>`).join('')}</ul>`).join('') : '<p class="empty"><b>Falta o sorteio</b>As chaves ainda não saíram.</p>'}</div>`;
   }
   return rail([['table', 'Tabela'], ['cal', 'Calendário'], ['ko', 'Mata-mata'], ['goals', 'Artilharia']], cur, menu) + `<div class="pane">${p}</div>`;
 }
 const divOf = () => S.C.division || club(S.C.clubId).division || S.C.user.division || 'A';
-const ZONE = { titulo: ['var(--gold)', 'Título'], libertadores: ['#f6f8f0', 'Libertadores'], sulamericana: ['#86c79a', 'Sul-Americana'], acesso: ['var(--gold)', 'Acesso'], playoff: ['#f6f8f0', 'Mata-mata do acesso'], classifica: ['var(--gold)', 'Classificação'], rebaixamento: ['#e2553f', 'Rebaixamento'] };
+const ZONE = { titulo: ['var(--gold)', 'Título'], libertadores: ['#f6f8f0', 'Libertadores'], campeoes: ['#f6f8f0', 'Liga dos Campeões'], sulamericana: ['#86c79a', 'Sul-Americana'], acesso: ['var(--gold)', 'Acesso'], playoff: ['#f6f8f0', 'Mata-mata do acesso'], classifica: ['var(--gold)', 'Classificação'], rebaixamento: ['#e2553f', 'Rebaixamento'] };
 function zones(rows) {
   const used = Object.keys(ZONE).filter(k => rows.some(r => r.zone === k));
   return { at: r => (ZONE[r.zone] || ['transparent'])[0], legend: used.map(k => `<span><i style="--z:${ZONE[k][0]}"></i>${k === 'playoff' && used.includes('classifica') ? 'Melhores terceiros' : ZONE[k][1]}</span>`).join('') };
@@ -1131,7 +1131,7 @@ function vEnd(e) {
       <ul class="rows scroll" style="margin-top:1rem">${aw.map(a => `<li style="border:0;min-height:3.4rem"><b>${esc(a.title || a.name || a)}</b><span class="dim">${esc(a.detail || '')}</span></li>`).join('')}${(e.objectives || []).map(o => `<li style="border:0;min-height:2.8rem"><span class="${o.done ? 'gold' : 'dim'}" style="width:6rem;font-weight:750">${o.done ? 'Cumprido' : 'Faltou'}</span><span>${esc(o.text)}</span></li>`).join('')}</ul>
       <div style="margin-top:auto;padding-top:1rem"><button class="btn main" data-a="end-ok">Começar ${e.season + 1}</button></div></div>
     <div class="scroll"><dl class="facts">${facts.map(x => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
-      ${e.champions ? `<h2 class="d3" style="margin-top:1.4rem">Campeões</h2><dl class="facts">${[['A', 'Série A'], ['B', 'Série B'], ['C', 'Série C'], ['D', 'Série D'], ['CUP', 'Copa do Brasil'], ['LIB', 'Libertadores'], ['SUL', 'Sul-Americana'], ['ING', 'Premier League'], ['ESP', 'La Liga'], ['UF', 'Estadual']].filter(x => e.champions[x[0]]).map(x => `<div style="min-height:2.8rem"><dt>${x[1]}</dt><dd>${esc(nm(e.champions[x[0]]))}</dd></div>`).join('')}</dl>` : ''}
+      ${e.champions ? `<h2 class="d3" style="margin-top:1.4rem">Campeões</h2><dl class="facts">${[['A', 'Série A'], ['B', 'Série B'], ['C', 'Série C'], ['D', 'Série D'], ['CUP', 'Copa do Brasil'], ['LIB', 'Libertadores'], ['SUL', 'Sul-Americana'], ['ING', 'Premier League'], ['ESP', 'La Liga'], ['ITA', 'Serie A da Itália'], ['GER', 'Bundesliga'], ['FRA', 'Ligue 1'], ['POR', 'Liga Portugal'], ['UCL', 'Liga dos Campeões'], ['UF', 'Estadual']].filter(x => e.champions[x[0]]).map(x => `<div style="min-height:2.8rem"><dt>${x[1]}</dt><dd>${esc(nm(e.champions[x[0]]))}</dd></div>`).join('')}</dl>` : ''}
       ${D.map(d => `<h2 class="d3" style="margin-top:1.4rem">${DIVN[d]}</h2>${e.up[d] && e.up[d].length ? `<p><span class="dim">Sobem</span> ${esc(names(e.up[d]))}</p>` : ''}${e.down[d] && e.down[d].length ? `<p><span class="dim">Caem</span> ${esc(names(e.down[d]))}</p>` : ''}`).join('')}</div></div></section>`, 'end');
 }
 act['end-ok'] = () => { S.tab = 'home'; S.sub = {}; historia(hub); };

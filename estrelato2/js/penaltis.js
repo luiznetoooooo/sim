@@ -3,7 +3,7 @@
 const Penaltis = (() => {
 'use strict';
 const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const DIV = { A: 'Série A', B: 'Série B', C: 'Série C', D: 'Série D', ING: 'Premier League', ING2: 'Championship', ESP: 'La Liga', ESP2: 'LaLiga 2' }, KEY = 'rumo-pens';
+const DIV = { A: 'Série A', B: 'Série B', C: 'Série C', D: 'Série D', ING: 'Premier League', ING2: 'Championship', ESP: 'La Liga', ESP2: 'LaLiga 2', ITA: 'Serie A da Itália', GER: 'Bundesliga', FRA: 'Ligue 1', POR: 'Liga Portugal' }, KEY = 'rumo-pens';
 const T = { me: null, foe: null, lado: 0, div: 'A' };                 // times escolhidos, qual dos dois a lista troca e a divisão aberta
 let r = { v: 0, d: 0 }; try { r = Object.assign(r, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* sem armazenamento: vale só nesta visita */ }
 const conta = v => { r[v ? 'v' : 'd']++; try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) { /* idem */ } };

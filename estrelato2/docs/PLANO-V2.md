@@ -78,3 +78,12 @@ Pedido: "Refaça o meu jogo atual por cordel, mas mantenha a ideia e cores do me
 
 ## 01/01, 2h: exagerado no jogo principal
 Exagero + ritmo 0.87 entraram em match.js/players3d.js/exagero.js. `apruma` limita a inclinação da corrida (antes 33-57 graus, agora 16-19). `js/entradas.js`: 7 entradas com memória, todas no Menu ADM. Traços próprios (último item de APARENCIA) e nuca coberta em cordel.js. Gala usa Career.visual.
+
+## Noite de 01/01: carreira de jogador
+- Peneira jogável (três testes pela posição) define o clube; sem escolha de time.
+- Evolução sem pontos: metade pelo que faz em campo, metade pelo foco do treino.
+- Sub-20: convocação, Mundial Sub-20 em ano ímpar, depois a principal.
+- Oito cenas em js/historia2.js. Guarda-roupa em cordel.js (`kit.traje`: terno, blazer, jaqueta, sueter, agasalho, vestido).
+- Ligas novas em js/data/europa2.js: ITA, GER, FRA, POR (só a 1ª divisão, sem rebaixamento) e UCL (24 clubes, mesmo formato e datas da Libertadores).
+- save.js compacta o salvamento (prefixo Z1); JSON antigo continua sendo lido.
+- Bola: domínio errado escapa à frente do pé; desvio no corpo perde mais força.
