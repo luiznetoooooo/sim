@@ -132,3 +132,9 @@ Ordem: contratos e empréstimos reais; legado (aposentar e virar treinador); rec
 - Fontes: Wikipédia (empréstimos; CC BY-SA 4.0), bases públicas derivadas do Transfermarkt (fim de contrato). A base FC 27 (mattabelhom, sem licença) só foi consultada: não tem contratos, nada dela entrou no jogo.
 - No fim de 2026 os emprestados voltam ao dono nos dois modos; sem espaço no dono, ficam em definitivo. Quem sobra no corte de elenco vai a outro clube do mesmo nível.
 - Opção de compra é calculada pelo jogo (valor x 1,1), não é a real.
+
+## Início em janeiro de 2027 (feito em 01/01)
+- `js/data/virada27.js` (gerado por scripts do scratchpad r28): divisões de 2027 (A-D reais, Série C com 24), vagas da Libertadores e da Sul-Americana, 7 clubes vindos da lista reserva e 27 novos na Série D (elenco inventado), voltas de empréstimo, transferências já visíveis na Wikipédia e 154 jogadores livres.
+- Só vale para carreiras novas (`C.v27`). Carreiras antigas continuam em 2026 com os próprios elencos.
+- Estimado: Argentina e Série C sem página atualizada (parte dos contratos de 2026 foi tratada como renovada); empréstimos vindos do exterior seguem até 2027.
+- Athletico-PR e Santos (fase preliminar da Libertadores) ficam fora: o jogo só tem fase de grupos.

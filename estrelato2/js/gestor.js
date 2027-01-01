@@ -51,8 +51,8 @@
   const PAPEL = { craque: ['Craque do time', 1.35, .9], titular: ['Titular', 1.12, .72], rodizio: ['Rodízio', 1, .42], reserva: ['Reserva', .86, .15], promessa: ['Promessa', .8, .12], base: ['Base', .5, 0] };
   const salBase = (C, r, div) => K().salarioDe(r[5], div || C.clubs[C.clubId].div);
   function papelDe(C, r) { const L = elenco(C).slice().sort((a, b) => b[5] - a[5]), i = L.indexOf(r); return r[4] <= 20 && i > 10 ? 'promessa' : i < 2 ? 'craque' : i < 12 ? 'titular' : i < 19 ? 'rodizio' : 'reserva'; }
-  /* contrato real (data/contratos.js): [fim, clube dono, nome do dono]; só vale enquanto o jogador está no clube de 2026 */
-  const real = (C, cid, r) => { const k = ((window.CONTRATOS || {})[cid] || {})[r[1]]; return k && (k.length > 1 ? C.season === 2026 : k[0] >= C.season) ? k : null; }, chute = (C, r) => C.season + (r[4] > 33 ? 0 : Math.floor(h01('ct' + r[0] + C.clubId) * 4));
+  /* contrato real (data/contratos.js): [fim, clube dono, nome do dono]; só vale enquanto o jogador está no clube do início da carreira */
+  const real = (C, cid, r) => { const k = (((C.v27 ? (window.VIRADA27 || {}).ct : window.CONTRATOS) || {})[cid] || {})[r[1]]; return k && k[0] >= C.season ? k : null; }, chute = (C, r) => C.season + (r[4] > 33 ? 0 : Math.floor(h01('ct' + r[0] + C.clubId) * 4));
   function poeReal(C, r, e) { const k = real(C, C.clubId, r); if (!k) return; e.ate = k[0]; if (k.length > 1) { e.emp = k[1] || 'fora'; e.empN = k[2]; e.chegou = 2026; e.opc = arred(K().valor(r[5], r[4]) * 1.1); } }
   function contratosReais(C) { // carreiras antigas: corrige só quem ainda está com o contrato inventado
     const T = C.tec; if (T.ctR) return; T.ctR = 1; if (C.season !== 2026) return; for (const r of elenco(C)) { const e = T.p[r[0]]; if (e && !e.emp && !e.pago && e.ate === chute(C, r)) poeReal(C, r, e); }
