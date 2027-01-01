@@ -167,3 +167,7 @@ Ordem: contratos e empréstimos reais; legado (aposentar e virar treinador); rec
 - Estádios: `estilo()` decide cobertura, cantos, grama e paisagem pelo nome do estádio e pela UF. Torcida usa o uniforme do mandante (antes saía sempre vermelha).
 - Sem botão "Jogar já" nos melhores momentos. Bola parada no ar na cena dos capitães corrigida.
 - Ideias que faltam: promessa antes do jogo, clássico a semana toda, volta da lesão, jogo de despedida.
+
+## Cidade aberta (01/01)
+`js/cidade.js` + `css/cidade.css`, aberta por `act.cidade` (cartão Cidade no Início). `Cidade.abre(C,{salva})` devolve null, 'aba:sub' ou 'barb'. Estado em `C.cid` (m missões, f figurinhas, d feito no dia, rec recordes, hora). Testes usam `Cidade.cur` (para3() para o laço, quadro(dt) avança). Missões: volta, sino, Theo, campinho, altinha, figurinhas. Prêmios diários usam `C.date`, para não virar fábrica de XP.
+Companheiros: `supportThink` em engine.js dá até 5 apoios a você (2 à IA), com folga na linha de passe; `apoia` em moments.js põe três perto no começo do lance.

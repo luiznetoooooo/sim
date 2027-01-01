@@ -595,12 +595,18 @@ function tHome() {
   return `<div class="ini"><div class="ini-num" aria-hidden="true">${u.num}</div><div class="hero3d"></div>
     <header class="ini-top">${kitSVG(kitOf(me))}<div><h1 class="ell">${esc(me.name)}</h1><p>${fmtDate(C.date)} de ${esc(C.season)}</p></div></header>
     <div class="ini-nome"><b>${esc(u.name)}</b><span><i>${u.ovr}</i>${POSN[u.pos]}</span><em>${money(u.money)}</em></div>
-    <div class="ini-g"><ol class="ini-w">${dias}</ol><div class="ini-l1">${jogo}<button class="ini-b ini-tr" data-a="tab" data-v="train"><b class="ini-t">Treinar</b><em>${C.trainingLeft > 0 ? `${C.trainingLeft} ${C.trainingLeft > 1 ? 'treinos' : 'treino'} antes do jogo` : 'Treinos da semana feitos'}</em>${NAVI.train}</button></div>
+    <div class="ini-g"><ol class="ini-w">${dias}</ol><div class="ini-l1">${jogo}<div class="ini-2"><button class="ini-b ini-tr" data-a="tab" data-v="train"><b class="ini-t">Treinar</b><em>${C.trainingLeft > 0 ? `${C.trainingLeft} ${C.trainingLeft > 1 ? 'treinos' : 'treino'} antes do jogo` : 'Treinos da semana feitos'}</em>${NAVI.train}</button>${window.Cidade ? `<button class="ini-cid" data-a="cidade" aria-label="Andar pela cidade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V11l5-4 5 4v10M13 21V5l4-3 4 3v16M1.500 21h21M7 21v-4h2v4M16.500 8h1M16.500 12h1M16.500 16h1"/></svg><span><b>Cidade</b><em>Ande pelo bairro</em></span></button>` : ''}</div></div>
       <div class="ini-l2">${tab}${nots}${evo}<div class="ini-q">${atalho('career:des', 'Desafios', pega ? 'Prêmio para pegar' : des ? `${des.list.filter(x => x.done).length} de 3 feitos` : '', pega, pega)}${offs.length ? atalho('career:offers', 'Propostas', 'Clubes querem você', offs.length, 1) : atalho('career:obj', 'Objetivos', 'Metas da temporada', 0)}<button class="ini-cel" data-a="cel" data-v="${msgs ? 'msgs' : 'home'}" aria-label="Abrir celular${msgs ? `, ${msgs} mensagens` : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.500"/><path d="M10.500 18.500h3"/></svg>Celular${msgs ? `<u>${msgs}</u>` : ''}</button></div></div></div></div>`;
 }
 const isoDia = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const POSS = { GK: 'GOL', CB: 'ZAG', LB: 'LE', RB: 'LD', CDM: 'VOL', CM: 'MC', CAM: 'MEI', LM: 'ME', RM: 'MD', LW: 'PE', RW: 'PD', CF: 'SA', ST: 'ATA' };
 /* celular: aparelho por cima da tela atual (js/celular.js) */
+act.cidade = async () => {      // mundo aberto: a saída diz para onde o menu vai
+  let r = null; const C = S.C;
+  try { await emPartida(async () => { r = await window.Cidade.abre(C, { salva: save }); }); } catch (e) { errors.push('cidade ' + e.message); console.error(e); toast('A cidade não abriu neste aparelho. Tente de novo.'); const x = document.querySelector('.cid'); if (x) x.remove(); }
+  save(); if (r === 'barb' && act.barb) { S.tab = 'player'; S.sub.player = 'look'; return act.barb(); }
+  const [t, s] = (r || 'home').split(':'); S.tab = t; if (s) S.sub[t] = s; hub();
+};
 act.cel = v => {
   const C = S.C, cel = window.Celular; if (!cel) return; const nf = fx(safe(() => proxJogo(C), null, 'nextFixture')), T = safe(() => mod.Career.pendingTalks(C), [], 'talks').filter(t => t.role !== 'imprensa'), des = safe(() => mod.Career.challenges(C), null, 'desafios'), d = new Date();
   if (window.Rival) safe(() => Rival.cuida(C), 0, 'rival'); const h = { rival: window.Rival ? safe(() => Rival.info(C), null, 'rival') : null, clube: id => club(id).name, talks: T, premios: des ? des.list.filter(x => x.done && !x.paid).length : 0, ofertas: safe(() => mod.Career.offers(C), [], 'offers').length, data: fmtDate, hora: `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`, seg: safe(() => Math.round(mod.Social.followers(C)).toLocaleString('pt-BR'), '0', 'seg'),
