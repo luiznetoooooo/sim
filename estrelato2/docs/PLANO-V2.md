@@ -87,3 +87,11 @@ Exagero + ritmo 0.87 entraram em match.js/players3d.js/exagero.js. `apruma` limi
 - Ligas novas em js/data/europa2.js: ITA, GER, FRA, POR (só a 1ª divisão, sem rebaixamento) e UCL (24 clubes, mesmo formato e datas da Libertadores).
 - save.js compacta o salvamento (prefixo Z1); JSON antigo continua sendo lido.
 - Bola: domínio errado escapa à frente do pé; desvio no corpo perde mais força.
+
+## Pedido novo (01/01, madrugada)
+- Finanças do treinador ainda mais completas e tudo com impacto: preço do ingresso, sócio-torcedor, patrocínio escolhido e aplicado no time, nome do estádio vendido (naming rights).
+- Modo treinador COM cutscenes.
+- Mais cutscenes na carreira de jogador.
+- Mais ligas: acesso e rebaixamento nas que já existem (segundas divisões), Holanda e Argentina.
+- Liga Europa, Conference League e Sul-Americana, além da Liga dos Campeões.
+- Testar o jogo muitas vezes, principalmente a partida.

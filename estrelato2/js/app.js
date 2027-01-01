@@ -28,8 +28,8 @@ const POS = { GK: 'GOL', CB: 'ZAG', LB: 'LE', RB: 'LD', CDM: 'VOL', CM: 'MC', CA
 const POSN = { GK: 'Goleiro', CB: 'Zagueiro', LB: 'Lateral-esquerdo', RB: 'Lateral-direito', CDM: 'Volante', CM: 'Meia central', CAM: 'Meia-atacante', LM: 'Meia-esquerda', RM: 'Meia-direita', LW: 'Ponta-esquerda', RW: 'Ponta-direita', ST: 'Centroavante' };
 const ATTR = [['pace', 'Velocidade'], ['shoot', 'Finalização'], ['pass', 'Passe'], ['dribble', 'Drible'], ['defend', 'Marcação'], ['physical', 'Físico']];
 const ATTRN = Object.fromEntries(ATTR);
-const DIVN = { A: 'Série A', B: 'Série B', C: 'Série C', D: 'Série D', LIB: 'Libertadores', SUL: 'Sul-Americana', CUP: 'Copa do Brasil', UF: 'Estadual', ING: 'Premier League', ING2: 'Championship', ESP: 'La Liga', ESP2: 'LaLiga 2', ITA: 'Serie A da Itália', GER: 'Bundesliga', FRA: 'Ligue 1', POR: 'Liga Portugal', UCL: 'Liga dos Campeões', SEL: 'Seleção', CDM: 'Copa do Mundo' };
-const LIGAS = [['BR', 'Brasil', ['A', 'B', 'C', 'D']], ['EN', 'Inglaterra', ['ING', 'ING2']], ['ES', 'Espanha', ['ESP', 'ESP2']], ['IT', 'Itália', ['ITA']], ['GE', 'Alemanha', ['GER']], ['FR', 'França', ['FRA']], ['PT', 'Portugal', ['POR']]];
+const DIVN = { A: 'Série A', B: 'Série B', C: 'Série C', D: 'Série D', LIB: 'Libertadores', SUL: 'Sul-Americana', CUP: 'Copa do Brasil', UF: 'Estadual', ING: 'Premier League', ING2: 'Championship', ESP: 'La Liga', ESP2: 'LaLiga 2', ITA: 'Serie A da Itália', GER: 'Bundesliga', FRA: 'Ligue 1', POR: 'Liga Portugal', ITA2: 'Serie B da Itália', GER2: '2. Bundesliga', FRA2: 'Ligue 2', POR2: 'Liga Portugal 2', NED: 'Eredivisie', NED2: 'Eerste Divisie', ARG: 'Liga Argentina', ARG2: 'Primera Nacional', UCL: 'Liga dos Campeões', UEL: 'Europa League', UECL: 'Conference League', SEL: 'Seleção', CDM: 'Copa do Mundo' };
+const LIGAS = [['BR', 'Brasil', ['A', 'B', 'C', 'D']], ['EN', 'Inglaterra', ['ING', 'ING2']], ['ES', 'Espanha', ['ESP', 'ESP2']], ['IT', 'Itália', ['ITA', 'ITA2']], ['GE', 'Alemanha', ['GER', 'GER2']], ['FR', 'França', ['FRA', 'FRA2']], ['PT', 'Portugal', ['POR', 'POR2']], ['NL', 'Holanda', ['NED', 'NED2']], ['AR', 'Argentina', ['ARG', 'ARG2']]];
 const SKIN = ['#f3d3b8', '#e2b48f', '#c98f63', '#a56b42', '#7a4a2c', '#4d2e1c'];
 const HAIR = ['#17120f', '#2e2019', '#54371f', '#8d6233', '#a98750', '#8f8a84', '#e9e2cf', '#a3281c', '#2352c9', '#d8579f'];   // mesma ordem de players3d.js
 const BOOTS = ['#f4f5f7', '#14161a', '#e8372c', '#d8f13a', '#2f7df0', '#ff6a1f', '#f25fa8', '#21d3b8', '#d9b04a', '#7a3ff2', '#0b0c0e', '#0d7a4a', 'linear-gradient(135deg,#fff 55%,#c9a24a 0)', 'linear-gradient(135deg,#0b1e4f 55%,#5ad1ff 0)', 'linear-gradient(135deg,#e6b422 55%,#fff6d0 0)', 'linear-gradient(135deg,#101014 55%,#ffcf3a 0)'];
@@ -208,7 +208,7 @@ function temaDe(v) {
   if (v === 'post') return S.post && S.post.f.raw.comp;
   if (v === 'pre') return S.fix && S.fix.raw.comp;
   if (!v.startsWith('hub-')) return null;
-  if (S.tab === 'comp' && S.sub.comp !== 'cal') return S.sub.comp === 'ko' ? S.kdiv || 'CUP' : S.div || divOf();
+  if (S.tab === 'comp' && S.sub.comp !== 'cal') return S.sub.comp === 'ko' ? (S.C.comps[S.kdiv] ? S.kdiv : 'CUP') : S.C.comps[S.div] ? S.div : divOf();
   const f = safe(() => proxJogo(S.C), null, 'tema'); return f ? f.comp : divOf();
 }
 const emb = (k, c) => window.Temas ? Temas.emblema(k, c) : '';
@@ -448,6 +448,7 @@ act['mk-fala'] = () => {
   const m = S.make, n = notaPeneira(m), o = safe(() => mod.Career.avalia({ nota: n, liga: ligaDe(m.division)[0] === 'BR' ? 'BR' : ligaDe(m.division)[2][0], pos: m.pos, nome: m.name }), null, 'avalia'); if (!o) return toast('A avaliação falhou. Tente de novo.');
   m.offer = o; m.num = o.num; m.clubId = o.clubId; m.nota = n; m.ligaOrig = m.division; m.division = o.division;
   const C = safe(() => mod.Career.newCareer({ name: m.name, pos: m.pos, foot: m.foot, height: m.height, app: m.app, country: m.country, nat: m.country, division: o.division, clubId: o.clubId, nota: n, settings: Object.assign({}, DEFAULTS, { camera: camDefault(), side: 'direita' }) }), null, 'newCareer'); if (!C) return toast('Não foi possível criar a carreira. Tente de novo.');
+  o.num = m.num = C.user.num; o.salary = C.user.salary;   // o contrato mostra a camisa e o salário de verdade
   S.tmp = null; S.rasc = C; C.nota0 = n; C.hist = {}; S.teste = true; S.C = C;
   historia(() => { S.teste = false; S.C = null; C.hist.peneira = 1; S.step = 4; vMake(); }, 'peneira', { nota: n, divisao: DIVN[o.division] });
 };
@@ -491,7 +492,7 @@ act.foot = v => { S.make.foot = v; vMake(); };
 act.height = v => { S.make.height = clamp(S.make.height + 2 * v, 162, 200); vMake(); };
 act.div = v => { S.make.division = v; S.offers = null; vMake(); };
 act['mk-next'] = () => { if (S.step === 0) { S.make.name = S.make.name.trim().replace(/\s+/g, ' '); if (!S.make.name) return; } S.step++; vMake(); };
-act['mk-back'] = () => { if (S.step === 0) { S.view = 'open'; vOpen(); } else { if (S.step === 4) { S.rasc = null; S.make.division = S.make.ligaOrig || S.make.division; } if (S.step === 3 && Object.keys(S.make.prova || {}).length) return ask('Sair da peneira?', 'Os testes que você já fez serão perdidos.', 'Sair', () => { S.make.prova = null; S.step--; vMake(); }); S.step--; vMake(); } };
+act['mk-back'] = () => { if (S.signing) return; if (S.step === 0) { S.view = 'open'; vOpen(); } else { if (S.step === 4) { S.rasc = null; S.make.division = S.make.ligaOrig || S.make.division; } if (S.step === 3 && Object.keys(S.make.prova || {}).length) return ask('Sair da peneira?', 'Os testes que você já fez serão perdidos.', 'Sair', () => { S.make.prova = null; S.step--; vMake(); }); S.step--; vMake(); } };
 act.sign = () => {
   if (S.signing) return; S.signing = true;
   writeName(() => {
@@ -536,6 +537,10 @@ function hub() {
 }
 act.tab = v => { S.tab = v; hub(); };
 act.sub = v => { S.sub[S.tab] = v; hub(); };
+/* muitas competições: um seletor de país e só os emblemas daquele grupo, grandes o bastante para o dedo */
+const GRUPOS = () => [['Torneios', ['LIB', 'SUL', 'UCL', 'UEL', 'UECL', 'CDM']], ['Copas', ['CUP', 'UF']]].concat(LIGAS.map(l => [l[1], l[2]]));
+const embG = (a, ks, cur) => { const G = GRUPOS().map(g => [g[0], g[1].filter(k => ks.includes(k))]).filter(g => g[1].length), i = Math.max(0, G.findIndex(g => g[1].includes(cur))), v = n => G[(i + n + G.length) % G.length]; if (ks.length < 7 || G.length < 2) return embs(a, ks, cur);
+  return `<div class="embp"><div class="step"><button data-a="${a}" data-v="${v(-1)[1][0]}" aria-label="${v(-1)[0]}">${I.back}</button><output>${G[i][0]}</output><button data-a="${a}" data-v="${v(1)[1][0]}" aria-label="${v(1)[0]}">${I.next}</button></div>${embs(a, G[i][1], cur)}</div>`; };
 const embs = (a, ks, cur) => `<div class="embs${ks.length > 9 ? ' e4' : ''}" role="group" aria-label="Campeonato">${ks.map(k => `<button data-a="${a}" data-v="${k}" aria-pressed="${k === cur}" aria-label="${DIVN[k]}">${emb(k)}</button>`).join('')}</div>`;
 const rail = (items, cur, pe) => `<nav class="rail" role="tablist">${items.map(([k, l, n]) => `<button role="tab" data-a="sub" data-v="${k}" aria-selected="${k === cur}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('')}${pe || ''}</nav>`;
 
@@ -693,7 +698,7 @@ act.tplay = async id => {                 // exercício jogado no campo: o desem
 /* ================= modo Copa do Mundo ================= */
 const K = { C: null, sel: 'n-bra', quem: null, tab: 'grupo', msg: null };
 const copaInfo = () => K.C && !K.C.comps.CDM.done ? { nome: mod.Career.clubById(K.C, mod.Career.natId(K.C)).name } : null;
-if (window.TecnicoUI) TecnicoUI.liga({ act, draw, esc, kitSVG, kitOf, emb, I, seg, bar, toast, sheet, ask, closeSheet, errors, fmtDate, POS, POSN, FIELD, scrollHints, $, $$, solta: () => { hero.pause(); S.C = null; S.view = 'tecnico'; } });
+if (window.TecnicoUI) TecnicoUI.liga({ act, draw, esc, kitSVG, kitOf, emb, I, seg, bar, toast, sheet, ask, closeSheet, errors, fmtDate, POS, POSN, FIELD, scrollHints, $, $$, stage, low: () => settings().quality === 'baixa', cenas: () => settings().scenes !== 'nenhuma', solta: () => { hero.pause(); S.C = null; S.view = 'tecnico'; } });
 const guardaCopa = () => { const sv = G('Save'); if (sv) sv.extra('copa', K.C || { nada: 1 }); };
 const titulares = id => mod.Career.elencoSel(id).filter(p => p.pos !== 'GK' && !p.fictional).sort((a, b) => b.ovr - a.ovr);
 act.copa = () => { hero.pause(); S.C = null; if (K.C) vCopa(); else vCopaNova(); };
@@ -745,7 +750,7 @@ function vEditar() {
   S.view = 'edit'; const R = mod.Career, L = R.timesDe(E.d).sort((a, b) => a.name.localeCompare(b.name, 'pt')); if (!L.some(t => t.id === E.t)) { E.t = L[0].id; E.j = null; }
   if (E.j) return vEditaJ(); hero.pause();
   const c = club(E.t), k = kitOf(c), J = R.elenco(E.t).slice().sort((a, b) => (b.ovr || 0) - (a.ovr || 0)), cor = (q, l) => `<div><label>${l}</label><div class="swatches">${TINTAS.map(x => `<button class="sw" data-a="ecor" data-v="${q}:${x}" aria-pressed="${String(k[q]).toLowerCase() === x}" aria-label="${l} ${x}"><i style="background:${x}"></i></button>`).join('')}</div></div>`;
-  draw(`<section class="screen liso edit"><header class="mk-top"><button class="back" data-a="modos" aria-label="Voltar">${I.back}</button><h1 class="d2">Editar</h1><button class="btn quiet" data-a="logos">Logos</button><div class="ligas" style="margin-left:auto">${['A', 'B', 'C', 'D', 'ING', 'ING2', 'ESP', 'ESP2', 'SEL'].map(d => `<button data-a="ediv" data-v="${d}" aria-pressed="${E.d === d}" aria-label="${DIVN[d]}">${emb(d)}</button>`).join('')}</div></header>
+  draw(`<section class="screen liso edit"><header class="mk-top"><button class="back" data-a="modos" aria-label="Voltar">${I.back}</button><h1 class="d2">Editar</h1><button class="btn quiet" data-a="logos">Logos</button><div class="ed-g" data-k="edg" style="margin-left:auto">${[['BR', 'Brasil', ['A', 'B', 'C', 'D']]].concat(LIGAS.slice(1), [['SEL', 'Seleções', ['SEL']]]).map(l => `<button class="chip" data-a="ediv" data-v="${l[2][0]}" aria-pressed="${l[2].includes(E.d)}">${l[1]}</button>`).join('')}</div><div class="ligas">${(E.d === 'SEL' ? ['SEL'] : ligaDe(E.d)[2]).map(d => `<button data-a="ediv" data-v="${d}" aria-pressed="${E.d === d}" aria-label="${DIVN[d]}">${emb(d)}</button>`).join('')}</div></header>
     <div class="cp2 ed"><div class="cp-l"><p class="tr-n"><b>${E.d === 'SEL' ? 'Seleções' : DIVN[E.d]}</b></p><div class="scroll" data-k="edt${E.d}" style="flex:1">${L.map(t => `<button class="cj" data-a="etime" data-v="${t.id}" aria-pressed="${E.t === t.id}"><i class="pk-c" style="--a:${esc(kitOf(club(t.id)).shirt || '#fff')}"></i><span class="ell">${esc(t.name)}</span></button>`).join('')}</div></div>
     <div class="cp-r"><div class="ed-h">${kitSVG(k)}<h2 class="d1 ell">${esc(c.name)}</h2></div>${seg('eab', [['jog', 'Jogadores'], ['clu', 'Nome e uniforme']], E.ab)}
       <div class="scroll" data-k="edp${E.t}${E.ab}" style="flex:1">${E.ab === 'jog' ? (J.length ? J.map(p => { const e = Editar.de(p.name) || {}; return `<button class="cj" data-a="ejog" data-v="${esc(p.name)}"><i>${POS[p.pos] || p.pos}</i><span class="ell">${esc(e.nome || p.name)}</span><b>${e.ovr || p.ovr || ''}</b></button>`; }).join('') : '<p class="empty"><b>Elenco inventado</b>Este clube não tem jogadores reais na base, então muda a cada carreira.</p>')
@@ -886,10 +891,10 @@ const short = n => { const p = String(n || '').split(' '); return p.length > 1 &
 
 /* ---------- competição ---------- */
 function tComp() {
-  const C = S.C, cur = S.sub.comp || (S.sub.comp = 'table'), myDiv = divOf(), d = S.div || myDiv;
+  const C = S.C, cur = S.sub.comp || (S.sub.comp = 'table'), myDiv = divOf(), d = S.div && C.comps && C.comps[S.div] ? S.div : myDiv;
   // escolha do campeonato: emblemas no pé do menu lateral, cada um com o seu fundo
-  const ordem = ['A', 'B', 'C', 'D', 'LIB', 'SUL', 'UCL', 'ING', 'ING2', 'ESP', 'ESP2', 'ITA', 'GER', 'FRA', 'POR', 'CDM'].filter(k => C.comps && C.comps[k]), divs = '';
-  let menu = cur === 'table' || cur === 'goals' ? embs('cdiv', ordem, d) : '';
+  const ordem = ['A', 'B', 'C', 'D', 'LIB', 'SUL', 'UCL', 'UEL', 'UECL', 'ING', 'ING2', 'ESP', 'ESP2', 'ITA', 'ITA2', 'GER', 'GER2', 'FRA', 'FRA2', 'POR', 'POR2', 'NED', 'NED2', 'ARG', 'ARG2', 'CDM'].filter(k => C.comps && C.comps[k]), divs = '';
+  let menu = cur === 'table' || cur === 'goals' ? embG('cdiv', ordem, d) : '';
   let p = '';
   if (cur === 'table') {
     const gs = safe(() => mod.Career.groups(C, d), [], 'groups');
@@ -916,14 +921,14 @@ function tComp() {
     p = `<div class="pane-h">${emb(d)}<h2 class="d2">Artilheiros</h2></div><div class="scroll" data-k="gl" style="flex:1">${l.length ? `<div class="gol1"><span class="g">${l[0].goals}</span><div><p class="d1 fit">${esc(l[0].name)}</p><p class="cap">${esc(club(l[0].clubId).name)}</p></div>${kitSVG(kitOf(club(l[0].clubId)))}</div><table><tbody>${l.map((r, i) => !i ? '' : `<tr class="${r.isUser || r.id === C.user.id ? 'me' : ''}"><td class="l num" style="width:4rem">${i + 1}</td><td style="width:3.500rem">${kitSVG(kitOf(club(r.clubId)))}</td><td class="l nm">${esc(r.name)}</td><td class="l">${esc(club(r.clubId).name)}</td><td class="pt">${r.goals}</td></tr>`).join('')}</tbody></table>` : '<p class="empty"><b>Zero a zero</b>Ninguém marcou ainda.</p>'}</div>`;
   }
   if (cur === 'ko') {
-    const kd = S.kdiv || 'CUP', ks = safe(() => mod.Career.knockouts(C, kd), [], 'ko'), has = k => k === 'CUP' || safe(() => mod.Career.knockouts(C, k), []).length;
-    menu = embs('kdiv', ['CUP', 'LIB', 'SUL', 'UCL', 'CDM', 'UF', 'B', 'C', 'D', 'ING2', 'ESP2'].filter(has), kd);
+    const kd = S.kdiv && C.comps[S.kdiv] ? S.kdiv : 'CUP', ks = safe(() => mod.Career.knockouts(C, kd), [], 'ko'), has = k => k === 'CUP' || safe(() => mod.Career.knockouts(C, k), []).length;
+    menu = embG('kdiv', ['CUP', 'LIB', 'SUL', 'UCL', 'UEL', 'UECL', 'CDM', 'UF', 'B', 'C', 'D', 'ING2', 'ESP2', 'ITA2', 'GER2', 'FRA2', 'POR2', 'NED2', 'ARG2'].filter(has), kd);
     p = `<div class="pane-h">${emb(kd)}<h2 class="d2">${esc(kd === 'UF' ? (C.comps.UF || {}).name || 'Estadual' : DIVN[kd])}</h2></div><div class="scroll" data-k="ko${kd}" style="flex:1">${ks.length ? ks.slice().reverse().map(k => `<h3 class="d3" style="margin:.8rem 0 .3rem">${esc(k.label)}</h3><ul class="res">${k.ties.slice().sort((x, y) => (y.isUser ? 1 : 0) - (x.isUser ? 1 : 0)).map(t => `<li class="${t.isUser ? 'me' : ''}"><span class="ell">${esc(t.homeName)}</span><b>${t.agg ? t.agg[0] + TX + t.agg[1] + (t.pens ? ` (${t.pens[0]} a ${t.pens[1]} pên.)` : '') : 'x'}</b><span class="ell">${esc(t.awayName)}</span></li>`).join('')}</ul>`).join('') : '<p class="empty"><b>Falta o sorteio</b>As chaves ainda não saíram.</p>'}</div>`;
   }
   return rail([['table', 'Tabela'], ['cal', 'Calendário'], ['ko', 'Mata-mata'], ['goals', 'Artilharia']], cur, menu) + `<div class="pane">${p}</div>`;
 }
 const divOf = () => S.C.division || club(S.C.clubId).division || S.C.user.division || 'A';
-const ZONE = { titulo: ['var(--gold)', 'Título'], libertadores: ['#f6f8f0', 'Libertadores'], campeoes: ['#f6f8f0', 'Liga dos Campeões'], sulamericana: ['#86c79a', 'Sul-Americana'], acesso: ['var(--gold)', 'Acesso'], playoff: ['#f6f8f0', 'Mata-mata do acesso'], classifica: ['var(--gold)', 'Classificação'], rebaixamento: ['#e2553f', 'Rebaixamento'] };
+const ZONE = { titulo: ['var(--gold)', 'Título'], libertadores: ['#f6f8f0', 'Libertadores'], campeoes: ['#f6f8f0', 'Liga dos Campeões'], europa: ['#7fb4ff', 'Europa League'], conference: ['#5fd08a', 'Conference League'], sulamericana: ['#86c79a', 'Sul-Americana'], acesso: ['var(--gold)', 'Acesso'], playoff: ['#f6f8f0', 'Mata-mata do acesso'], classifica: ['var(--gold)', 'Classificação'], rebaixamento: ['#e2553f', 'Rebaixamento'] };
 function zones(rows) {
   const used = Object.keys(ZONE).filter(k => rows.some(r => r.zone === k));
   return { at: r => (ZONE[r.zone] || ['transparent'])[0], legend: used.map(k => `<span><i style="--z:${ZONE[k][0]}"></i>${k === 'playoff' && used.includes('classifica') ? 'Melhores terceiros' : ZONE[k][1]}</span>`).join('') };
@@ -1123,15 +1128,15 @@ act['post-next'] = () => { const cp = S.post && S.post.capa; if (cp) { S.post.ca
 function vEnd(e) {
   S.view = 'end'; hero.pause();
   const c = club(e.clubId || S.C.clubId), st = e.stats || {}, aw = e.awards || [], nm = id => (id ? club(id).name : ''), names = l => (l || []).map(nm).join(', ');
-  const title = e.champion ? 'Campeão!' : e.promoted ? 'Acesso conquistado' : e.relegated ? 'Rebaixado' : (e.label || 'Fim de temporada').replace(/^Chegou:\s*/, 'Parou na ');
-  const text = [e.champion || e.promoted || e.relegated ? e.label && !/campe/i.test(e.label) ? e.label + ' na ' + (DIVN[e.division] || 'temporada') + '.' : '' : '', e.newDivision && e.newDivision !== e.division ? `O clube joga a ${DIVN[e.newDivision]} em ${e.season + 1}.` : `Mais um ano de ${DIVN[e.division] || 'futebol'} pela frente.`].filter(Boolean).join(' ');
+  const title = e.champion ? 'Campeão!' : e.promoted ? 'Acesso conquistado' : e.relegated ? 'Rebaixado' : (e.label || 'Fim de temporada').replace(/^Chegou:\s*/, x => (/quadrangular|playoff/.test(e.label) ? 'Parou no ' : /oitavas|quartas/.test(e.label) ? 'Parou nas ' : 'Parou na '));
+  const text = [e.champion || e.promoted || e.relegated ? e.label && !/campe/i.test(e.label) ? e.label + ' na ' + (DIVN[e.division] || 'temporada') + '.' : '' : '', S.C.clubId !== c.id ? `Você volta ao ${club(S.C.clubId).name} e joga a ${DIVN[e.newDivision]} em ${e.season + 1}.` : e.newDivision && e.newDivision !== e.division ? `O clube joga a ${DIVN[e.newDivision]} em ${e.season + 1}.` : `Mais um ano de ${DIVN[e.division] || 'futebol'} pela frente.`].filter(Boolean).join(' ');
   const facts = [['Jogos', st.games], ['Gols', st.goals], ['Assistências', st.assists], ['Nota média', st.games ? rat(st.avg) : null], ['Geral', e.ovrFrom != null ? (e.ovrFrom === e.ovrTo ? e.ovrTo : e.ovrFrom + ' para ' + e.ovrTo) : null], ['Artilheiro', e.topScorer ? e.topScorer.name + ', ' + e.topScorer.goals : null]].filter(x => x[1] != null);
   const D = Object.keys(DIVN).filter(d => (e.up && e.up[d] && e.up[d].length) || (e.down && e.down[d] && e.down[d].length));
   draw(`<section class="screen liso end${e.champion || e.promoted ? ' ok' : ''}">${e.champion || e.promoted ? confetti([kitOf(c).shirt, kitOf(c).shirt2, '#ffd21f', '#f4f7ee']) : ''}<div class="end-in"><div><p class="d3">${esc(c.name)}, temporada ${esc(e.season)}</p><h1 class="d1 fit">${esc(title)}</h1><p class="quote" style="font-size:1.6rem">${esc(text)}</p>
       <ul class="rows scroll" style="margin-top:1rem">${aw.map(a => `<li style="border:0;min-height:3.4rem"><b>${esc(a.title || a.name || a)}</b><span class="dim">${esc(a.detail || '')}</span></li>`).join('')}${(e.objectives || []).map(o => `<li style="border:0;min-height:2.8rem"><span class="${o.done ? 'gold' : 'dim'}" style="width:6rem;font-weight:750">${o.done ? 'Cumprido' : 'Faltou'}</span><span>${esc(o.text)}</span></li>`).join('')}</ul>
       <div style="margin-top:auto;padding-top:1rem"><button class="btn main" data-a="end-ok">Começar ${e.season + 1}</button></div></div>
     <div class="scroll"><dl class="facts">${facts.map(x => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
-      ${e.champions ? `<h2 class="d3" style="margin-top:1.4rem">Campeões</h2><dl class="facts">${[['A', 'Série A'], ['B', 'Série B'], ['C', 'Série C'], ['D', 'Série D'], ['CUP', 'Copa do Brasil'], ['LIB', 'Libertadores'], ['SUL', 'Sul-Americana'], ['ING', 'Premier League'], ['ESP', 'La Liga'], ['ITA', 'Serie A da Itália'], ['GER', 'Bundesliga'], ['FRA', 'Ligue 1'], ['POR', 'Liga Portugal'], ['UCL', 'Liga dos Campeões'], ['UF', 'Estadual']].filter(x => e.champions[x[0]]).map(x => `<div style="min-height:2.8rem"><dt>${x[1]}</dt><dd>${esc(nm(e.champions[x[0]]))}</dd></div>`).join('')}</dl>` : ''}
+      ${e.champions ? `<h2 class="d3" style="margin-top:1.4rem">Campeões</h2><dl class="facts">${[['A', 'Série A'], ['B', 'Série B'], ['C', 'Série C'], ['D', 'Série D'], ['CUP', 'Copa do Brasil'], ['LIB', 'Libertadores'], ['SUL', 'Sul-Americana'], ['ING', 'Premier League'], ['ESP', 'La Liga'], ['ITA', 'Serie A da Itália'], ['GER', 'Bundesliga'], ['FRA', 'Ligue 1'], ['POR', 'Liga Portugal'], ['NED', 'Eredivisie'], ['ARG', 'Liga Argentina'], ['UEL', 'Europa League'], ['UECL', 'Conference League'], ['UCL', 'Liga dos Campeões'], ['UF', 'Estadual']].filter(x => e.champions[x[0]]).map(x => `<div style="min-height:2.8rem"><dt>${x[1]}</dt><dd>${esc(nm(e.champions[x[0]]))}</dd></div>`).join('')}</dl>` : ''}
       ${D.map(d => `<h2 class="d3" style="margin-top:1.4rem">${DIVN[d]}</h2>${e.up[d] && e.up[d].length ? `<p><span class="dim">Sobem</span> ${esc(names(e.up[d]))}</p>` : ''}${e.down[d] && e.down[d].length ? `<p><span class="dim">Caem</span> ${esc(names(e.down[d]))}</p>` : ''}`).join('')}</div></div></section>`, 'end');
 }
 act['end-ok'] = () => { S.tab = 'home'; S.sub = {}; historia(hub); };
@@ -1179,7 +1184,7 @@ async function boot() {
   if (sv) {
     if (msg) msg.textContent = 'Procurando sua carreira';
     try { S.saved = await sv.load(); } catch (e) { errors.push('load ' + e.message); }
-    sv.onRemoteNewer = C => { S.saved = C; if (S.view === 'open') vOpen(); else if (S.view === 'hub') ask('Carreira mais recente encontrada', `Sua conta tem ${esc(C.user.name)} em ${fmtDate(C.date)} de ${esc(C.season)}, mais novo do que este aparelho.`, 'Usar a mais recente', () => { S.C = upgrade(C); S.tab = 'home'; hub(); }); };
+    sv.onRemoteNewer = C => { C = safe(() => mod.Career.migrate(C), null, 'migrate'); if (!C) return; S.saved = C; if (S.view === 'open') vOpen(); else if (S.view === 'hub') ask('Carreira mais recente encontrada', `Sua conta tem ${esc(C.user.name)} em ${fmtDate(C.date)} de ${esc(C.season)}, mais novo do que este aparelho.`, 'Usar a mais recente', () => { S.C = upgrade(C); S.tab = 'home'; hub(); }); };
   }
   if (sv && sv.busca) { const pega = k => Promise.race([sv.busca(k), new Promise(r => setTimeout(() => r(null), 2500))]).catch(() => null), [ed, cp, tk] = await Promise.all([pega('editar'), pega('copa'), pega('tecnico'), ...(window.Editar && Editar.LG || []).map(k => pega('logo-' + k).then(d => Editar.poeLogo(k, d)))]); if (ed && window.Editar) Editar.poe(ed); const c = cp || sv.local('copa'); if (c && c.user && c.comps && c.comps.CDM) K.C = c; if (window.TecnicoUI) safe(() => { const l = sv.local('tecnico'); TecnicoUI.carrega(tk && tk.tec && (!l || !l.tec || (tk.tec.at || 0) >= (l.tec.at || 0)) ? tk : l); }, 0, 'tecnico'); }
   S.saved = S.saved && safe(() => (mod.Career.migrate ? mod.Career.migrate(S.saved) : S.saved), null, 'migrate');

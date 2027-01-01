@@ -18,7 +18,7 @@ function jogador(n, patch) { const o = D.p[n] = Object.assign({}, D.p[n], patch)
 function clube(id, patch) { D.c[id] = Object.assign({}, D.c[id], patch); aplica(id); guarda(); }
 const limpaJ = n => { delete D.p[n]; guarda(); }, limpaC = id => { delete D.c[id]; aplica(id); guarda(); };
 /* Logos das competições: imagem escolhida na galeria, reduzida e guardada só para quem escolheu (aparelho e conta), uma por campeonato. */
-const LG = ['A', 'B', 'C', 'D', 'CUP', 'EST', 'LIB', 'SUL', 'ING', 'ING2', 'ESP', 'ESP2', 'ITA', 'GER', 'FRA', 'POR', 'UCL', 'SEL', 'CDM'], ims = {};
+const LG = ['A', 'B', 'C', 'D', 'CUP', 'EST', 'LIB', 'SUL', 'ING', 'ING2', 'ESP', 'ESP2', 'ITA', 'ITA2', 'GER', 'GER2', 'FRA', 'FRA2', 'POR', 'POR2', 'NED', 'NED2', 'ARG', 'ARG2', 'UCL', 'UEL', 'UECL', 'SEL', 'CDM'], ims = {};
 const poeLogo = (k, d) => { if (d && LG.includes(k) && (d.at || 0) >= ((ims[k] || {}).at || 0)) ims[k] = d; };
 if (window.Save && Save.local) for (const k of LG) poeLogo(k, Save.local('logo-' + k));
 const logo = k => { const d = ims[k === 'UF' ? 'EST' : k]; return d && /^data:image\/(png|webp|jpeg);base64,[\w+/=]+$/.test(d.s) ? d.s : ''; };

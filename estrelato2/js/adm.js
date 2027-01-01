@@ -6,7 +6,7 @@
   const D = window.__dbg, { S, act, ui } = D, { esc, safe, club, kitOf, draw, sheet, toast, seg, stepper, I, save, hub } = ui, K = () => window.Career;
   const A = { aba: 'cenas', grupo: 'hist', who: -1, liga: 'A', volta: 'open' };
   const ATT = () => K().ATTRS, copia = C => JSON.parse(JSON.stringify(C)), fundo = () => (A.volta === 'hub' ? hub() : act.modos());
-  const LIGAS = [['A', 'Série A'], ['B', 'Série B'], ['C', 'Série C'], ['D', 'Série D'], ['ING', 'Premier League'], ['ING2', 'Championship'], ['ESP', 'La Liga'], ['ESP2', 'LaLiga 2'], ['ITA', 'Itália'], ['GER', 'Alemanha'], ['FRA', 'França'], ['POR', 'Portugal']];
+  const LIGAS = [['A', 'Série A'], ['B', 'Série B'], ['C', 'Série C'], ['D', 'Série D'], ['ING', 'Premier League'], ['ING2', 'Championship'], ['ESP', 'La Liga'], ['ESP2', 'LaLiga 2'], ['ITA', 'Itália'], ['ITA2', 'Itália 2'], ['GER', 'Alemanha'], ['GER2', 'Alemanha 2'], ['FRA', 'França'], ['FRA2', 'França 2'], ['POR', 'Portugal'], ['POR2', 'Portugal 2'], ['NED', 'Holanda'], ['NED2', 'Holanda 2'], ['ARG', 'Argentina'], ['ARG2', 'Argentina 2']];
 
   const HIST = (window.Historia2 ? window.Historia2.lista : []).concat([['peneira', 'Peneira'], ['contrato', 'Primeiro contrato'], ['estreia', 'Estreia'], ['convocacao', 'Convocação'], ['gala', 'Bola de Ouro: você ganha'], ['gala2', 'Bola de Ouro: você perde'], ['craque', 'Melhor em campo no vestiário'], ['tecnico', 'Conversa com o técnico'], ['medico', 'Departamento médico'], ['rival', 'O rival no túnel'], ['menino', 'O menino na rua'], ['vespera', 'Véspera de final'], ['lei', 'Lei do ex'], ['despedida', 'Despedida do clube'], ['mural', 'O mural do bairro']]);
   const GOLS = [['estrela', 'Estrelinha'], ['joelhos', 'Joelhos'], ['pulo', 'Pulo'], ['ceu', 'Mãos ao céu'], ['mortal', 'Mortal'], ['ponte', 'Ponte'], ['voo', 'Peixinho'], ['rodopio', 'Rodopio'], ['vibra', 'Vibração'], ['raca', 'Raça']];
@@ -15,7 +15,7 @@
   const JOGO = [['amarelo', 'Cartão amarelo para você'], ['vermelho', 'Cartão vermelho para você'], ['briga', 'Confusão depois da falta']];
   const LUGAR = [['mista', 'Zona mista'], ['campo', 'Beira do campo'], ['coletiva', 'Sala de coletiva'], ['estudio', 'Estúdio de TV'], ['porta', 'Saída do vestiário'], ['ct', 'Centro de treinamento']];
   const ENTRA = window.Entradas ? window.Entradas.LISTA : [];
-  const GRUPOS = { entra: ['Entrada em campo', ENTRA, 'n'], hist: ['História', HIST, 'h'], gol: ['Comemorações', GOLS, 'g'], fim: ['Fim de jogo', FINS, 'f'], cra: ['Melhor em campo', CRAQUE, 'p'], jogo: ['Durante o jogo', JOGO, 'j'], ent: ['Entrevistas', LUGAR, 'e'] };
+  const GRUPOS = { entra: ['Entrada em campo', ENTRA, 'n'], hist: ['História', HIST, 'h'], tec: ['Treinador', window.CenasTec ? window.CenasTec.lista : [], 't'], gol: ['Comemorações', GOLS, 'g'], fim: ['Fim de jogo', FINS, 'f'], cra: ['Melhor em campo', CRAQUE, 'p'], jogo: ['Durante o jogo', JOGO, 'j'], ent: ['Entrevistas', LUGAR, 'e'] };
 
   /* ---------- telas ---------- */
   const linha = (t, d, c) => `<div class="opt lg"><p class="t">${t}${d ? `<small>${d}</small>` : ''}</p>${c}</div>`, bt = (a, v, l, c) => `<button class="btn ${c || 'quiet'}" data-a="${a}" data-v="${esc(v)}">${l}</button>`, par = (...b) => `<div class="adm-b">${b.join('')}</div>`;
@@ -102,6 +102,7 @@
     const [tipo, id] = v.split('|');
     emTeste(async C => {
       if (tipo === 'h') { if (id === 'medico') C.user.injury = { name: 'Entorse no tornozelo', until: C.date }; const e = conta(id, C); await new Promise(r => ui.historia(r, id === 'gala2' ? 'gala' : id, e)); return; }
+      if (tipo === 't') { const N = window.Gestor.nova({ nome: 'Renato Prado', origem: 'estudioso', clubId: C.clubId }); N.tec.novoR = ['x', 'Arthur Melo', N.tec.hoje]; await new Promise(r => window.CenasTec.toca(N, id, r, true)); return; }
       if (tipo === 'e') { const Q = [{ id: 'adm:a', text: 'Como você explica o momento que está vivendo?', choices: [{ id: 'a', text: 'É trabalho do grupo inteiro.' }, { id: 'b', text: 'Eu sempre soube que ia chegar.' }] }]; ui.hero.pause(); await window.Interview.play({ root: ui.stage(), who: A.who < 0 ? Math.floor(Math.random() * window.Interview.REP.length) : A.who, palco: id, clube: club(C.clubId).name, ref: C.user, kit: kitOf(club(C.clubId)), questions: Q, low: ui.settings().quality === 'baixa', say: () => ({ msg: 'A resposta repercutiu bem.', relDelta: { fans: 2 } }) }); return; }
       await partida(C, d => roda(d, tipo, id));
     });
@@ -126,7 +127,7 @@
     if (['evento', 'convoca', 'janela', 'final'].includes(modo) && msg) { S.tab = 'home'; S.sub = {}; ui.historia(() => { hub(); toast(`${n === 1 ? '1 jogo simulado' : n + ' jogos simulados'}. ${msg}`); }); return; }
     tela(); toast(msg || (n === 1 ? '1 jogo simulado.' : n + ' jogos simulados.'));
   }
-  act['adm-pula'] = v => { toast('Simulando...'); setTimeout(() => safe(() => pula(v), toast('A simulação falhou.'), 'adm pula'), 60); };
+  act['adm-pula'] = v => { toast('Simulando...'); setTimeout(() => { if (!safe(() => { pula(v); return 1; }, 0, 'adm pula')) toast('A simulação falhou.'); }, 60); };
 
   /* ---------- jogador ---------- */
   const muda = (fn, t) => { const C = S.C; C.adm = C.adm || {}; fn(C, C.user); safe(() => K().sujou(C), 0, 'adm'); safe(() => K().admAtualiza(C), 0, 'adm'); save(); tela(); if (t) toast(t); };

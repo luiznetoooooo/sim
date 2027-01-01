@@ -502,7 +502,7 @@ function setOwner(m, p) {
   b.owner = p;
   if (p) {
     p.hasBall = true; p.holdT = 0; p.thinkT = m.tm[p.team].lv.think * (.6 + m.rng() * .6) + (.14 + m.rng() * .72) * (1 - pressure(m, p) * .8);
-    p.gotAt = m.t; p.run = null; p.tq = p.tu = null; b.target = null; b.shot = null; m.poss = p.team; p.touchCd = .1;
+    p.gotAt = m.t; p.run = null; p.tq = p.tu = null; p.busca = false; b.target = null; b.shot = null; m.poss = p.team; p.touchCd = .1;
   }
 }
 
@@ -1994,7 +1994,8 @@ function dribble(m, p, dx, dz, sprint, h) {
   const top = p.vtop * (sprint ? .84 + dr * .08 : .62 + dr * .07) * (busy ? .75 : 1) * (p.sk ? p.sk.v : 1);
   if (dist > 3.4) { setOwner(m, null); return; }
   if (!still) { dx /= dl; dz /= dl; }
-  if (dist > (busy ? 1.55 : 1.2)) { p.tq = null; b.slideTo = Math.max(b.slideTo, .3); chaseBall(p, b, Math.max(top, p.vtop * .8), h); return; }     // domínio longo: ainda vai buscar
+  p.busca = !busy && (dist > 1.2 || p.busca && dist > .75 && hyp(b.vx, b.vz) < 1.2);      // bola parada longe do pé: chega até ela antes de voltar a conduzir
+  if (p.busca || dist > (busy ? 1.55 : 1.2)) { p.tq = null; b.slideTo = Math.max(b.slideTo, .3); chaseBall(p, b, Math.max(top, p.vtop * .8), h); return; }     // domínio longo: ainda vai buscar
   const want = still ? 0 : top * Math.min(1, .35 + dl * .65);
   // meia-volta: freia junto com a bola à frente, puxa com o pé e só então sai para o outro lado
   const mvx = sp > .1 ? p.vx / sp : dx, mvz = sp > .1 ? p.vz / sp : dz, volta = !still && !busy && !p.sk && sp > 2.4 && mvx * dx + mvz * dz < -.35;
@@ -2102,7 +2103,13 @@ function movePlayer(m, p, h) {
     p.act.t += h;
     const a = p.act;
     if (p.kick && !p.kick.done) { const kd = kickDir(m, p, p.kick); if (kd) { p.kick.dx = kd[0]; p.kick.dz = kd[1]; } }
-    if (p.kick && !p.kick.done && a.t >= p.kick.tc) executeKickSafe(m, p);
+    let cedo = false;
+    if (p.kick && !p.kick.done && m.phase === 'play' && !m.restart && !p.kick.acro && !m.ball.held) { // última passada: o corpo entra na bola; se ela ainda está chegando, espera encostar no pé (ou na testa)
+      const b = m.ball, r = Math.max(p.kick.tc - a.t, 0), dx = b.x - p.x, dz = b.z - p.z, rx = b.vx - p.vx, rz = b.vz - p.vz, d = hyp(dx, dz), ex = dx + rx * r, ez = dz + rz * r, e = hyp(ex, ez), L = p.kick.head ? .45 : .8, g = e - L;
+      if (r < .18 && g > 0 && g < .8) { const v = Math.min(3.4, g / Math.max(r, h)) * h / e; p.x += ex * v; p.z += ez * v; }
+      cedo = d > L + .1 && d < 2.2 && -(dx * rx + dz * rz) / d > 2 && a.t < p.kick.tc + .1;
+    }
+    if (p.kick && !p.kick.done && a.t >= p.kick.tc && !cedo) executeKickSafe(m, p);
     if (p.tk && !p.tk.done && m.phase === 'play') {
       if (p.tk.kind === 'tackle' && a.t >= p.tk.tc) tackleContact(m, p);
       else if (p.tk.kind === 'slide') slideTick(m, p);
@@ -2144,6 +2151,7 @@ function separate(m) { // corpos não se atravessam
 /* =====================================================================================
  * COMPORTAMENTO INDIVIDUAL
  * ===================================================================================== */
+const foraDoPe = (p, b) => hyp(b.x - p.x, b.z - p.z) > 1.12 || hyp(b.x - p.x + (b.vx - p.vx) * .12, b.z - p.z + (b.vz - p.vz) * .12) > 1.12;      // a bola corre para longe do pé: alcança antes de armar a batida
 function playerThink(m, p, h) {
   const b = m.ball, T = m.tm[p.team], u = userOn(m);
   if (p.dive && p.act && !b.held && m.phase === 'play') { if (b.shot) secondSave(m, p); else scramble(m, p, h); }
@@ -2165,7 +2173,7 @@ function playerThink(m, p, h) {
       p.skIA = m.t + .3; let q = null, bd = 2.3; for (const o of m.tm[1 - p.team].on) { const e = hyp(o.x - p.x, o.z - p.z); if (o.line !== 'G' && e < bd) { bd = e; q = o; } }
       if (q && q !== u && m.rng() < (p.a.dribble - .6) * .45) { p.skIA = m.t + 4; const s = (q.x - p.x) * p.fz - (q.z - p.z) * p.fx > 0 ? -1 : 1, c = T.dir * .75, z = p.fz * .3 + s * p.fx * .9; startSkill(m, p, { mx: 0, mz: 0, sdir: { x: c, z: Math.abs(p.z + z * 3) > FZ - 2 ? -z : z } }); return; }
     }
-    p.holdT += h; p.thinkT -= h; if (p.thinkT <= 0 && hyp(b.x - p.x, b.z - p.z) > 1.12) p.thinkT = .01;
+    p.holdT += h; p.thinkT -= h; if (p.thinkT <= 0 && foraDoPe(p, b)) p.thinkT = .01;
     if (!(p.kick && !p.kick.done) && p.thinkT <= 0) decide(m, p);
     dribble(m, p, p.wx || T.dir, p.wz || 0, p.wsp, h);
     turnBody(p, p.kick && !p.kick.done && p.kick.target ? p.kick.target.x - p.x : p.vx, p.kick && !p.kick.done && p.kick.target ? p.kick.target.z - p.z : p.vz, 12, h);
@@ -2865,7 +2873,7 @@ function userAct(m, p) {
     return o;
   };
   if (has) {
-    if (!b.held && !m.restart && hyp(b.x - p.x, b.z - p.z) > 1.12) { q.t = Math.max(q.t, .1); return; }      // a bola correu à frente: alcança antes de bater
+    if (!b.held && !m.restart && foraDoPe(p, b)) { q.t = Math.max(q.t, .1); return; }      // a bola correu à frente: alcança antes de bater
     if (b.y > .5 && !b.held) { // ainda descendo do peito ou da coxa: espera a altura do voleio
       const t = contactTime(q.kind); if (b.y + b.vy * t - G / 2 * t * t > (q.kind === 'shoot' ? .6 : .35)) { q.t = Math.max(q.t, .1); return; }
     }

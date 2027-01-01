@@ -184,7 +184,7 @@ function mount(root, o) {                                    // o: {m, home, awa
   // Preparação do lance: cartão, contagem e marcas no gramado, com o 3D parado por baixo
   const prep = document.createElement('div'); prep.className = 'mo-prep'; prep.hidden = true;
   prep.innerHTML = '<svg class="mo-guia" aria-hidden="true"></svg><section class="mo-card" role="status"><header><b class="mo-cm"></b><span></span></header><h2></h2><dl></dl></section><b class="mo-n3" aria-hidden="true"></b><button type="button" class="mo-ja">Jogar já</button>';
-  host.insertBefore(prep, host.firstChild); const svg = prep.firstChild, card = prep.children[1], num = prep.children[2], ja = prep.lastChild; ja.addEventListener('click', e => { e.stopPropagation(); if (conta && LER + 3 * PASSO - conta.t > .7) conta.t = 0; }); ['pointerdown', 'touchstart'].forEach(k => ja.addEventListener(k, e => e.stopPropagation(), { passive: true }));
+  host.insertBefore(prep, host.firstChild); const svg = prep.firstChild, card = prep.children[1], num = prep.children[2], ja = prep.lastChild; ja.addEventListener('click', e => { e.stopPropagation(); if (conta) conta.ja = true; }); ['pointerdown', 'touchstart'].forEach(k => ja.addEventListener(k, e => e.stopPropagation(), { passive: true }));
   const $ = q => box.querySelector(q), goals = box.querySelectorAll('.mo-g b'), time = $('.mo-g em'), feedEl = $('.mo-feed'), cv = $('.mo-pitch'), g = cv.getContext('2d');
   let logI = m.log.length, wait = 0, speed = clamp(o.speed | 0, 0, 2), drawT = 0, shown = '', chatT = m.minute + 4, conta = null, guiaT = 0, ask = 0, first = true;
   const nm = t => teams[t] ? teams[t].name : '';
@@ -280,7 +280,8 @@ function mount(root, o) {                                    // o: {m, home, awa
       prep.className = 'mo-prep ' + s.side; prep.hidden = false; card.hidden = false; ja.hidden = false; card.classList.remove('canto'); num.textContent = ''; conta = { t: LER + 3 * PASSO, n: 9, s }; guiaT = 0; host.classList.add('preparo');
     },
     conta(real) {
-      if (!conta) return false; conta.t -= real; const n = Math.ceil(conta.t / PASSO); marca(conta.s, 1);
+      if (!conta) return false; conta.t -= real; if (conta.ja && LER + 3 * PASSO - conta.t > .7) conta.t = 0;      // tocou cedo demais: vale assim que o lance estiver montado
+      const n = Math.ceil(conta.t / PASSO); marca(conta.s, 1);
       if (n !== conta.n) { conta.n = n; if (n === 3) card.classList.add('canto'); if (n > 0 && n <= 3) { num.textContent = n; num.classList.remove('pulsa'); void num.offsetWidth; num.classList.add('pulsa'); } }
       if (conta.t > 0) return true;
       conta = null; host.classList.remove('preparo'); card.hidden = true; ja.hidden = true; num.textContent = ''; guiaT = 3.2; return false;

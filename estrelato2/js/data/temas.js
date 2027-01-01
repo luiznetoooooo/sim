@@ -19,6 +19,16 @@ window.Temas = (() => {
     FRA: { nome: 'Ligue 1', de: 'França', c: ['#0a1233', '#16256b', '#2f4fc0', '#060b22'], pn: '9,14,44', o: ['#dcff6a', '#b4ea1e'], t: '#cdd6f4' },
     POR: { nome: 'Liga Portugal', de: 'Portugal', c: ['#04231a', '#0b5038', '#a8202c', '#031812'], pn: '5,28,22', o: ['#ffe38a', '#f4bf2c'], t: '#d3e6da' },
     UCL: { nome: 'Liga dos Campeões', de: '', c: ['#050a2a', '#0c1a5e', '#2a3fae', '#03061a'], pn: '6,10,40', o: ['#eef3ff', '#b9c8ff'], t: '#cbd4f4' },
+    ITA2: { nome: 'Serie B', de: 'Itália, 2ª divisão', c: ['#08231f', '#0d4f45', '#1a8a72', '#051815'], pn: '5,30,27', o: ['#c8ffe6', '#62dcae'], t: '#c6e6dc' },
+    GER2: { nome: '2. Bundesliga', de: 'Alemanha, 2ª divisão', c: ['#1c0e14', '#4a1526', '#8c2436', '#12080d'], pn: '28,10,16', o: ['#ffe0d8', '#ffb3a0'], t: '#ecd0d2' },
+    FRA2: { nome: 'Ligue 2', de: 'França, 2ª divisão', c: ['#10203a', '#1f4a7a', '#3a86b8', '#0a1526'], pn: '11,24,44', o: ['#eaff9a', '#c8ec4a'], t: '#cfe0f0' },
+    POR2: { nome: 'Liga Portugal 2', de: 'Portugal, 2ª divisão', c: ['#1a2410', '#3d5a1e', '#7a9a2c', '#10170a'], pn: '20,30,12', o: ['#fff0a8', '#f2d04a'], t: '#dfe8c8' },
+    NED: { nome: 'Eredivisie', de: 'Holanda', c: ['#0a1838', '#14346e', '#d8601c', '#070f24'], pn: '8,20,46', o: ['#ffd2a0', '#ff9a3c'], t: '#d4dcf0' },
+    NED2: { nome: 'Eerste Divisie', de: 'Holanda, 2ª divisão', c: ['#1e130a', '#5a3210', '#b0651c', '#140c06'], pn: '32,20,9', o: ['#ffe3b8', '#ffb85a'], t: '#eedcc4' },
+    ARG: { nome: 'Liga Argentina', de: 'Argentina', c: ['#08243e', '#12507e', '#4a9ccc', '#05182a'], pn: '6,28,48', o: ['#fff2c0', '#ffd35a'], t: '#d0e6f4' },
+    ARG2: { nome: 'Primera Nacional', de: 'Argentina, 2ª divisão', c: ['#14202e', '#2c4a66', '#5c88a8', '#0d151f'], pn: '14,26,38', o: ['#f4f8ff', '#bcd8f0'], t: '#cfdce8' },
+    UEL: { nome: 'Europa League', de: '', c: ['#180a04', '#4a1c08', '#c8560c', '#0f0602'], pn: '26,12,6', o: ['#ffd9b0', '#ff9434'], t: '#f0d6c4' },
+    UECL: { nome: 'Conference League', de: '', c: ['#04160c', '#0c3a20', '#1c8a4a', '#030e08'], pn: '5,24,14', o: ['#c4ffd8', '#4ee08c'], t: '#c8e8d4' },
     CDM: { nome: 'Copa do Mundo', de: '', c: ['#170a35', '#3b1470', '#a11f6a', '#0f0724'], pn: '20,8,44', o: ['#ffe9a0', '#ffc83a'], t: '#e2d3ee' },
     SEL: { nome: 'Seleção', de: '', c: ['#06235c', '#0b5a53', '#1a9a4a', '#041840'], pn: '4,26,58', o: ['#ffe94d', '#ffce00'], t: '#d2ead9' }
   };
@@ -47,6 +57,13 @@ window.Temas = (() => {
     CDM: () => `<g fill="none" stroke="#fff" stroke-width="4" opacity=".16"><circle cx="880" cy="390" r="300"/><ellipse cx="880" cy="390" rx="120" ry="300"/><ellipse cx="880" cy="390" rx="230" ry="300"/><path d="M580 390h600M625 240h510M625 540h510"/></g><g fill="#ffe9a0" opacity=".14">${taca(880, 370, 2)}</g><path d="M0 730h360L0 470z" fill="#19c3a6" opacity=".2"/><path d="M1180 0v220L930 0z" fill="#ff7a3a" opacity=".24"/>`,
     SEL: () => `<g fill="#ffe94d" opacity=".16">${[0, 1, 2, 3, 4].map(i => estrela(700 + i * 105, 170 - Math.sin(i / 4 * Math.PI) * 60, 38)).join('')}</g><path d="M500 730q170-330 680-380v130Q800 520 640 730zM760 730q110-150 420-190v190z" fill="#fff" opacity=".07"/>`
   };
+  Object.assign(ARTE, {
+    NED: () => `<g fill="#fff">${[0, 1, 2, 3].map(i => `<g transform="translate(${600 + i * 165} ${660 - i * 120}) rotate(${i * 11})" opacity="${(.06 + i * .022).toFixed(3)}"><path d="M-9 0h18v-120h-18zM-12-120L-30-250 0-238 12-120zM12-120L140-150 130-118 12-108zM12-108L30 20 0 10-12-108zM-12-108L-140-82-130-114-12-120z"/></g>`).join('')}</g>`,
+    ARG: () => `<g transform="translate(900 400)" fill="#ffd35a">${Array.from({ length: 16 }, (_, i) => `<path d="M-15-120L0-${i % 2 ? 250 : 320} 15-120z" transform="rotate(${i * 22.5})" opacity="${i % 2 ? .07 : .12}"/>`).join('')}<circle r="104" opacity=".12"/></g><path d="M420 730L1180 470v70L620 730zM760 730l420-140v60L950 730z" fill="#fff" opacity=".07"/>`,
+    UEL: () => `<g fill="none" stroke="#ffb066" stroke-width="10">${[0, 1, 2, 3, 4, 5, 6].map(i => `<path d="M${430 + i * 62} 760Q${640 + i * 70} ${420 - i * 24} ${1240} ${90 + i * 74}" opacity="${(.06 + i * .018).toFixed(3)}"/>`).join('')}</g>`,
+    UECL: () => `<g fill="#8dffb8">${Array.from({ length: 30 }, (_, i) => `<path d="M${560 + (i % 6) * 118 + (Math.floor(i / 6) % 2) * 59} ${120 + Math.floor(i / 6) * 128}l34 34-34 34-34-34z" opacity="${(.03 + (i % 6 + Math.floor(i / 6)) * .012).toFixed(3)}"/>`).join('')}</g>`
+  });
+  for (const [a, b] of [['ITA2', 'ITA'], ['GER2', 'GER'], ['FRA2', 'FRA'], ['POR2', 'POR'], ['NED2', 'NED'], ['ARG2', 'ARG']]) ARTE[a] = ARTE[b];
   // emblema: escudo próprio com um símbolo por torneio
   const SIMB = {
     A: '<path d="M32 15L52 31 32 47 12 31z" fill="var(--e1)"/><circle cx="32" cy="31" r="9" fill="var(--e2)"/>', B: '<path d="M14 40l18-18 18 18v-9L32 13 14 31z" fill="var(--e1)"/><path d="M20 50l12-12 12 12v-8L32 30 20 42z" fill="var(--e1)"/>',
@@ -57,8 +74,11 @@ window.Temas = (() => {
     , ING2: `<g fill="var(--e1)"><path d="M15 46V34h9v12zM27.500 46V26h9v20zM40 46V18h9v28z"/></g>`, ESP2: `<g fill="none" stroke="var(--e1)" stroke-width="4"><circle cx="32" cy="31" r="15" stroke-dasharray="9 5"/></g><circle cx="32" cy="31" r="6" fill="var(--e1)"/>`,
     ITA: '<path d="M14 47V30a8 8 0 0 1 16 0v17zM34 47V22a8 8 0 0 1 16 0v25z" fill="var(--e1)"/>', GER: '<path d="M16 47L30 14h9L25 47zM34 47L44 23h8L42 47z" fill="var(--e1)"/>', FRA: '<path d="M12 46L32 14 52 46h-9L32 28 21 46z" fill="var(--e1)"/>', POR: '<g fill="none" stroke="var(--e1)" stroke-width="5"><path d="M11 40q7-8 14 0t14 0 14 0"/></g><circle cx="32" cy="23" r="9" fill="var(--e1)"/>',
     UCL: `<g fill="var(--e1)">${[0, 1, 2, 3, 4, 5].map(i => estrela(32 + Math.sin(i * Math.PI / 3) * 15, 31 - Math.cos(i * Math.PI / 3) * 15, 5.5)).join('')}${estrela(32, 31, 6)}</g>`,
+    NED: '<path d="M30 33h4v16h-4zM30 30l-5-17 8 2zM34 30l17-5-2 8zM34 32l5 17-8-2zM30 32l-17 5 2-8z" fill="var(--e1)"/>', ARG: `<g fill="var(--e1)"><circle cx="32" cy="31" r="8"/>${Array.from({ length: 12 }, (_, i) => `<path d="M32 11l3 9h-6z" transform="rotate(${i * 30} 32 31)"/>`).join('')}</g>`,
+    UEL: `<g fill="none" stroke="var(--e1)" stroke-width="4"><path d="M16 46Q22 22 48 16M24 48q4-16 24-22M32 49q3-9 16-13"/></g>`, UECL: '<g fill="var(--e1)"><path d="M32 12l9 9-9 9-9-9zM20 27l8 8-8 8-8-8zM44 27l8 8-8 8-8-8zM32 38l6 6-6 6-6-6z"/></g>',
     CDM: `<g fill="none" stroke="var(--e1)" stroke-width="3"><circle cx="32" cy="31" r="16"/><ellipse cx="32" cy="31" rx="7" ry="16"/><path d="M16 31h32"/></g>`
   };
+  for (const a of ['ITA2', 'GER2', 'FRA2', 'POR2', 'NED2', 'ARG2']) SIMB[a] = SIMB[a.slice(0, 3)] + '<path d="M26 54h12" stroke="var(--e1)" stroke-width="3"/>';
   const uri = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`, memo = {};
   const arte = k => memo[k] || (memo[k] = uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 730" width="1180" height="730" preserveAspectRatio="xMidYMid slice">${ARTE[k]()}</svg>`));
   const css = k => { const t = T[k]; return { '--t1': t.c[0], '--t2': t.c[1], '--t3': t.c[2], '--barra': t.c[3], '--pn': t.pn, '--o1': t.o[0], '--o2': t.o[1], '--gold': t.o[1], '--turf': t.c[1], '--turf2': t.c[1], '--night': t.c[3], '--ink2': t.t, '--arte': arte(k), '--marca': oficial(k) ? `url("${new URL(oficial(k) + '-m.webp', document.baseURI).href}")` : 'none' }; };
@@ -66,8 +86,8 @@ window.Temas = (() => {
   let agora = null;
   function aplica(el, k) { if (!T[k]) k = null; if (k === agora) return; const tira = agora || 'A'; for (const p in css(tira)) el.style.removeProperty(p); agora = k; if (k) { const c = css(k); for (const p in c) el.style.setProperty(p, c[p]); } el.dataset.tema = k || ''; }
   // marcas oficiais em img/comp (uso pessoal, link privado): X.webp e X-m.webp (marca d'água). A imagem escolhida em Editar > Logos vale mais.
-  const OFI = ['A', 'B', 'C', 'D', 'CUP', 'SEL', 'LIB', 'SUL', 'ING', 'ING2', 'ESP', 'ESP2', 'CDM', 'ITA', 'GER', 'FRA', 'POR', 'UCL'], oficial = k => (OFI.includes(k === 'UF' ? 'EST' : k) ? `img/comp/${k === 'UF' ? 'EST' : k}` : ''), minha = k => (window.Editar && Editar.logo && Editar.logo(k)) || '';
+  const OFI = ['A', 'B', 'C', 'D', 'CUP', 'SEL', 'LIB', 'SUL', 'ING', 'ING2', 'ESP', 'ESP2', 'CDM', 'ITA', 'GER', 'FRA', 'POR', 'UCL', 'UEL', 'UECL', 'ITA2', 'GER2', 'FRA2', 'POR2', 'NED', 'NED2', 'ARG', 'ARG2'], oficial = k => (OFI.includes(k === 'UF' ? 'EST' : k) ? `img/comp/${k === 'UF' ? 'EST' : k}` : ''), minha = k => (window.Editar && Editar.logo && Editar.logo(k)) || '';
   const emblema = (k, cls) => T[k] && (minha(k) || oficial(k)) ? `<img class="emb logo ${cls || ''}" src="${minha(k) || oficial(k) + '.webp'}" alt="">` : T[k] ? `<svg class="emb ${cls || ''}" viewBox="0 0 64 64" aria-hidden="true" style="--e1:${T[k].o[1]};--e2:${T[k].c[1]}"><path d="M6 4h52v32c0 13-11 20-26 25C17 56 6 49 6 36z" fill="${T[k].c[0]}" stroke="${T[k].o[1]}" stroke-width="3"/>${SIMB[k]}</svg>` : '';
-  const de = s => { s = String(s || ''); return /Serie A da It/.test(s) ? 'ITA' : /Bundesliga/.test(s) ? 'GER' : /Ligue 1/.test(s) ? 'FRA' : /Liga Portugal/.test(s) ? 'POR' : /Liga dos Campe/.test(s) ? 'UCL' : /Série ([ABCD])/.test(s) ? RegExp.$1 : /Copa do Mundo/.test(s) ? 'CDM' : /Championship/.test(s) ? 'ING2' : /LaLiga 2/.test(s) ? 'ESP2' : /Copa do Brasil/.test(s) ? 'CUP' : /Libertadores/.test(s) ? 'LIB' : /Sul-Americana/.test(s) ? 'SUL' : /Premier/.test(s) ? 'ING' : /La Liga/.test(s) ? 'ESP' : /Seleç|Eliminat|Amistoso da/.test(s) ? 'SEL' : s ? 'EST' : null; };
+  const de = s => { s = String(s || ''); return /Serie B da It/.test(s) ? 'ITA2' : /^2\. Bundes/.test(s) ? 'GER2' : /Ligue 2/.test(s) ? 'FRA2' : /Liga Portugal 2/.test(s) ? 'POR2' : /Eredivisie/.test(s) ? 'NED' : /Eerste Div/.test(s) ? 'NED2' : /Liga Argentina/.test(s) ? 'ARG' : /Primera Nacional/.test(s) ? 'ARG2' : /Europa League/.test(s) ? 'UEL' : /Conference/.test(s) ? 'UECL' : /Serie A da It/.test(s) ? 'ITA' : /Bundesliga/.test(s) ? 'GER' : /Ligue 1/.test(s) ? 'FRA' : /Liga Portugal/.test(s) ? 'POR' : /Liga dos Campe/.test(s) ? 'UCL' : /Série ([ABCD])/.test(s) ? RegExp.$1 : /Copa do Mundo/.test(s) ? 'CDM' : /Championship/.test(s) ? 'ING2' : /LaLiga 2/.test(s) ? 'ESP2' : /Copa do Brasil/.test(s) ? 'CUP' : /Libertadores/.test(s) ? 'LIB' : /Sul-Americana/.test(s) ? 'SUL' : /Premier/.test(s) ? 'ING' : /La Liga/.test(s) ? 'ESP' : /Seleç|Eliminat|Amistoso da/.test(s) ? 'SEL' : s ? 'EST' : null; };
   return { T, aplica, emblema, de };
 })();

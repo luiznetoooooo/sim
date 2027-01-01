@@ -118,7 +118,7 @@ function st(C) { const s = C.social && typeof C.social === 'object' ? C.social :
 function tot(C) { const o = { n: 0, g: 0, a: 0, r: 0 }; (C.stats || []).forEach(s => { o.n += s.games || 0; o.g += s.goals || 0; o.a += s.assists || 0; o.r += s.ratingSum || 0; }); return o; }
 const clubFans = rep => 7000 * Math.exp((clamp(rep || 30, 10, 97) - 25) * .101);
 function followers(C) {
-  const c = K().clubById(C, C.clubId) || {}, u = C.user, t = tot(C), k = { A: 3, B: 1.6, C: 1, D: .7 }[c.division] || 1, l = (C.last || []).slice(-5), fm = l.length ? l.reduce((a, b) => a + b, 0) / l.length : 6.4;
+  const c = K().clubById(C, C.clubId) || {}, u = C.user, t = tot(C), k = { A: 3, B: 1.6, C: 1, D: .7, ING: 3, ESP: 3, ITA: 3, GER: 3, FRA: 3, POR: 1.6, ING2: 1.6, ESP2: 1.6, ITA2: 1.5, GER2: 1.5, FRA2: 1.4, POR2: 1, NED: 1.8, NED2: 1, ARG: 2.2, ARG2: 1 }[c.division] || 1, l = (C.last || []).slice(-5), fm = l.length ? l.reduce((a, b) => a + b, 0) / l.length : 6.4;
   return Math.round(clubFans(c.rep) * .02 * (.25 + clamp(C.rel.fans, 0, 100) / 55) * clamp(1 + (fm - 6.5) * .18, .6, 1.5) + 700 * Math.exp((u.ovr - 52) * .17) + (t.g * 260 + t.a * 120 + t.n * 45) * k + (u.caps || 0) * 45000);
 }
 function playedOf(C) { return K().fixtures(C, { clubId: C.clubId, played: true }).filter(f => f.score); }
