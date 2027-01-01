@@ -36,3 +36,5 @@ Caimento da camisa por pose (`js/assets/player-cloth.js`): simulação de tecido
 
 ## Mocap Pack 5 (Anderson Rohr)
 21 movimentos de futebol (condução, embaixadinha, lateral, chutes, pênaltis, comemorações, goleiro, marcação e cartões), https://andersonrohr.gumroad.com/l/mocap_pack5. Uso pessoal e comercial em jogos; proibida a redistribuição avulsa. Por isso `js/assets/player-pack.js` fica fora do repositório; sem ele o jogo usa os movimentos antigos.
+
+- **Empréstimos dos jogadores** (`js/data/contratos.js`): páginas dos clubes na Wikipédia em inglês, dezembro de 2026, CC BY-SA 4.0, com adaptações. Fim de contrato: bases públicas derivadas do Transfermarkt (salimt/football-datasets e dcaribou/transfermarkt-datasets).

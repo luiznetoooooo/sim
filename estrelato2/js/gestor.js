@@ -51,10 +51,17 @@
   const PAPEL = { craque: ['Craque do time', 1.35, .9], titular: ['Titular', 1.12, .72], rodizio: ['Rodízio', 1, .42], reserva: ['Reserva', .86, .15], promessa: ['Promessa', .8, .12], base: ['Base', .5, 0] };
   const salBase = (C, r, div) => K().salarioDe(r[5], div || C.clubs[C.clubId].div);
   function papelDe(C, r) { const L = elenco(C).slice().sort((a, b) => b[5] - a[5]), i = L.indexOf(r); return r[4] <= 20 && i > 10 ? 'promessa' : i < 2 ? 'craque' : i < 12 ? 'titular' : i < 19 ? 'rodizio' : 'reserva'; }
+  /* contrato real (data/contratos.js): [fim, clube dono, nome do dono]; só vale enquanto o jogador está no clube de 2026 */
+  const real = (C, cid, r) => { const k = ((window.CONTRATOS || {})[cid] || {})[r[1]]; return k && (k.length > 1 ? C.season === 2026 : k[0] >= C.season) ? k : null; }, chute = (C, r) => C.season + (r[4] > 33 ? 0 : Math.floor(h01('ct' + r[0] + C.clubId) * 4));
+  function poeReal(C, r, e) { const k = real(C, C.clubId, r); if (!k) return; e.ate = k[0]; if (k.length > 1) { e.emp = k[1] || 'fora'; e.empN = k[2]; e.chegou = 2026; e.opc = arred(K().valor(r[5], r[4]) * 1.1); } }
+  function contratosReais(C) { // carreiras antigas: corrige só quem ainda está com o contrato inventado
+    const T = C.tec; if (T.ctR) return; T.ctR = 1; if (C.season !== 2026) return; for (const r of elenco(C)) { const e = T.p[r[0]]; if (e && !e.emp && !e.pago && e.ate === chute(C, r)) poeReal(C, r, e); }
+  }
+  Object.assign(G, { real, contratosReais });
   function ficha(C, r, o) { // cria ou devolve o estado do jogador no seu clube
     const T = C.tec, id = r[0]; let e = T.p[id]; if (e) return e; const pp = o && o.papel || papelDe(C, r), h = h01('ct' + id + C.clubId);
     e = T.p[id] = { papel: pp, sal: o && o.sal || arred(salBase(C, r) * (.8 + h * .4) * (r[4] < 21 ? .6 : 1)), ate: o && o.ate || C.season + (r[4] > 33 ? 0 : Math.floor(h * 4)), multa: 0, chegou: o && o.chegou || (C.season - Math.floor(h01('ch' + id) * 5)), conf: 50, fel: 60, forma: 0, ritmo: o && o.ritmo || 45, carga: 20, j: 0, tit: 0, min: 0, g: 0, a: 0, am: 0, vm: 0, nt: 0, mj: 0, ult: [], evo: 0 };
-    e.multa = arred(K().valor(r[5], r[4]) * (r[4] < 24 ? 3.2 : 2.2)); T.en[id] = T.en[id] == null ? 100 : T.en[id]; return e;
+    if (!o) poeReal(C, r, e); e.multa = arred(K().valor(r[5], r[4]) * (r[4] < 24 ? 3.2 : 2.2)); T.en[id] = T.en[id] == null ? 100 : T.en[id]; return e;
   }
   const media = e => e.j ? e.nt / e.j : 0;
   function limpa(C) { const ids = new Set(elenco(C).map(r => r[0]).concat(C.tec.base.sub.map(r => r[0]), C.tec.empr.map(x => x.r[0]))); for (const id in C.tec.p) if (!ids.has(id)) { delete C.tec.p[id]; delete C.tec.en[id]; } for (const r of elenco(C)) ficha(C, r); }
@@ -85,7 +92,7 @@
   function nova(o) {
     const C = K().newCareer({ name: '-', pos: 'ST', country: 'BRA', division: K().clubDiv(o.clubId), clubId: o.clubId }); parado(C); C.news = []; C.offers = []; C.talks = []; C.sobj = [];
     const og = ORIGEM[o.origem] || ORIGEM.estudioso;
-    C.tec = { v2: 1, nome: String(o.nome || 'Professor').trim().slice(0, 24) || 'Professor', app: o.app || null, origem: o.origem || 'estudioso', hab: Object.assign({}, og[2]), lic: 1, xp: 0, rep: 20, hoje: C.date, p: {}, en: {}, cx: [], uid: 0, hist: [], tit: [], v: 0, e: 0, d: 0, ult: [], prom: [], empr: [], com: {} };
+    C.tec = { v2: 1, ctR: 1, nome: String(o.nome || 'Professor').trim().slice(0, 24) || 'Professor', app: o.app || null, origem: o.origem || 'estudioso', hab: Object.assign({}, og[2]), lic: 1, xp: 0, rep: 20, hoje: C.date, p: {}, en: {}, cx: [], uid: 0, hist: [], tit: [], v: 0, e: 0, d: 0, ult: [], prom: [], empr: [], com: {} };
     assume(C); return C;
   }
   function parado(C) { Object.assign(C.user, { name: 'Técnico', age: 25, injury: { name: 'Técnico', until: '2999-12-31' } }); C.contract.until = 2999; C.loan = null; C.offers = []; C.talks = []; }

@@ -126,3 +126,9 @@ Exagero + ritmo 0.87 entraram em match.js/players3d.js/exagero.js. `apruma` limi
 Ordem: contratos e empréstimos reais; legado (aposentar e virar treinador); recordes, rankings, confrontos e ídolos; copas nacionais e supercopas; seleção da rodada e líderes de assistência; mudar de posição; vários espaços; empresário, bônus e patrocínio; lesão em jogo e banco; movimento e recepção; sub-17/sub-23, trocas, mosaicos, pré-temporada.
 
 - PEDIDO NOVO (01/01): contratos reais dos jogadores, no modo treinador (e onde aparecer): data de fim e EMPRÉSTIMO (clube dono + fim), não tudo como definitivo. Exemplo dado: Arthur no São Paulo está como definitivo, mas segundo o usuário é empréstimo que acaba no fim do ano (conferir na fonte). Europeus: usuário recomenda a base do FC 27; procurar conjunto público com licença/acesso permitido, sem furar recusas. Fim do empréstimo: jogador volta ao dono, com opção de negociar compra/renovar. Saves antigos: preencher sem quebrar.
+
+## Contratos reais (01/01, feito)
+- `js/data/contratos.js`: 1.052 empréstimos (dono e fim) e 4.087 fins de contrato. Demais jogadores continuam estimados (Série D, 2ª divisões e vários da Série C quase todos).
+- Fontes: Wikipédia (empréstimos; CC BY-SA 4.0), bases públicas derivadas do Transfermarkt (fim de contrato). A base FC 27 (mattabelhom, sem licença) só foi consultada: não tem contratos, nada dela entrou no jogo.
+- No fim de 2026 os emprestados voltam ao dono nos dois modos; sem espaço no dono, ficam em definitivo. Quem sobra no corte de elenco vai a outro clube do mesmo nível.
+- Opção de compra é calculada pelo jogo (valor x 1,1), não é a real.

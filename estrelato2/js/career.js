@@ -1064,6 +1064,7 @@ function endSeason(C) {
   // usuário envelhece
   C.season++; C.date = C.season + '-01-06'; u.age++; if (reg && T.avg >= 7.2) u.pot = Math.min(95, u.pot + (T.avg >= 7.6 ? 2 : 1)); else if (T.games < 8 && u.age > 21) u.pot = Math.max(u.ovr, u.pot - 1);
   if (u.age >= 31) { const f = u.age - 30; ['pace', 'physical', 'dribble'].forEach((k, i) => { u.attrs[k] = Math.max(20, u.attrs[k] - Math.round(rnd(.2, .7) * Math.min(5, f) * (i === 2 ? .5 : 1))); }); }
+  if (C.season === 2027) devolveEmprestados(C, me);
   refreshUser(C); evolveClubs(C, me);
   // contrato e empréstimo
   if (C.loan) { const back = C.loan.from, o = by[back].name; C.loan = null; C.clubId = back; C.user.num = freeNum(new Set(C.sq[back].map(p => p[2])), u.pos, u.num); C.rel = { coach: clamp(46 + (T.avg - 6.6) * 12, 30, 65), fans: 48, mates: 46 }; C.apps = Math.min(C.apps, 6); u.salary = C.contract.salary; N('mercado', `${u.name} volta ao ${o}`, 'Fim do empréstimo.'); }
@@ -1073,8 +1074,16 @@ function endSeason(C) {
   const pr = clamp(.35 + (T.avg - 6.8) * .6 + (C.wantOut ? .4 : 0), .1, 1); if (rand() < pr) genOffers(C, T.avg >= 7.2 ? 3 : ri(1, 2)); if (u.age < 24 && !C.loan && (C.rel.coach < 42 || C.starts0 < .3)) genOffers(C, 1, 'emprestimo'); C.offers.forEach(o => N('mercado', `${o.name} quer ${u.name}`, o.text));
   C.date = C.season + '-01-06'; res.newDivision = C.clubs[C.clubId].div; res.ovrTo = u.ovr; res.age = u.age; res.offers = C.offers.slice(); return res; // a pré-temporada fica em janeiro, com a janela aberta; os jogos anteriores ao do usuário rodam no próximo applyResult
 }
+/* Empréstimos reais de 2026 (data/contratos.js): no fim do ano cada jogador volta ao clube dono. O clube do treinador é tratado em gestor-negocios.js. */
+function devolveEmprestados(C, me) {
+  const D = (typeof window !== 'undefined' ? window : globalThis).CONTRATOS || {}, volta = [];
+  for (const cid in D) { if (!C.sq[cid] || (C.tec && cid === me)) continue; for (const n in D[cid]) { const k = D[cid][n]; if (k.length < 2) continue; const r = C.sq[cid].find(p => p[1] === n); if (!r) continue; if (k[1] && !C.sq[k[1]]) continue;
+    if (k[1] && !(C.tec && k[1] === me)) { const q = posOf(r); if (C.sq[k[1]].filter(p => posOf(p) === q && p[5] >= r[5]).length > (NEED[q] || 2)) continue; } // sem espaço no dono: fica em definitivo onde está
+    C.sq[cid] = C.sq[cid].filter(p => p !== r); if (!k[1]) continue; const L = C.sq[k[1]], u = new Set(L.map(p => p[2])); if (k[1] === me && !C.tec) u.add(C.user.num); r[2] = freeNum(u, posOf(r), r[2]); L.push(r); if (k[1] === me) volta.push(n); } }
+  if (C.tec) C.tec.voltaReal = volta; dirty(C);
+}
 function evolveClubs(C, me) {
-  const ids = Object.keys(C.clubs), pool = {};
+  const ids = Object.keys(C.clubs), pool = {}, sobra = [];
   for (const id of ids) { const c = C.clubs[id], keep = []; c.lv += (DIV_LEVEL[c.div] - c.lv) * .06; if (c.coach || rand() < .3) c.coach = rand() < .6 ? c.coach : nomeDe(DB().by[id].pais); c.f = rand() < .3 ? null : c.f;
     if (C.tec && id === me) { C.sq[id].forEach(p => { p[4]++; }); continue; }
     for (const p of C.sq[id]) { p[4]++; const a = p[4]; if ((a >= 40) || (a >= 35 && rand() < (a - 33) * .16)) continue;
@@ -1090,9 +1099,13 @@ function evolveClubs(C, me) {
       dirty(C, id); }
     // base: dois jovens por ano; dispensa excedentes
     const used = new Set(rows.map(p => p[2])); if (id === me) used.add(C.user.num); for (let j = 0; j < 2; j++) { const pos = pick(POSITIONS.filter(p => p !== 'LM' && p !== 'RM')), n = freeNum(used, pos); used.add(n); rows.push(genPlayer('g' + (C.uid++), pos, c.lv - ri(7, 13), ri(17, 19), n)); }
-    if (rows.length > 28) { const cnt = {}; rows.sort((a, b) => (b[5] + (b[4] < 22 ? 6 : 0)) - (a[5] + (a[4] < 22 ? 6 : 0))); C.sq[id] = rows.filter(p => { const q = posOf(p); cnt[q] = (cnt[q] || 0) + 1; return cnt[q] <= (NEED[q] || 2) + 1; }).slice(0, 30); }
+    if (rows.length > 28) { const cnt = {}; rows.sort((a, b) => (b[5] + (b[4] < 22 ? 6 : 0)) - (a[5] + (a[4] < 22 ? 6 : 0))); const fica = C.sq[id] = rows.filter(p => { const q = posOf(p); cnt[q] = (cnt[q] || 0) + 1; return cnt[q] <= (NEED[q] || 2) + 1; }).slice(0, 30), fs = new Set(fica); for (const p of rows) if (!fs.has(p) && !p[11] && p[0][0] !== 'g') sobra.push([p, id]); }
   }
+  // quem sobrou no corte procura um clube do mesmo nível em vez de sumir do jogo
+  sobra.sort((a, b) => b[0][5] - a[0][5]); const pv = ids.map(i => [C.clubs[i].lv, i]).sort((a, b) => a[0] - b[0]);
+  for (const [p, de] of sobra) { const q = posOf(p), L = pv.filter(x => Math.abs(x[0] - p[5]) <= 6), i0 = Math.floor(rand() * L.length); for (let t = 0; t < L.length; t++) { const id = L[(i0 + t) % L.length][1], sq = C.sq[id]; if (id === de || (C.tec && id === me) || sq.length >= 30 || sq.filter(x => posOf(x) === q).length > (NEED[q] || 2)) continue; const u = new Set(sq.map(x => x[2])); if (id === me) u.add(C.user.num); p[2] = freeNum(u, q, p[2]); sq.push(p); break; } }
   for (const id of ids) { if (C.tec && id === me) continue; fillSquad(C, C.sq[id], id, C.clubs[id].lv - 1); if (!DIVS.includes(C.clubs[id].div)) batiza(C, id); } dirty(C); rt(C).attrs = {};
+  for (const id of ids) { const u = new Set(); for (const p of C.sq[id]) { if (u.has(p[2])) p[2] = freeNum(new Set(C.sq[id].map(x => x[2])), posOf(p)); u.add(p[2]); } }
   // o número do usuário não pode duplicar
   const own = C.sq[C.clubId].find(p => p[2] === C.user.num); if (own) own[2] = freeNum(new Set(C.sq[C.clubId].map(p => p[2])), posOf(own));
 }
