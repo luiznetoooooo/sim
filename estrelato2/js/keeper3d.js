@@ -261,6 +261,14 @@
     else return;
     giro(q, 0, 0, 0, 1, gx * l); P0.h[1] += h;
   }
+  // Cabeceio: os braços sobem dobrados na impulsão, puxam para trás na hora da testada e descem abertos na queda
+  function cabeceio(P0, a) {
+    var f = a.t / a.dur, e = sm(f / 0.1) * (1 - sm((f - 0.78) / 0.22)), up = sm(f / 0.3), px = sm((f - 0.34) / 0.15), q = P0.q, i, cai = sm((f - 0.62) / 0.25);
+    var nx = (a.v || 0) * 0.12; for (i = 7; i < 14; i++) if (i !== 9 && i !== 10 && i !== 13) reta(q, i, 0.9 * e);
+    var fr = 1.25 * up * (1 - px) - 1.15 * px * (1 - cai), ab = 0.35 * up + 0.5 * px, db = 1.25 * up - 0.1 * px - 0.7 * cai;
+    braco(q, 1, ab, fr, db, e); braco(q, -1, ab + nx, fr * 0.88, db + 0.15, e);
+    giro(q, 1, 1, 0, 0, (-0.12 * up * (1 - px) + 0.02 * px * (1 - cai)) * e); giro(q, 4, 1, 0, 0, (-0.2 * up * (1 - px) + 0.05 * px * (1 - cai)) * e);
+  }
   function tropeco(P0, a) {
     var f = a.t / a.dur, w = sm(f / 0.25) * (1 - sm((f - 0.5) / 0.5)), q = P0.q, o = Math.sin(f * 9) * 0.35;
     giro(q, 1, 1, 0, 0, 0.42 * w); giro(q, 2, 1, 0, 0, 0.22 * w); giro(q, 1, 0, 0, 1, o * 0.4 * w); giro(q, 5, 1, 0, 0, -0.3 * w);
@@ -328,5 +336,5 @@
     giro(q, 7, 0, 0, 1, 0.5 * D.s); giro(q, 11, 0, 0, 1, -0.5 * D.s);
     if (D.w > 0.02) pe2(q, P0.h, J, par, D.f < 0 ? 14 : 18, [D.x, D.y, D.z], D.w, 0, a && a.name === 'elastico' ? 0.35 : -0.22 * D.w, 0.965);
   }
-  window.Keeper3D = { bracos: bracos, rente: rente, drible: drible, DRIB: DRIB, queda: queda, tropeco: tropeco, batida: batida, protege: protege, toque: toque, sola: sola, finca: finca, pose: pose, reach: reach, phase: phase, OWN: OWN };
+  window.Keeper3D = { bracos: bracos, rente: rente, drible: drible, DRIB: DRIB, queda: queda, tropeco: tropeco, cabeceio: cabeceio, batida: batida, protege: protege, toque: toque, sola: sola, finca: finca, pose: pose, reach: reach, phase: phase, OWN: OWN };
 })();

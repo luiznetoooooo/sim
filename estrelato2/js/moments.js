@@ -3,12 +3,30 @@
 const Moments = (() => {
 'use strict';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), hyp = Math.hypot;
-const MAX = 11, GAP = 3.5;                                  // teto de lances e folga mínima entre eles, em minutos de jogo
+const GAP = 3.5;                                            // folga mínima entre os lances, em minutos de jogo
+// Lances por jogo entre times iguais, por dificuldade: a favor (para um atacante) e contra (para um zagueiro)
+const FAVOR = [8.2, 7, 5.8, 4.8, 4], CONTRA = [3, 3.6, 4.2, 4.8, 5.4];
 // Quanto cada posição participa do ataque e da defesa
 const ROLE = { CB: [.35, 1], LB: [.6, .85], RB: [.6, .85], CDM: [.65, .85], CM: [.85, .55], CAM: [1, .15], LM: [.95, .4], RM: [.95, .4], LW: [1, .15], RW: [1, .15], ST: [1, 0], CF: [1, 0], GK: [0, 0] };
 
-function core(m) {
-  const S = { live: false, n: 0, last: -2, cur: null, idle: 0 };
+// Quanto jogo cada lado deve criar: força dos onze, fase dos times, mando e dificuldade, com um tempero do dia
+function previsao(m, ctx) {
+  const t = m.userTeam, T = ctx && [ctx.home, ctx.away], media = q => { const L = (q && q.lineup || []).map(p => p.ovr || (p.attrs && Engine.overallOf ? Engine.overallOf(p.pos, p.attrs) : 65)); return L.length ? L.reduce((a, b) => a + b, 0) / L.length : 65; };
+  const dif = T ? clamp(media(T[t]) - media(T[1 - t]), -16, 16) : 0, F = ctx && ctx.fase || [0, 0], fase = clamp((F[t] || 0) - (F[1 - t] || 0), -2, 2), nv = m.difficulty, u = m.userPlayer, [A, D] = ROLE[u && u.pos] || [1, .3];
+  const k = dif * .05 + fase * .13 + (t ? -.05 : .05), dia = () => .78 + m.rng() * .44;
+  return { dif, fase, k, ataque: clamp(FAVOR[nv] * Math.exp(k) * (.4 + .6 * A) * dia(), 1.5, 10), defesa: clamp(CONTRA[nv] * Math.exp(-k) * D * dia(), 0, 8), aperto: clamp(nv * .2 - k * .45 + .05, 0, 1) };
+}
+
+function core(m, ctx) {
+  m.calmo = 1.3;                                            // a parte corrida: menos gols fáceis e quem goleia tira o pé
+  const S = { live: false, n: 0, na: 0, nd: 0, last: -2, cur: null, idle: 0, prev: null };
+  const prev = () => S.prev || (S.prev = previsao(m, ctx));
+  // Quantos lances ainda cabem de cada lado até aqui. Goleada esfria: quem está atrás se fecha e quem está na frente tira o pé
+  function cabe(def) {
+    const P = prev(), u = m.userPlayer, t = u ? u.team : 0, sg = m.score[t] - m.score[1 - t], q = def ? P.defesa : P.ataque, frio = def ? 1 : sg >= 3 ? Math.pow(.45, sg - 2) : 1, feitos = def ? S.nd : S.na;
+    if (S.sg3 !== (frio < 1)) { S.sg3 = frio < 1; S.b0 = S.na; S.m0 = m.minute; }
+    return frio < 1 ? q * frio * Math.max(0, 90 - S.m0) / 90 - (S.na - S.b0) : q - feitos;
+  }
   const me = () => (m.userPlayer && m.userPlayer.onPitch && !m.userPlayer.gone ? m.userPlayer : null);
   const nick = p => (p ? p.ref.name : '');
 
@@ -48,24 +66,26 @@ function core(m) {
     return null;
   }
   function check() {                                         // chamado a cada passo acelerado
-    if (S.live || S.n >= MAX) { if (S.n < MAX || S.live) return null; const s = look(); return s && s.q > 5 ? s : null; }
-    const s = look(); if (!s) return S.n < MAX - 2 ? plan() : null;
+    if (S.live) return null;
+    const s = look(); if (!s) return plan();
     if (s.q > 5) return s;
-    const gap = m.minute - S.last; if (gap < GAP) return null;
-    return s.q > 1.02 - (gap - GAP) * .07 ? s : null;       // quanto mais tempo sem lance, menos exigente
+    const P = prev(), r = cabe(s.side === 'defesa'), falta = Math.max(4, 90 - m.minute); if (r < .5) return null;
+    const gap = m.minute - S.last, passo = clamp(falta / (Math.max(0, cabe(false)) + Math.max(0, cabe(true)) + .3), GAP, 30); if (gap < Math.max(GAP, passo * .5)) return null;
+    return s.q > 1.02 - (gap - passo * .5) * .06 ? s : null;       // quanto mais tempo sem lance, menos exigente
   }
   // Muito tempo sem lance: prepara um, aproveitando a posição real dos times naquele instante
   function plan() {
     const u = me(), gap = m.minute - S.last, half = m.half === 1 ? 45 : 90;
     if (!u || m.phase !== 'play' || m.ball.held || m.ball.shot || half - m.minute < 1.5) return null;
-    const [A, D] = ROLE[u.pos] || [1, .3]; if (!A && !D) return null;
-    if (!S.wait) { S.wait = 6 + m.rng() * 4; S.def = m.rng() < D / (A + D); }
+    const a = Math.max(0, cabe(false)), d = Math.max(0, cabe(true)); if (a < .5 && d < .5) return null;
+    if (!S.wait || S.def && d < .5 || !S.def && a < .5) { S.wait = Math.max(5, (90 - m.minute) / (a + d + .3) * (.75 + m.rng() * .5)); S.def = a < .5 || d >= .5 && m.rng() < d / (a + d); }
     if (gap < S.wait) return null;
     const o = m.ball.owner;                                  // espera o time certo ter a bola, para o corte fazer sentido
     return o && (o.team !== u.team) === S.def || gap > S.wait + 4 ? build(S.def) : null;
   }
   function build(def) {
     const u = me(), d = m.tm[u.team].dir, rn = (a, b) => a + (b - a) * m.rng(), nm = nick(u); S.wait = 0;
+    const ap = prev().aperto, longe = ap * 7;                // jogo difícil: a jogada nasce mais longe e com marcação em cima
     const field = t => m.players.filter(p => p.onPitch && p.team === t && p.line !== 'G' && p !== u);
     if (def) {
       const foe = field(1 - u.team).sort((a, b) => a.x * d - b.x * d + (Math.abs(a.z - u.z) - Math.abs(b.z - u.z)) * .5)[0]; if (!foe) return null;
@@ -74,19 +94,21 @@ function core(m) {
       return { q: 2, kind: 'defesa', side: 'defesa', foe: nick(foe), text: `${nick(foe)} parte para cima de ${nm}`, tip: 'Feche o caminho do gol e desarme' };
     }
     const mates = field(u.team), side = u.z >= 0 ? 1 : -1;
+    // um marcador fecha o caminho do gol e outro cobre, tanto mais perto quanto mais apertado o jogo
+    const marca = (bu, z, n) => { const gx = 52.5 - bu, l = hyp(gx, z) || 1, ux = gx / l, uz = -z / l, L = field(1 - u.team).filter(p => p.line !== 'A').sort((a, b) => hyp(a.x * d - bu, a.z - z) - hyp(b.x * d - bu, b.z - z)); return L.slice(0, n).map((p, i) => { const e = Math.min(l - 7, i ? 8 - ap * 2 : 7.5 - ap * 4.2), sg = (i ? -1 : 1) * (m.rng() < .5 ? -1 : 1) * (i ? 3.2 : .9); return [p, (bu + ux * e) * d, z + uz * e + sg, -ux * d, -uz]; }); };
     if ((ROLE[u.pos] || [1])[0] >= .8 && mates.length && m.rng() < .35) {                                       // jogada pela ponta
-      const w = mates.sort((a, b) => Math.abs(b.z) - Math.abs(a.z) + (b.x - a.x) * d * .4)[0], sg = w.z >= 0 ? 1 : -1, bu = rn(33, 39);
-      Engine.stage(m, w, u.team, bu - w.x * d, [[w, bu * d, sg * rn(19, 25), d, -sg * .5], [u, rn(34, 38) * d, -sg * rn(0, 6), d, sg]]);
+      const w = mates.sort((a, b) => Math.abs(b.z) - Math.abs(a.z) + (b.x - a.x) * d * .4)[0], sg = w.z >= 0 ? 1 : -1, bu = rn(33, 39) - longe * .5, xu = rn(34, 38) - longe * .5, zu = -sg * rn(0, 6);
+      Engine.stage(m, w, u.team, bu - w.x * d, [[w, bu * d, sg * rn(19, 25), d, -sg * .5], [u, xu * d, zu, d, sg], ...marca(xu, zu, ap > .35 ? 2 : 1)]);
       return { q: 2, kind: 'apoio', side: 'ataque', text: `${nick(w)} chega à linha de fundo. ${nm} pede na área`, tip: 'Peça a bola e ache espaço' };
     }
     if ((ROLE[u.pos] || [1])[0] >= .55 && mates.length && m.rng() < .42) {                                      // infiltração: o companheiro carrega e serve na corrida
-      const w = mates.sort((a, b) => hyp(a.x - u.x, a.z - u.z) - hyp(b.x - u.x, b.z - u.z))[Math.min(1, mates.length - 1)], bu = rn(19, 26), z = clamp(w.z, -14, 14), sg = z > 4 ? -1 : z < -4 ? 1 : side;
+      const w = mates.sort((a, b) => hyp(a.x - u.x, a.z - u.z) - hyp(b.x - u.x, b.z - u.z))[Math.min(1, mates.length - 1)], bu = rn(19, 26) - longe * .6, z = clamp(w.z, -14, 14), sg = z > 4 ? -1 : z < -4 ? 1 : side;
       Engine.stage(m, w, u.team, bu - w.x * d, [[w, bu * d, z, d, sg * .3], [u, (bu + rn(3, 7)) * d, z + sg * rn(8, 12), d, -sg * .2]]);
       const off = Math.max(Engine.offsideU(m, u.team), bu); if (u.x * d > off - .6) u.x = (off - .6) * d;
       return { q: 2, kind: 'apoio', tipo: 'infiltra', side: 'ataque', text: `${nick(w)} tem a bola e procura ${nm} na corrida`, tip: 'Ataque o espaço' };
     }
-    const bu = rn(19, 30), z = clamp(Math.abs(u.z) * side, -22, 22);
-    Engine.stage(m, u, u.team, bu - u.x * d, [[u, bu * d, z, d * (52.5 - bu), -z]]);
+    const bu = rn(19, 30) - longe, z = clamp(Math.abs(u.z) * side, -22, 22);
+    Engine.stage(m, u, u.team, bu - u.x * d, [[u, bu * d, z, d * (52.5 - bu), -z], ...marca(bu, z, ap > .2 ? 2 : 1)]);
     return { q: 2, kind: 'posse', side: 'ataque', text: bu > 25 ? `${nm} recebe perto da área` : `${nm} parte com a bola no ataque`, tip: 'Avance, passe ou arrisque' };
   }
   // O que o cartão do lance mostra: tipo de chance, objetivo, papel, quem passa e os pontos marcados no gramado
@@ -116,7 +138,7 @@ function core(m) {
   }
   function begin(s) {
     const u = me(); s.t = 0; s.g = m.score.slice(); s.lost = 0; s.won = 0; s.team = u.team; s.t0 = m.t; s.tk = u.st.tackles; s.sh = u.st.shots; s.as = u.st.assists; s.gl = u.st.goals; s.min = Math.floor(m.minute); s.touched = false; s.log = m.log.length; if (s.kind === 'passe') Engine.afina(m); guia(s, u);      // ainda fora da tela: a bola passa a ir para o ponto futuro
-    S.cur = s; S.live = true; S.n++; return s;
+    S.cur = s; S.live = true; S.n++; if (s.side === 'defesa') S.nd++; else S.na++; m.rigor = s.side === 'defesa' ? 0 : prev().aperto; return s;
   }
   function done(dt) {                                        // true quando a jogada terminou
     const s = S.cur, u = me(), b = m.ball; if (!s) return true;
@@ -130,7 +152,7 @@ function core(m) {
       const r = m.restart; if (r && r.team === u.team && r.kind === 'penalty' && r.taker !== u && !r.pedido) { r.pedido = 1; Engine.setTaker(m, u); }      // pênalti no lance: a bola é do usuário
       if (r && r.taker === u && !r.visto) { r.visto = 1; s.t = Math.min(s.t, 6); s.side = 'ataque'; s.lost = 0; }
       const keep = r && r.team === u.team && (r.kind === 'penalty' || r.taker === u && (bu > 16 || r.vitima === u) || r.kind === 'corner' && u.x * d > 20) || s.kind === 'defesa' && r && r.team !== u.team && r.kind === 'penalty';
-      if (keep && s.t < 45) { s.dead = 0; return false; }
+      if (keep && (s.t < 45 || r.userTakes)) { s.dead = 0; return false; }
       s.dead = (s.dead || 0) + dt; return s.dead > 1;
     }
     s.dead = 0;
@@ -149,7 +171,7 @@ function core(m) {
     return s.t > 26 && !(bu < -30) || s.t > 40;
   }
   function end() {
-    const s = S.cur, p = m.userPlayer; m.promessa = null; S.live = false; S.cur = null; S.last = m.minute; if (!s) return null;
+    const s = S.cur, p = m.userPlayer; m.promessa = null; m.rigor = 0; S.live = false; S.cur = null; S.last = m.minute; if (!s) return null;
     const nm = nick(p), gol = m.score[s.team] > s.g[s.team], sofreu = m.score[1 - s.team] > s.g[1 - s.team], st = p.st;
     const shot = m.log.slice(s.log).reverse().find(e => e.type === 'shot' && e.id === p.ref.id);
     let r;
@@ -160,7 +182,7 @@ function core(m) {
     else r = s.lost > 0 ? ['A defesa ficou com a bola', 'ruim'] : ['A jogada não deu em gol', ''];
     return { text: r[0], tone: r[1], minute: Math.floor(m.minute) };
   }
-  return { S, look, check, begin, done, end };
+  return { S, look, check, begin, done, end, prev };
 }
 
 /* ---------- Tela de narração ---------- */
@@ -171,7 +193,7 @@ const SPEEDS = [1, 2, 4];
 const LER = 1.7, PASSO = .6;                                 // tempo de leitura do cartão e de cada número da contagem
 
 function mount(root, o) {                                    // o: {m, home, away, kit:[..], onPause, onFinish, speed}
-  const m = o.m, C = core(m), teams = [o.home, o.away], host = root.querySelector('.hud') || root;
+  const m = o.m, C = core(m, o), teams = [o.home, o.away], host = root.querySelector('.hud') || root;
   const col = t => { const k = t.kit || {}; return [k.shirt || '#eee', k.shirt2 || k.shirt || '#888']; };
   const chip = t => `<i class="mo-chip" style="--a:${esc(col(t)[0])};--b:${esc(col(t)[1])}"></i>`;
   const box = document.createElement('section'); box.className = 'mo'; box.hidden = true; box.setAttribute('aria-label', 'Melhores momentos');
@@ -250,7 +272,7 @@ function mount(root, o) {                                    // o: {m, home, awa
   const api = {
     core: C, box, get live() { return C.S.live; }, get prep() { return !!conta; },
     show() {
-      box.hidden = false; limpa(); logI = Math.max(logI, 0); wait = .5; if (first) { first = false; line(0, `Bola rolando para ${o.home.name} e ${o.away.name}`, 'mark'); }
+      box.hidden = false; limpa(); logI = Math.max(logI, 0); wait = .5; if (first) { first = false; line(0, `Bola rolando para ${o.home.name} e ${o.away.name}`, 'mark'); const P = C.prev(), t = m.userTeam, a = teams[t].name, b = teams[1 - t].name; line(0, P.aperto > .75 ? `Jogo duro: ${b} marca forte e as chances serão poucas` : P.k > .3 ? `${a} chega melhor e deve criar mais` : P.k < -.25 ? `${b} é favorito. Cada chance vai valer muito` : 'Duelo equilibrado: aproveite cada chance', 'dim'); }
       info(); pitch();
     },
     hide() { box.hidden = true; limpa(); },
@@ -324,7 +346,7 @@ function mount(root, o) {                                    // o: {m, home, awa
   function read0() { for (; logI < m.log.length; logI++) { const e = m.log[logI]; if (e.type === 'yellow' || e.type === 'red' || e.type === 'sub') line(e.minute, e.text, '', e.team); } }
   return api;
 }
-return { core, mount, MAX };
+return { core, mount };
 })();
 if (typeof window !== 'undefined') window.Moments = Moments;
 if (typeof module !== 'undefined' && module.exports) module.exports = Moments;

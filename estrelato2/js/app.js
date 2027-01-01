@@ -630,6 +630,8 @@ function myForm(id) {
   return safe(() => mod.Career.fixtures(S.C, { clubId: id }), [], 'forma').map(fx).filter(f => f.played && f.score).slice(-5)
     .map(f => { const d = (f.score[0] - f.score[1]) * (f.h === id ? 1 : -1); return d > 0 ? 'V' : d < 0 ? 'D' : 'E'; });
 }
+// fase de -1 (só derrotas) a 1 (só vitórias) nos últimos cinco jogos; pesa nos melhores momentos
+const faseDe = id => { const l = myForm(id); return l.length < 2 ? 0 : l.reduce((a, r) => a + (r === 'V' ? 1 : r === 'D' ? -1 : 0), 0) / l.length; };
 function tablePos(id) { const i = tableRows(S.C.division || (club(S.C.clubId).division)).findIndex(r => (r.clubId || r.id) === id); return i < 0 ? 0 : i + 1; }
 act.go = v => { const [t, s] = v.split(':'); S.tab = t; S.sub[t] = s; hub(); };
 /* entrevista em cena (js/interview.js): responde todas as perguntas de imprensa pendentes e depois segue o fluxo */
@@ -734,7 +736,7 @@ function fimCopa(f, res) {
   K.msg = `<b>${esc(f.homeName)} ${res.score[0]}${TX}${res.score[1]} ${esc(f.awayName)}</b>${so ? ` (${so[0]} a ${so[1]} nos pênaltis)` : ''}<br>${rep.rating != null ? `Sua nota: ${String(rep.rating).replace('.', ',')}. ` : ''}${f.phase !== 'grupos' ? (w ? (f.phase === 'final' ? 'O título é seu!' : 'Você avançou.') : 'Você foi eliminado.') : w ? 'Vitória.' : a === b ? 'Empate.' : 'Derrota.'}`; if (f.phase !== 'grupos') K.tab = 'ko'; K.grp = null;
   guardaCopa(); vCopa();
 }
-act.csim = () => { const f = mod.Career.nextFixture(K.C), r = safe(() => mod.Career.simulateMatch(K.C, f), null, 'copaSim'); if (r) fimCopa(f, r); };
+act.csim = () => { const f = mod.Career.nextFixture(K.C), r = safe(() => mod.Career.simulateMatch(K.C, f, { dif: settings().difficulty }), null, 'copaSim'); if (r) fimCopa(f, r); };
 act.cmom = () => act.cplay({ highlights: true });
 act.cplay = async o => {
   if (playing) return; playing = true; const f = mod.Career.nextFixture(K.C); let out = null;
@@ -1049,7 +1051,7 @@ async function jornal(c, next) {
   try { let u = fotos.get(id); if (!u && window.Historia && Historia.foto && window.Players3D) { u = await Historia.foto({ ref: Object.assign({}, S.C.user, { num: c.num }), kit: kitOf(k), clube: k.name, humor: c.h, low: settings().quality === 'baixa' }); fotos.set(id, u); } if (u) { im.src = u; im.classList.add('ok'); } } catch (e) { errors.push('jornal ' + e.message); }
 }
 act.capa = i => { const c = (S.C.capas || [])[+i]; if (!c) return; closeSheet(); jornal(c, () => { hub(); act.cel('capas'); }); };
-act.sim = () => { const f = S.fix, r = safe(() => mod.Career.simulateMatch(S.C, f.raw), null, 'simulateMatch'); if (!r) return toast('A simulação falhou. Tente de novo.'); finish(r); };
+act.sim = () => { const f = S.fix, r = safe(() => mod.Career.simulateMatch(S.C, f.raw, { fase: [f.h, f.a].map(faseDe), dif: settings().difficulty }), null, 'simulateMatch'); if (!r) return toast('A simulação falhou. Tente de novo.'); finish(r); };
 let playing = false;
 act.moments = () => act.play({ highlights: true });          // só os lances do usuário (js/moments.js)
 act.play = async extra => {
@@ -1057,7 +1059,7 @@ act.play = async extra => {
   const ex = exDeHoje(); if (ex && !ex.visto && window.Historia && settings().scenes !== 'nenhuma') { ex.visto = 1; S.C.hist.lei = null; return historia(() => { ex.op = S.C.hist.lei; ex.fx = S.fix.raw.id; act.play(extra); }, 'lei', { pas: ex, exNome: club(ex.id).name, exKit: kitOf(club(ex.id)) }); }
   if (window.Historia && S.C.hist && S.C.apps && S.fix && S.fix.raw && !S.C.user.injury && /^Final\b/i.test(S.fix.raw.label || '') && !(S.C.hist.vesperas || []).includes(S.fix.raw.competition) && settings().scenes !== 'nenhuma') { (S.C.hist.vesperas = S.C.hist.vesperas || []).push(S.fix.raw.competition); return historia(() => act.play(extra), 'vespera'); }
   if (window.Historia && S.C && !S.C.apps && S.C.hist && !S.C.hist.estreia && settings().scenes !== 'nenhuma' && !(S.fix && S.fix.raw && S.fix.raw.sel)) { S.C.hist.estreia = 1; return historia(() => act.play(extra), 'estreia'); } playing = true;
-  const f = S.fix, cA = club(f.h), cB = club(f.a), args = Object.assign({}, S.spec, { classico: !!(cA.city && cA.city === cB.city), semFesta: !!(ex && ex.fx === f.raw.id && ex.op === 'respeito'), settings: settings(), highlights: !!(extra && extra.highlights) });
+  const f = S.fix, cA = club(f.h), cB = club(f.a), args = Object.assign({}, S.spec, { fase: [f.h, f.a].map(faseDe), classico: !!(cA.city && cA.city === cB.city), semFesta: !!(ex && ex.fx === f.raw.id && ex.op === 'respeito'), settings: settings(), highlights: !!(extra && extra.highlights) });
   await cortina(() => { hero.drop(); app().classList.add('off'); inMatch = true; layout(); });
   let out = null, err = null;
   try { out = await mod.Match.start(args); } catch (e) { err = e; errors.push('match ' + (e && e.message)); if (window.console) console.error(e); }

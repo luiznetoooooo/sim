@@ -1,0 +1,33 @@
+/* Mapa do centro de treinamento (js/gestor-mapa.js) */
+#app .gs .g-casa { flex: none; display: flex; align-items: center; gap: .8rem; height: 4.4rem; padding: 0 1.2rem 0 .8rem; margin-left: -.6rem; background: var(--gold); color: var(--on); font-size: 1.5rem; font-weight: 850; font-stretch: 74%; }
+#app .g-casa svg { width: 2.2rem; height: 2.2rem; }
+#app .g-tt button { display: flex; align-items: center; gap: .8rem; max-width: 100%; min-height: 4.4rem; color: inherit; text-align: left; } #app .g-tt button > svg { flex: none; width: 1.8rem; height: 1.8rem; } #app .g-tt h1 { min-width: 0; }
+#app .g-cb { flex: none; } #app .gs .g-cb .kit, #app .gs .g-cb svg { width: 4.4rem; height: 4.4rem; }
+#app .gs .g-mi.g-inicio { display: flex; flex-direction: column; padding: 0; gap: 0; overflow: hidden; }
+#app .g-mapa { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #1f8a45; }
+#app .g-ceu { position: absolute; inset: 0; width: 100%; height: 100%; }
+#app .g-mapa.zoom { transform: scale(2.1); opacity: 0; transition: transform .28s cubic-bezier(.5,0,.8,.5), opacity .14s linear .14s; }
+#app .gs .g-pr { position: absolute; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; padding: 0; color: var(--on); -webkit-tap-highlight-color: transparent; }
+#app .g-pr > svg { display: block; width: 100%; height: auto; overflow: visible; transition: transform .12s; transform-origin: 50% 100%; }
+#app .g-pr:active > svg { transform: scale(1.06, .95); }
+#app .g-pr > span { position: relative; margin-top: -1.1rem; display: flex; align-items: baseline; gap: .7rem; padding: .35rem 1rem .45rem; background: #fbf7ea; border: .25rem solid #0b0c09; white-space: nowrap; }
+#app .g-pr b { font-size: 1.75rem; line-height: 1.1; font-weight: 900; font-stretch: 70%; } #app .gs .g-pr small { color: #2c4a39; font-size: 1.3rem; font-weight: 650; }
+#app .g-pr.av > span { background: var(--gold); } #app .gs .g-pr.av small { color: #0b0c09; }
+#app .g-pr.av > span::after { content: '!'; position: absolute; top: -1.3rem; right: -1rem; width: 2.2rem; height: 2.2rem; border: .25rem solid #0b0c09; border-radius: 50%; background: #d9472b; color: #fff; font: 900 1.4rem/1.7rem var(--font); text-align: center; }
+#app .gs .g-pr:focus-visible { outline: none; } #app .g-pr:focus-visible > span { outline: .3rem solid #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  #app .g-pr .aviao { animation: gAviao 7s ease-in-out infinite; } #app .g-pr.festa > svg { animation: gFesta 1.1s ease-in-out infinite; }
+  @keyframes gAviao { 50% { transform: translate(14px, -9px); } } @keyframes gFesta { 50% { transform: scale(1.03, .98); } }
+}
+#app .g-pe2 { flex: none; display: grid; grid-template-columns: minmax(0,1.15fr) auto minmax(0,1fr); align-items: stretch; height: 7.6rem; background: #04301a; border-top: .4rem solid #0b0c09; }
+#app .gs .g-pj, #app .gs .g-cel { display: flex; align-items: center; gap: 1rem; padding: 0 1.4rem; text-align: left; min-width: 0; color: var(--ink); } #app .gs .g-pj .kit { width: 4.6rem; height: 4.6rem; }
+#app .g-pe2 button > span { flex: 1; min-width: 0; display: flex; flex-direction: column; } #app .g-pe2 button b { font-size: 1.9rem; font-weight: 850; font-stretch: 70%; line-height: 1.2; }
+#app .g-pj em { flex: none; font: 900 1.9rem/1 var(--font); font-stretch: 66%; color: var(--gold); }
+#app .g-sm2 { display: flex; } #app .g-sm2 li { width: 4.7rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; } #app .g-sm2 b { font-size: 1.9rem; font-weight: 850; font-stretch: 66%; line-height: 1.37; } #app .g-sm2 .hj { background: rgba(255,255,255,.16); } #app .g-sm2 .jg { background: var(--gold); } #app .gs .g-sm2 .jg small { color: var(--on); }
+#app .gs .g-cel { background: #fbf7ea; color: var(--on); } #app .gs .g-cel small { color: #2c4a39; } #app .g-cel > svg { flex: none; width: 2.6rem; height: 2.6rem; }
+#app .g-cel em { flex: none; min-width: 2.8rem; height: 2.8rem; padding: 0 .6rem; border-radius: 1.4rem; background: #d9472b; color: #fff; font: 850 1.5rem/2.8rem var(--font); text-align: center; }
+#app .g-ira { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: .8rem; margin: 1rem 0; } #app .g-ira button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .4rem; min-height: 9rem; padding: .6rem; background: rgba(255,255,255,.08); color: inherit; } #app .g-ira button.eu { box-shadow: inset 0 0 0 .3rem var(--gold); } #app .g-ira svg { height: 6rem; width: auto; max-width: 100%; } #app .g-ira b { font-size: 1.5rem; font-weight: 800; font-stretch: 72%; }
+.baixo #app .g-pe2 { height: 5.4rem; border-top-width: .3rem; } .baixo #app .g-sm2 li { width: 3.9rem; gap: 0; } .baixo #app .g-sm2 b { font-size: 1.6rem; } .baixo #app .gs .g-sm2 .kit { width: 2.2rem; height: 2.2rem; } .baixo #app .gs .g-pj .kit { width: 3.6rem; height: 3.6rem; } .baixo #app .g-pe2 button b { font-size: 1.6rem; } .baixo #app .g-pj em { font-size: 1.6rem; }
+.baixo #app .g-pr > span { padding: .15rem .6rem .2rem; gap: .5rem; border-width: .2rem; margin-top: -.9rem; } .baixo #app .g-pr b { font-size: 1.5rem; } .baixo #app .gs .g-pr small { font-size: 1.15rem; }
+.baixo #app .gs .g-casa { height: 4rem; } .baixo #app .gs .g-cb svg { width: 3.6rem; height: 3.6rem; } .baixo #app .g-ira button { min-height: 7rem; } .baixo #app .g-ira svg { height: 4.4rem; }
+#app .g-casa em { min-width: 2rem; height: 2rem; padding: 0 .5rem; border-radius: 1rem; background: #d9472b; color: #fff; font: 850 1.2rem/2rem var(--font); text-align: center; }

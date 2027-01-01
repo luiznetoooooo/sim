@@ -204,3 +204,6 @@
 .m-fkbar .ef { width: calc(110 * var(--u)); height: calc(8 * var(--u)); margin: 0 auto calc(6 * var(--u)); } .m-fkbar .ef i { position: absolute; top: 50%; left: 50%; width: calc(13 * var(--u)); height: calc(13 * var(--u)); margin: calc(-6.5 * var(--u)); border-radius: 50%; background: #fff; }
 .m-fkbar .ef b { position: absolute; left: 0; right: 0; bottom: 100%; text-align: center; padding-bottom: calc(4 * var(--u)); text-shadow: 0 1px 4px rgba(4, 30, 17, .8); }
 .hud.na-falta .m-take { bottom: auto; top: calc(var(--st) + 46 * var(--u)); }
+/* Bola parada: a dica fica no alto, longe da bola; durante o cartão do lance, só o cartão aparece */
+.hud.no-penalti .m-take { bottom: auto; top: calc(var(--st) + 46 * var(--u)); } .hud.no-penalti .m-radar, .hud.preparo .m-take { display: none; }
+.hud.preparo.na-falta .m-fk, .hud.preparo.na-falta .m-fkbar, .hud.preparo .m-aimdot { opacity: 0 !important; }

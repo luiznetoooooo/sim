@@ -101,3 +101,9 @@ Exagero + ritmo 0.87 entraram em match.js/players3d.js/exagero.js. `apruma` limi
 - Cenas: `topo()` em historia.js abaixa o quadro quando o cabelo seria cortado.
 - Falta ouvir do usuário: ritmo da partida, dificuldade das finanças e cenas preferidas. Nada foi testado em iPad real.
 - Pendente conhecido: medalha do Sub-20 não aparece; quem não gasta no modo treinador acumula caixa.
+
+## 01/01: balanceamento, bola parada e mapa do CT
+- Melhores momentos: número e qualidade das chances dependem da força dos dois times, da fase (últimos 5 jogos), do mando e da dificuldade (`previsao` em moments.js). Simulação rápida usa fase e dificuldade e evita goleadas absurdas.
+- Bola parada: nada é cobrado sozinho quando é do usuário (pênalti, falta perigosa, escanteio); `setLive` passa a cobrança ao usuário; o cobrador já nasce no lugar (`espera`); câmera fixa de pênalti atrás da bola.
+- Perna ruim: usada quando a bola está do lado dela, com menos força e precisão. Cabeceio com braços. Roda, capitães e palmas refeitos.
+- Modo treinador: o Início é o mapa do CT (`gestor-mapa.js`), com "Ir para" em todas as telas.

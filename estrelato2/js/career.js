@@ -520,6 +520,7 @@ const gameOf = (C, id) => { const [k, i, j] = String(id).split('|'); const r = C
 
 /* ---------- Simulação estatística ---------- */
 function lambdas(a, b) { const d = clamp(a - b, -16, 16); return [1.42 * Math.exp(d * .058), 1.03 * Math.exp(-d * .058)]; }
+const gols = l => { let n = poisson(Math.min(l, 3.1)); while (n > 5 && rand() < .6) n--; return n; };      // goleada acontece, 8 a 0 quase nunca
 function addGoal(C, k, id, i) { const s = C.sc[k]; (s[id] = s[id] || [0, 0])[i]++; }
 function penalties(a, b) { let x = 0, y = 0; const p = d => .75 + clamp(d * .005, -.05, .05); for (let i = 0; i < 5; i++) { if (rand() < p(a - b)) x++; if (rand() < p(b - a)) y++; } while (x === y) { if (rand() < .74) x++; if (rand() < .74) y++; } return [x, y]; }
 function settleKO(C, k, r, j, pf) { // pênaltis quando o confronto termina empatado
@@ -529,7 +530,7 @@ function settleKO(C, k, r, j, pf) { // pênaltis quando o confronto termina empa
 }
 function quickGame(C, k, r, j) {
   if (k === 'CDM' && !C.sq[r.g[j][0]]) return comNac(C, [r.g[j][0], r.g[j][1]], false, () => quickGame(C, k, r, j));
-  const g = r.g[j], H = xiOf(C, g[0]), A = xiOf(C, g[1]), [lh, la] = k === 'CDM' ? [H.avg - A.avg, A.avg - H.avg].map(d => 1.24 * Math.exp(clamp(d, -16, 16) * .068)) : lambdas(H.avg, A.avg); g[2] = poisson(lh); g[3] = poisson(la);
+  const g = r.g[j], H = xiOf(C, g[0]), A = xiOf(C, g[1]), [lh, la] = k === 'CDM' ? [H.avg - A.avg, A.avg - H.avg].map(d => 1.24 * Math.exp(clamp(d, -16, 16) * .068)) : lambdas(H.avg, A.avg); g[2] = gols(lh); g[3] = gols(la);
   for (const [t, n] of [[H, g[2]], [A, g[3]]]) for (let i = 0; i < n; i++) {
     const s = weighted(t.rows, p => GOALW[posOf(p)] * Math.exp((p[5] - t.avg) * .07)); addGoal(C, k, s[0], 0);
     if (rand() < .72) { const q = weighted(t.rows, p => p === s ? 0 : ASSTW[posOf(p)] * Math.exp((p[5] - t.avg) * .05)); addGoal(C, k, q[0], 1); }
@@ -628,13 +629,14 @@ function matchSpec(C, fx) {
 
 // por 90 min: desarmes, interceptações, cortes, passes decisivos, passes para a frente, bolas perdidas
 const SIMDEF = { GK: [0, .3, .5, 0, .5, .1], CB: [2.2, 2, 2.6, .1, 3, .5], FB: [2.1, 1.7, 1.1, .5, 3, 1], DM: [2.6, 1.9, .8, .4, 4, 1], CM: [1.7, 1.2, .3, .8, 4, 1.2], AM: [.9, .7, .1, 1.3, 2.6, 1.6], WG: [1, .7, .15, 1.1, 1.8, 1.9], ST: [.5, .4, .2, .6, .8, 1.8] };
-function simulateMatch(C, fx) {
-  if (daSel(C, fx)) { use(C); return comSel(C, fx, () => simulateMatch(C, fx)); }
+// o = { fase: [mandante, visitante] de -1 a 1, dif: 0 a 4 }: a fase dos times e a dificuldade também pesam quando o usuário simula
+function simulateMatch(C, fx, o) {
+  if (daSel(C, fx)) { use(C); return comSel(C, fx, () => simulateMatch(C, fx, o)); }
   use(C); fx = fx || nextFixture(C); const ut = fx.home === C.clubId ? 0 : fx.away === C.clubId ? 1 : -1, sel = ut >= 0 ? selection(C, fx) : null;
   const T = [0, 1].map(t => { const id = t ? fx.away : fx.home; let L = t === ut ? sel.lineup : xiOf(C, id).rows.map(p => refOf(C, p)); L = L.map(p => ({ p, min: 90, from: 0 }));
     if (t === ut && sel.status === 'banco') { const s = L.filter(x => x.p.pos !== 'GK' || C.user.pos === 'GK').sort((x, y) => ((y.p.pos === C.user.pos) - (x.p.pos === C.user.pos)) || x.p.ovr - y.p.ovr)[0]; s.min = sel.subInMinute; L.push({ p: sel.bench.find(b => b.isUser), min: 90 - sel.subInMinute, from: sel.subInMinute }); }
     return { L, avg: L.reduce((s, x) => s + x.p.ovr * x.min, 0) / 990 }; });
-  const lam = lambdas(T[0].avg, T[1].avg), score = [poisson(lam[0]), poisson(lam[1])], events = [], R = {};
+  const F = (o && o.fase) || [0, 0], dd = (F[0] - F[1]) * 2 + (ut < 0 || !o || o.dif == null ? 0 : (1 - o.dif) * 1.3 * (ut ? -1 : 1)), lam = lambdas(T[0].avg + dd, T[1].avg), score = lam.map(l => gols(l)), events = [], R = {};
   T.forEach((t, ti) => t.L.forEach(x => { R[x.p.id] = { id: x.p.id, team: ti, name: x.p.name, rating: 0, goals: 0, assists: 0, shots: 0, sot: 0, passes: 0, passOk: 0, tackles: 0, intercepts: 0, cuts: 0, key: 0, passFwd: 0, lost: 0, saves: 0, minutes: x.min, yellow: 0, red: 0 }; }));
   score.forEach((n, ti) => { const t = T[ti]; for (let i = 0; i < n; i++) { const mn = ri(1, 90), on = t.L.filter(x => mn >= x.from && mn <= x.from + x.min + 1), f = x => Math.exp((x.p.ovr - t.avg) * .06) * (x.p.isUser ? 1.1 + C.user.form * .06 : 1);
     const s = weighted(on, x => GOALW[x.p.pos] * f(x)), as = rand() < .72 ? weighted(on, x => x === s ? 0 : ASSTW[x.p.pos] * f(x)) : null; R[s.p.id].goals++; if (as) R[as.p.id].assists++;

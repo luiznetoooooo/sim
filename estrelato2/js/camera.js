@@ -111,7 +111,7 @@ function create(camera) {
       else if (mode === 'bola') ballCam(m, u, dt);
       else if (mode === 'jogador' || mode === 'perto') follow(m, u, mode === 'perto', dt);
       else wide(m, u, mode, dt);
-      const fk = !rig.free && m.fkv; if (!!fk !== naFalta) { naFalta = !!fk; startBlend(fk ? 0.55 : 0.8); } if (fk) falta(fk);
+      const fk = !rig.free && m.fkv; if (!!fk !== naFalta) { naFalta = !!fk; startBlend(fk ? 0.55 : 0.8); } if (fk) falta(fk); penalti(m, dt);
       ready = true;
     }
     // Transição suave entre tomadas
@@ -127,7 +127,15 @@ function create(camera) {
   }
 
   /* Cobrança de falta: baixa, atrás da bola e um pouco para o lado, com a barreira e o gol inteiros no quadro */
-  let naFalta = false;
+  let naFalta = false, pen = null;
+  /* Pênalti do usuário: fixa atrás da bola, do lado contrário ao do batedor, para o goleiro e o gol aparecerem inteiros */
+  function penalti(m, dt) {
+    const r = m.restart, meu = !rig.free && r && r.kind === 'penalty' && r.userTakes && r.placed;
+    if (meu) { if (!pen || pen.r !== r) { const t = r.taker, d = r.x > 0 ? 1 : -1; pen = { r, x: r.x, d, l: Math.sign((t ? t.z : 0) - r.z) || 1, t: 0 }; from.t = from.dur; } pen.t = 0; }
+    else if (pen && ((pen.t += dt) > 1.5 || m.phase === 'goal' || rig.free)) { pen = null; startBlend(0.5); }
+    if (!pen) return;
+    pos.set(pen.x - pen.d * 9.6, 3.1, -pen.l * 1.2); look.set(pen.d * FX, 0.1, pen.l * 0.25); fov = 37;
+  }
   function falta(f) {
     const gx = f.d * FX - f.x, l = Math.hypot(gx, f.z) || 1, ax = gx / l, az = -f.z / l, k = clamp((f.D - 17) / 17, 0, 1), rec = 12.6, lado = 0.1 * (f.pe || 1);      // bem atrás da bola: batedor, barreira e gol inteiros à vista
     pos.set(f.x - ax * rec - az * lado, 3.0 + k * 0.4, f.z - az * rec + ax * lado);

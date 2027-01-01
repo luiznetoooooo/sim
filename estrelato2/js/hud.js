@@ -410,7 +410,7 @@ function mount(root, ctx) {
     btns.e.ring.style.strokeDashoffset = p && p.stam != null && p.stam < 0.98 ? 295 * (1 - clamp(p.stam, 0, 1)) : 295;
     btns.e.e.classList.toggle('low', !!p && p.stam != null && p.stam < 0.25);
     const mineToTake = (m.restart && m.restart.userTakes && m.restart.ready || fv) && !(fv && (fv.bate || tiro)) ? (fv ? 'falta' : m.restart.kind) : '';
-    if (mineToTake !== shown.take) { shown.take = mineToTake; takeEl.classList.toggle('on', !!mineToTake); if (mineToTake) takeEl.textContent = TAKE[mineToTake] || 'Sua cobrança'; }
+    if (mineToTake !== shown.take) { if (!shown.take && mineToTake && tiro) releaseAll(); shown.take = mineToTake; hud.classList.toggle('no-penalti', mineToTake === 'penalty'); takeEl.classList.toggle('on', !!mineToTake); if (mineToTake) takeEl.textContent = TAKE[mineToTake] || 'Sua cobrança'; }
     desenhaFalta(fv, tiro ? k : 0);
     power.classList.toggle('on', k > 0 && !cinema && !fk);
     if (k > 0 && p) {

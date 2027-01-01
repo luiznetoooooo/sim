@@ -387,7 +387,7 @@ async function start(opts) {
       for (let i = 0; i < n; i++) { const c = cor[T[i * 4 + 2]]; P.setXYZ(i, T[i * 4], .035, T[i * 4 + 1]); C.setXYZW(i, c[0], c[1], c[2], T[i * 4 + 3]); }
       P.needsUpdate = C.needsUpdate = true; chaoM.geometry.setDrawRange(0, n); chaoM.visible = true;
     };
-    const mom = opts.highlights && window.Moments ? Moments.mount(root, { m, home, away, project, chao, speed: st.momentSpeed, onSpeed: v => { st.momentSpeed = v; if (opts.settings) opts.settings.momentSpeed = v; },
+    const mom = opts.highlights && window.Moments ? Moments.mount(root, { m, home, away, fase: opts.fase, project, chao, speed: st.momentSpeed, onSpeed: v => { st.momentSpeed = v; if (opts.settings) opts.settings.momentSpeed = v; },
       onPause: () => togglePause(), onFinish: () => { if (director.kind === 'avanco') { mom.hide(); fulltime(true); } }, onGoal: () => { audio.net(); audio.roar(true); } }) : null;
     dbg.mom = mom;
     const snap = () => { for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; v.pgph = p.gph; } prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z; };
