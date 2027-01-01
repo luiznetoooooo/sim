@@ -107,3 +107,11 @@ Exagero + ritmo 0.87 entraram em match.js/players3d.js/exagero.js. `apruma` limi
 - Bola parada: nada é cobrado sozinho quando é do usuário (pênalti, falta perigosa, escanteio); `setLive` passa a cobrança ao usuário; o cobrador já nasce no lugar (`espera`); câmera fixa de pênalti atrás da bola.
 - Perna ruim: usada quando a bola está do lado dela, com menos força e precisão. Cabeceio com braços. Roda, capitães e palmas refeitos.
 - Modo treinador: o Início é o mapa do CT (`gestor-mapa.js`), com "Ir para" em todas as telas.
+
+## Elencos de dezembro de 2026 (01/01/2027)
+- Pedido: base desatualizada (Rodri ainda no City). Inglaterra, Espanha, Itália, Alemanha, França, Portugal, Holanda, Argentina, convidados europeus e 61 seleções foram refeitos.
+- Fontes: Wikipédia em inglês (CC BY-SA 4.0), páginas de clubes, ligas e seleções como estavam em dezembro de 2026; valor, altura, pé e posição do Transfermarkt até junho de 2026 via github.com/dcaribou/transfermarkt-datasets (CC0) e github.com/salimt/football-datasets.
+- Cerca de 14% dos nomes não cruzaram com a base de valores: são reais, mas nota, e às vezes idade e posição exata, são estimadas.
+- 17 clubes saíram das ligas do jogo e ficam em EUROPA_ANTIGOS, só para carreiras que já os tinham (sem isso migrate() descartaria a carreira).
+- Carreira antiga: Career.novosElencos(C), oferecido ao continuar e em Opções. No modo treinador o próprio elenco não muda.
+- Segunda divisão argentina: 18 dos 36 clubes. Brasil não mudou (já era de dezembro de 2026).

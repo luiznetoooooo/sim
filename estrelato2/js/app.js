@@ -298,6 +298,10 @@ function ask(title, text, yes, fn, danger) {
   sheet(`<h2 class="d2">${title}</h2><p class="quote">${text}</p><div class="acts"><button class="btn quiet" data-a="close">Cancelar</button><button class="btn ${danger ? 'danger' : 'main'}" data-a="_yes">${yes}</button></div>`);
 }
 act.close = closeSheet;
+/* carreira começada com os elencos de 2025: oferece os atuais uma vez; depois fica em Opções */
+const TXT_EL = 'Os clubes de fora do Brasil passam a ter os jogadores de dezembro de 2026. Seu jogador, a tabela e os clubes de cada liga continuam iguais.';
+act.elencos = () => ask('Atualizar elencos?', TXT_EL, 'Atualizar', () => { const r = safe(() => mod.Career.novosElencos(S.C), null, 'elencos'); if (!r) return toast('Não deu para atualizar. Nada mudou.'); save(); hub(); toast('Elencos atualizados.'); });
+const avisaElencos = () => { const C = S.C; if (!C || C.el26 || C.elv || C.modo) return; C.elv = 1; save(); ask('Elencos novos disponíveis', TXT_EL + ' Se preferir depois, está em Opções.', 'Atualizar', () => { const r = safe(() => mod.Career.novosElencos(S.C), null, 'elencos'); if (r) { save(); hub(); toast('Elencos atualizados.'); } }); };
 
 const save = () => { if (S.teste) return; const s = G('Save'); if (s && S.C) safe(() => s.save(S.C), 0, 'save'); };
 const settings = () => Object.assign({}, DEFAULTS, S.C && S.C.settings);
@@ -340,7 +344,7 @@ function vOpen() {
   </section>`, 'open');
   hero.mount(u || { name: '', num: 10, height: 180, app: { skin: 3, hair: 2, hairColor: 0, beard: 1, boots: 1, sleeves: 'curta' } }, c ? kitOf(c) : DRAFT_KIT);
 }
-act.cont = () => { S.C = upgrade(S.saved); S.tab = 'home'; historia(hub); };
+act.cont = () => { S.C = upgrade(S.saved); S.tab = 'home'; historia(() => { hub(); avisaElencos(); }); };
 act.new = () => {
   const go = () => { S.make = { name: '', country: 'BRA', pos: 'ST', foot: 'R', height: 178, division: 'D', app: { skin: 2, hair: 1, hairColor: 0, beard: 0, boots: 1, sleeves: 'curta' } }; S.step = 0; vMake(); };
   if (S.saved) ask('Começar nova carreira?', `A carreira de ${esc(S.saved.user.name)} continua guardada até você assinar o novo contrato. Depois disso, ela é substituída.`, 'Criar novo jogador', go); else go();
@@ -1000,6 +1004,7 @@ function tOpts() {
   const cloud = G('Save') && Save.cloud;
   return `<div class="optlist scroll" data-k="opts">
     ${row('Menu ADM', 'testes: ver cenas, pular tempo, mudar de clube', '<button class="btn main" data-a="adm" data-v="hub">Abrir</button>')}
+    ${S.C && !S.C.el26 && !S.C.modo ? row('Elencos', 'atualizar clubes de fora do Brasil', '<button class="btn" data-a="elencos">Atualizar</button>') : ''}
     ${row('Dificuldade', '', seg('set', DIFF.map((l, i) => ['difficulty:' + i, l]), 'difficulty:' + s.difficulty))}
     ${row('Tempo de partida', 'no relógio de verdade', stepper('minutes', s.matchMinutes + ' min', s.matchMinutes <= 4, s.matchMinutes >= 20))}
     ${row('Imagem', '', seg('set', [['quality:auto', 'Automática'], ['quality:baixa', 'Baixa'], ['quality:media', 'Média'], ['quality:alta', 'Alta'], ['quality:ultra', 'Ultra']], 'quality:' + s.quality))}
