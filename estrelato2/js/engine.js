@@ -391,7 +391,7 @@ function makePlayer(m, ref, ti, slotDef, slot) {
     a: { pace: a.pace / 100, shoot: a.shoot / 100, pass: a.pass / 100, dribble: a.dribble / 100, defend: a.defend / 100, physical: a.physical / 100 },
     height: ref.height || 180, gph: 0, psi: null, tA: 0, bd: null, lt: 0, lx: 0, lz: 0, vbase: vmaxOf(a), vtop: vmaxOf(a),
     tx: 0, tz: 0, ts: 4, face: null,           // destino da IA, velocidade desejada, ponto para olhar
-    kick: null, tk: null, dive: null, run: null, stun: 0, kickCd: 0, touchCd: 0, tackleCd: 0,
+    kick: null, tk: null, dive: null, run: null, sup: null, stun: 0, kickCd: 0, touchCd: 0, tackleCd: 0,
     thinkT: 0, posT: m.rng() * .4, holdT: 0, wx: 0, wz: 0, wsp: false, mark: null, rating: 6, why: {}, st: newPS(), touchT: -9
   };
 }
@@ -1525,7 +1525,7 @@ function setKickoff(m, team) {
     const d = m.tm[p.team].dir;
     let u = p.line === 'G' ? -FX + 3 : lerp(-34, -1.5, clamp((p.f - .16) / .56, 0, 1)), w = (p.g - .5) * 60;
     if (p.team !== team && u > -10 && Math.abs(w) < 10.5) u = -10;
-    Object.assign(p, { x: d * u, z: d * w, vx: 0, vz: 0, fx: d, fz: 0, act: null, kick: null, tk: null, dive: null, run: null, stun: 0,
+    Object.assign(p, { x: d * u, z: d * w, vx: 0, vz: 0, fx: d, fz: 0, act: null, kick: null, tk: null, dive: null, run: null, sup: null, stun: 0,
       hasBall: false, kickCd: 0, touchCd: 0, tackleCd: 0, set: false, mark: null, gotFrom: null });
     p.tx = p.x; p.tz = p.z;
   }
@@ -1776,6 +1776,8 @@ function teamThink(m, ti) {
     }
   }
 
+  if (att && owner && !dead && owner.line !== 'G') supportThink(m, T, owner); else if (!att || dead) for (const p of T.on) p.sup = null;
+
   for (const p of T.on) {
     if (p === u && !dead) continue;
     if (dead && p.set) continue;
@@ -1812,6 +1814,35 @@ function defendPos(m, p, T, bu, bw) {
   p.ts = p.vtop * sp; p.face = b;
 }
 
+/* Apoio: quem tem a bola sempre ganha linhas de passe. Os companheiros mais próximos recebem cada um uma função
+ * (na frente, aberto, de costas para trás) e vão ao ponto livre de marcação e com o caminho da bola limpo.
+ * Com o usuário são quatro; com a IA, dois. O ponto só muda quando surge outro claramente melhor. */
+const APOIOS = [[.75, 12], [-.75, 12], [1.5, 13], [-1.5, 13], [.3, 17], [-.3, 17], [2.3, 9], [-2.3, 9], [1.15, 18], [-1.15, 18], [1.1, 9], [-1.1, 9], [1.65, 20], [-1.65, 20], [3.1, 10]];
+const abertura = (O, ax, az, bx, bz) => { // folga, em metros, entre a linha do passe e o rival mais perto dela
+  const dx = bx - ax, dz = bz - az, D = hyp(dx, dz) || 1; let f = 4;
+  for (const q of O) { const rx = q.x + q.vx * .2 - ax, rz = q.z + q.vz * .2 - az, t = (rx * dx + rz * dz) / D; if (t > .3 && t < D + 1) f = Math.min(f, Math.abs(rx * dz - rz * dx) / D - t * .05); } return f;
+};
+const DERIVA = [[0, 4], [0, -4], [3, 3], [3, -3], [-4, 3], [-4, -3], [0, 7], [0, -7]];
+function supportThink(m, T, o) {
+  const u = userOn(m), p0 = o.team, meu = o === u, d = T.dir, O = m.tm[1 - p0].on.filter(q => q.line !== 'G'), n = meu ? 5 : 2, ou = d * o.x, ow = d * o.z, pego = [];
+  const L = T.on.filter(q => q !== o && q !== u && q.line !== 'G' && !(q.pos === 'CB') && q.stun <= .3 && !q.apo && !(q.run && q.run.go)).map(q => [hyp(q.x - o.x, q.z - o.z) + (q.line === 'D' ? 7 : 0) - (q.sup ? 4 : 0), q]).sort((a, b) => a[0] - b[0]);
+  for (const q of T.on) if (q.sup && q.sup.o !== o) q.sup = null;
+  let k = 0, frente = 0;
+  for (const [D, p] of L) {
+    if (k >= n || D > (meu ? 42 : 30)) { p.sup = null; continue; }
+    if (p.run) { if (meu && frente >= 1) p.run = null; else { k++; frente++; pego.push([p.x, p.z]); continue; } }      // quem já atacou o espaço conta como opção
+    let bs = -99, B = null; const nota = (x, z, velho) => {
+      const uu = d * x, D2 = hyp(x - o.x, z - o.z); if (Math.abs(z) > 31.5 || uu > 47 || uu > T.offU - .8 && uu > ou) return -99;
+      let s = laneSafety(m, p.team, o.x, o.z, x, z, 16) * .6 + clamp(abertura(O, o.x + o.vx * .4, o.z + o.vz * .4, x, z), 0, 2.4) * .55 - (D2 < 6.5 ? (6.5 - D2) * .3 : 0) + Math.min(spaceAt(m, p.team, x, z), 8) * .13 - hyp(x - p.x, z - p.z) * .05 - Math.abs(D2 - 13) * .02 + clamp((uu - ou) / 14, -1, 1) * (frente < 2 ? .3 : 0) + (velho ? .2 : 0);
+      for (const g of pego) { const e = hyp(g[0] - x, g[1] - z); if (e < 10) s -= (10 - e) * .14; } return s;
+    };
+    if (p.sup) { p.sup.x = clamp(p.sup.x + o.vx * .2, -49, 49); const s = nota(p.sup.x, p.sup.z, 1); if (s > bs) { bs = s; B = [p.sup.x, p.sup.z]; } }
+    for (const a of APOIOS) { const x = d * (ou + d * o.vx * .5 + Math.cos(a[0]) * a[1]), z = d * (ow + d * o.vz * .5 + Math.sin(a[0]) * a[1]), s = nota(x, z); if (s > bs) { bs = s; B = [x, z]; } }
+    for (const a of DERIVA) { const x = p.x + a[0] * d + p.vx * .4, z = p.z + a[1] + p.vz * .4, s = nota(x, z); if (s > bs) { bs = s; B = [x, z]; } }
+    if (!B || bs < -.6) { p.sup = null; continue; }
+    p.sup = { o, x: B[0], z: B[1] }; pego.push(B); k++; if (d * B[0] > ou + 2) frente++;
+  }
+}
 function attackPos(m, p, T, bu, bw) {
   const d = T.dir, b = m.ball, o = b.owner && b.owner.team === p.team ? b.owner : null;
   if (p.run) { // desmarque em profundidade, segurando a linha do impedimento
@@ -1829,6 +1860,10 @@ function attackPos(m, p, T, bu, bw) {
     p.apo.t -= .1;
     if (p.apo.t <= 0 || !o || o === p) p.apo = null;
     else { const dx = p.x - o.x, dz = p.z - o.z, l = hyp(dx, dz) || 1, k = clamp(l, 6.5, 10); p.tx = o.x + dx / l * k; p.tz = o.z + dz / l * k; p.ts = p.vtop * .85; p.face = m.ball; return; }
+  }
+  // opção de passe marcada para este jogador: chega rápido, freia no ponto e olha para a bola
+  if (p.sup && o && o !== p && p.sup.o === o && !(bu > 30 && Math.abs(bw) > 15)) {
+    p.tx = p.sup.x; p.tz = p.sup.z; const e = hyp(p.tx - p.x, p.tz - p.z); p.ts = p.vtop * (e > 7 ? 1 : e > 3.5 ? .85 : e > 1.5 ? .6 : .34); p.face = e < 6 ? b : null; return;
   }
   const s = slotTarget(m, p, true, bu, bw);
   let u = s.u, w = s.w;
@@ -3249,7 +3284,7 @@ function stage(m, p, team, shift, put) {
   for (const q of m.players) if (q.onPitch) {
     if (q.line === 'G') { const e = m.tm[q.team].dir; q.x = -e * (FX - (e === d ? 14 : 2.2)); q.z = 0; }
     else { q.x = clamp(q.x + d * shift, -FX + 5, FX - 5); q.z = clamp(q.z, -FZ + 2, FZ - 2); }
-    Object.assign(q, { vx: 0, vz: 0, act: null, kick: null, tk: null, dive: null, run: null, stun: 0, kickCd: 0, touchCd: 0, tackleCd: 0, set: false, inWall: false, mark: null, gotFrom: null });
+    Object.assign(q, { vx: 0, vz: 0, act: null, kick: null, tk: null, dive: null, run: null, sup: null, stun: 0, kickCd: 0, touchCd: 0, tackleCd: 0, set: false, inWall: false, mark: null, gotFrom: null });
   }
   for (const [q, x, z, fx, fz] of put) { q.x = x; q.z = z; const l = hyp(fx, fz) || 1; q.fx = fx / l; q.fz = fz / l; q.vx = q.fx * 3; q.vz = q.fz * 3; }
   for (const q of m.players) if (q.onPitch && q !== p && q.line !== 'G' && !put.some(r => r[0] === q)) {      // ninguém nasce em cima da bola

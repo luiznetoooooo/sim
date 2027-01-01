@@ -85,7 +85,7 @@ function core(m, ctx) {
   }
   function build(def) {
     const u = me(), d = m.tm[u.team].dir, rn = (a, b) => a + (b - a) * m.rng(), nm = nick(u); S.wait = 0;
-    const ap = prev().aperto, longe = ap * 7;                // jogo difícil: a jogada nasce mais longe e com marcação em cima
+    let AP; const ap = prev().aperto, longe = ap * 7;                // jogo difícil: a jogada nasce mais longe e com marcação em cima
     const field = t => m.players.filter(p => p.onPitch && p.team === t && p.line !== 'G' && p !== u);
     if (def) {
       const foe = field(1 - u.team).sort((a, b) => a.x * d - b.x * d + (Math.abs(a.z - u.z) - Math.abs(b.z - u.z)) * .5)[0]; if (!foe) return null;
@@ -94,21 +94,29 @@ function core(m, ctx) {
       return { q: 2, kind: 'defesa', side: 'defesa', foe: nick(foe), text: `${nick(foe)} parte para cima de ${nm}`, tip: 'Feche o caminho do gol e desarme' };
     }
     const mates = field(u.team), side = u.z >= 0 ? 1 : -1;
+    /* Ninguém começa o lance sozinho: três companheiros já nascem perto, um na frente, um aberto e um por trás, e um
+     * adversário acompanha cada dois deles para o lance não ficar fácil demais. */
+    const apoia = (bu, z, fora) => {
+      const sg = z > 3 ? -1 : z < -3 ? 1 : side, L = mates.filter(p => !fora.includes(p) && p.pos !== 'CB').sort((a, b) => hyp(a.x - u.x, a.z - u.z) + (a.line === 'D' ? 12 : 0) - hyp(b.x - u.x, b.z - u.z) - (b.line === 'D' ? 12 : 0)).slice(0, 3);
+      const P = [[bu + rn(5, 8), z + sg * rn(9, 12)], [bu + rn(-2, 2), clamp(z - sg * rn(11, 14), -30, 30)], [bu - rn(8, 10), z + sg * rn(3, 6)]], out = [];
+      P.forEach(q => { if (!L.length) return; L.sort((a, b) => hyp(a.x * d - q[0], a.z - q[1]) - hyp(b.x * d - q[0], b.z - q[1])); out.push([L.shift(), Math.min(q[0], 44) * d, q[1], d, -q[1] * .03]); }); return out;
+    };
+    const legal = put => { const off = Math.max(Engine.offsideU(m, u.team), m.ball.x * d); for (const q of put) if (q[0].x * d > off - .6) { q[0].x = (off - .6) * d; q[0].tx = q[0].x; } };
     // um marcador fecha o caminho do gol e outro cobre, tanto mais perto quanto mais apertado o jogo
     const marca = (bu, z, n) => { const gx = 52.5 - bu, l = hyp(gx, z) || 1, ux = gx / l, uz = -z / l, L = field(1 - u.team).filter(p => p.line !== 'A').sort((a, b) => hyp(a.x * d - bu, a.z - z) - hyp(b.x * d - bu, b.z - z)); return L.slice(0, n).map((p, i) => { const e = Math.min(l - 7, i ? 8 - ap * 2 : 7.5 - ap * 4.2), sg = (i ? -1 : 1) * (m.rng() < .5 ? -1 : 1) * (i ? 3.2 : .9); return [p, (bu + ux * e) * d, z + uz * e + sg, -ux * d, -uz]; }); };
     if ((ROLE[u.pos] || [1])[0] >= .8 && mates.length && m.rng() < .35) {                                       // jogada pela ponta
       const w = mates.sort((a, b) => Math.abs(b.z) - Math.abs(a.z) + (b.x - a.x) * d * .4)[0], sg = w.z >= 0 ? 1 : -1, bu = rn(33, 39) - longe * .5, xu = rn(34, 38) - longe * .5, zu = -sg * rn(0, 6);
-      Engine.stage(m, w, u.team, bu - w.x * d, [[w, bu * d, sg * rn(19, 25), d, -sg * .5], [u, xu * d, zu, d, sg], ...marca(xu, zu, ap > .35 ? 2 : 1)]);
+      Engine.stage(m, w, u.team, bu - w.x * d, [[w, bu * d, sg * rn(19, 25), d, -sg * .5], [u, xu * d, zu, d, sg], ...marca(xu, zu, ap > .35 ? 2 : 1), ...(AP = apoia(xu - 4, zu, [w]))]); legal(AP);
       return { q: 2, kind: 'apoio', side: 'ataque', text: `${nick(w)} chega à linha de fundo. ${nm} pede na área`, tip: 'Peça a bola e ache espaço' };
     }
     if ((ROLE[u.pos] || [1])[0] >= .55 && mates.length && m.rng() < .42) {                                      // infiltração: o companheiro carrega e serve na corrida
       const w = mates.sort((a, b) => hyp(a.x - u.x, a.z - u.z) - hyp(b.x - u.x, b.z - u.z))[Math.min(1, mates.length - 1)], bu = rn(19, 26) - longe * .6, z = clamp(w.z, -14, 14), sg = z > 4 ? -1 : z < -4 ? 1 : side;
-      Engine.stage(m, w, u.team, bu - w.x * d, [[w, bu * d, z, d, sg * .3], [u, (bu + rn(3, 7)) * d, z + sg * rn(8, 12), d, -sg * .2]]);
+      Engine.stage(m, w, u.team, bu - w.x * d, [[w, bu * d, z, d, sg * .3], [u, (bu + rn(3, 7)) * d, z + sg * rn(8, 12), d, -sg * .2], ...(AP = apoia(bu, z - sg * 2, [w]))]); legal(AP);
       const off = Math.max(Engine.offsideU(m, u.team), bu); if (u.x * d > off - .6) u.x = (off - .6) * d;
       return { q: 2, kind: 'apoio', tipo: 'infiltra', side: 'ataque', text: `${nick(w)} tem a bola e procura ${nm} na corrida`, tip: 'Ataque o espaço' };
     }
     const bu = rn(19, 30) - longe, z = clamp(Math.abs(u.z) * side, -22, 22);
-    Engine.stage(m, u, u.team, bu - u.x * d, [[u, bu * d, z, d * (52.5 - bu), -z], ...marca(bu, z, ap > .2 ? 2 : 1)]);
+    Engine.stage(m, u, u.team, bu - u.x * d, [[u, bu * d, z, d * (52.5 - bu), -z], ...marca(bu, z, ap > .2 ? 2 : 1), ...(AP = apoia(bu, z, []))]); legal(AP);
     return { q: 2, kind: 'posse', side: 'ataque', text: bu > 25 ? `${nm} recebe perto da área` : `${nm} parte com a bola no ataque`, tip: 'Avance, passe ou arrisque' };
   }
   // O que o cartão do lance mostra: tipo de chance, objetivo, papel, quem passa e os pontos marcados no gramado
