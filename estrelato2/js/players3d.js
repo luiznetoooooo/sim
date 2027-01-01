@@ -536,8 +536,8 @@
   /* O iPad tem um teto de memória para canvas e apaga o que passa dele (uniforme preto, jogo fechando): depois que a placa de vídeo
      recebe a textura, o canvas é esvaziado. refaz() pinta de novo se o contexto 3D se perder. */
   function solta(t, pinta) {
-    t.onUpdate = function () { t.onUpdate = null; t.image.width = t.image.height = 1; };
-    t.userData.refaz = function () { t.image = pinta(); t.needsUpdate = true; solta(t, pinta); }; return t;
+    var c = t.image; Object.defineProperty(t.source, 'data', { configurable: true, get: function () { return c || (c = pinta()); }, set: function (v) { c = v; } });      // redesenha sozinha se a placa pedir de novo
+    t.onUpdate = function () { if (c) c.width = c.height = 1; c = null; }; t.userData.refaz = function () { t.needsUpdate = true; }; return t;
   }
   var rasc = null;                                                    // um rascunho só, usado e descartado na hora
   function tinted(name, color, w, h) { // máscara (alfa) pintada com uma cor
