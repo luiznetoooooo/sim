@@ -369,10 +369,10 @@ const V2R = ROLL / K_DRAG, VR = Math.sqrt(V2R), TR = 1 / Math.sqrt(ROLL * K_DRAG
 const groundSpeed = (D, vArr) => Math.sqrt((vArr * vArr + V2R) * Math.exp(2 * K_DRAG * D) - V2R);
 const groundTime = (s, v0) => { const v = Math.sqrt(Math.max(.5, (v0 * v0 + V2R) * Math.exp(-2 * K_DRAG * s) - V2R)); return (Math.atan(v0 / VR) - Math.atan(v / VR)) * TR; };
 // Ritmo do passe (m/s): chegada no pé, chegada no espaço vazio, teto na saída; ângulos e velocidade média do lançamento
-const passArr = D => Math.min(10.8, 6.6 + D * .24), THRU_ARR = 5.6, PASS_MAX = 30, LOB_EL = .46, CHIP_EL = .64, CROSS_EL = .36;
+const passArr = D => Math.min(10.8, 6.6 + D * .24), THRU_ARR = 7.4, MEU = 1.12, PASS_MAX = 30, LOB_EL = .46, CHIP_EL = .64, CROSS_EL = .36;
 const lobTime = D => .35 + D / 21;
-const passArrK = w => (w == null ? 1 : .62 + w * .85);         // força escolhida no botão: fraca no pé, forte rompe linhas
-const passRun = w => (w == null ? 0 : lerp(-.35, .4, w));       // fraco prefere o pé, forte prefere a corrida
+const passArrK = w => (w == null ? 1 : .97 + w * .36);         // segurar só soma: nunca sai mais fraco que o toque rápido
+const passRun = w => (w == null ? 0 : lerp(.05, .45, w));       // fraco prefere o pé, forte prefere a corrida
 const PASS_D = w => 6 + w * 32, LOB_D = w => 12 + w * 46;       // distância pedida pela força do botão (0..1)
 
 /* =====================================================================================
@@ -845,14 +845,21 @@ function registerPass(m, p, target) {
   m.ball.target = target; p.lastTo = target;
 }
 
+// Passe do usuário: o companheiro parado arranca com a bola e a recebe andando para a frente, se houver campo ali
+function embala(m, p, q) {
+  const w = wish(m, q), T = m.tm[p.team], d = T.dir, b = m.ball, r = .25 * Math.sign(q.z) * (Math.abs(q.z) > 12 ? -1 : 0);
+  if (q.line === 'G' || d * w[0] > 3 || d * (q.x - b.x) < -6 || spaceAt(m, p.team, q.x + d * 5, q.z) < 3 || d * q.x > FX - 9) return w;
+  return [d * 4.6, w[1] * .5 + r * 4.6];
+}
 function doPass(m, p, k) {
-  const b = m.ball;
+  const b = m.ball, eu = p === userOn(m);
   let tx, tz, D, v;
-  const pw = k.power, arr = passArrK(pw);
+  const pw = k.power, arr = passArrK(pw) * (eu ? MEU : k.target && k.target === userOn(m) ? 1.1 : 1);
   if (k.target) {
-    const s = passSpot(m, p.team, k.target, arr, null, passRun(pw));
+    let s = passSpot(m, p.team, k.target, arr, null, passRun(pw));
+    if (eu) { const f = passSpot(m, p.team, k.target, arr, embala(m, p, k.target), .2 + passRun(pw) * .4); if (f.safe > Math.min(.8, s.safe - .04)) s = f; }   // no ponto futuro sempre que o caminho estiver livre
     tx = s.x; tz = s.z; v = s.v; k.target.mw = [s.wx, s.wz];
-  } else { tx = k.x; tz = k.z; D = Math.max(3, hyp(tx - b.x, tz - b.z)); v = groundSpeed(D, passArr(D) * .85 * (pw == null ? 1 : .8 + pw * .3)); }
+  } else { tx = k.x; tz = k.z; D = Math.max(3, hyp(tx - b.x, tz - b.z)); v = groundSpeed(D, passArr(D) * (pw == null ? 1.05 : 1.05 + pw * .35)); }
   tx = clamp(tx, -FX + 1.5, FX - 1.5); tz = clamp(tz, -FZ + 1.6, FZ - 1.6);
   const e = kickError(m, p, .05, p.a.pass) * k.extra;
   const az = Math.atan2(tz - b.z, tx - b.x) + gauss(m) * e;
@@ -866,17 +873,20 @@ function doPass(m, p, k) {
 function throughSpot(m, p, q, hx, hz, pw) { // pw: o usuário escolheu a profundidade segurando o botão
   const b = m.ball, T = m.tm[p.team];
   let best = null, bs = -9;
-  for (let L = 5; L <= 23; L += 3) {
-    const x = clamp(q.x + hx * L, -FX + 3, FX - 3), z = clamp(q.z + hz * L, -FZ + 2, FZ - 2);
+  const us = userOn(m), meu = p === us || q === us, quer = pw == null ? 11 : 9 + pw * 18;              // metros à frente do companheiro
+  for (let L = 6; L <= 27; L += 3) for (const arr of meu ? [1, 1.3, 1.6] : [.76]) { // a força sai para a bola chegar junto com ele, sem morrer no caminho
+   for (const g of meu ? [0, .38, -.38] : [0]) {
+    const x = clamp(q.x + (hx - hz * g) * L, -FX + 3, FX - 3), z = clamp(q.z + (hz + hx * g) * L, -FZ + 2, FZ - 2);
     const D = hyp(x - b.x, z - b.z);
     if (D < 6 || D > 46) continue;
-    const v = groundSpeed(D, THRU_ARR), tb = groundTime(D, v);
+    const v = Math.min(PASS_MAX, groundSpeed(D, THRU_ARR * arr)), tb = groundTime(D, v);
     const tq = hyp(x - q.x - q.vx * .3, z - q.z - q.vz * .3) / (q.vtop * .93) + .15;
     let to = 9;
     for (const o of m.tm[1 - p.team].on) { const t = hyp(x - o.x - o.vx * .3, z - o.z - o.vz * .3) / (o.vtop * .93) + (o.line === 'G' ? .7 : .55); if (t < to) to = t; }
     const arrive = Math.max(tb, tq), safe = laneSafety(m, p.team, b.x, b.z, x, z, v);
-    const s = valueAt(T.dir * x, T.dir * z) * 4 + clamp(to - arrive, -1, .9) * .8 - Math.abs(tb - tq) * .28 + safe * .35 - (pw == null ? 0 : Math.abs(L - 5 - pw * 18) * .22);
-    if (s > bs) { bs = s; best = { x, z, D, tb, margin: to - arrive, safe }; }
+    const s = valueAt(T.dir * x, T.dir * z) * 4 + clamp(to - arrive, -1.2, .9) * (meu ? 1.15 : .8) - (g ? .06 : 0) - Math.max(0, tb - tq) * (meu ? .75 : .28) - Math.max(0, tq - tb) * .3 + safe * .35 - (meu ? Math.abs(L - quer) * (pw == null ? .02 : .07) : 0);
+    if (s > bs) { bs = s; best = { x, z, D, v, tb, margin: to - arrive, safe }; }
+   }
   }
   return best;
 }
@@ -899,7 +909,7 @@ function doThrough(m, p, k) {
     const el = LOB_EL, v = lobSpeed(s.D * .82, el, R, 0, 12);
     kickBall(m, p, Math.atan2(s.z - b.z, s.x - b.x) + gauss(m) * e, el, v * (1 + gauss(m) * e * .7), 0, 12, 'through');
   } else {
-    const v = groundSpeed(s.D, THRU_ARR) * (1 + gauss(m) * e);
+    const v = s.v * (1 + gauss(m) * e);
     kickBall(m, p, Math.atan2(s.z - b.z, s.x - b.x) + gauss(m) * e, .015, v, 0, 0, 'through');
   }
   registerPass(m, p, q);
@@ -1948,7 +1958,7 @@ function bestPass(m, p, minSafe) {
       let hx = d * 7 + q.vx, hz = q.vz * .8; const l = hyp(hx, hz) || 1;
       const s = throughSpot(m, p, q, hx / l, hz / l);
       if (s && d * s.x > T.offU - 4) {
-        const over = s.safe < .35 ? .62 : s.safe * (.7 + .3 * sweep(m, p.team, q, (s.x - b.x) / s.D, (s.z - b.z) / s.D, s.D, groundSpeed(s.D, THRU_ARR)));
+        const over = s.safe < .35 ? .62 : s.safe * (.7 + .3 * sweep(m, p.team, q, (s.x - b.x) / s.D, (s.z - b.z) / s.D, s.D, s.v));
         const safe = clamp(over * clamp(.5 + s.margin * .6, 0, 1), 0, .92);
         cand('through', s.x, s.z, safe * .9, valueAt(d * s.x, d * s.z) * 1.05 + (d * s.x > T.offU + 2 ? .075 : .01));   // nas costas da defesa vale muito
       }
