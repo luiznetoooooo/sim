@@ -171,3 +171,9 @@ Ordem: contratos e empréstimos reais; legado (aposentar e virar treinador); rec
 ## Cidade aberta (01/01)
 `js/cidade.js` + `css/cidade.css`, aberta por `act.cidade` (cartão Cidade no Início). `Cidade.abre(C,{salva})` devolve null, 'aba:sub' ou 'barb'. Estado em `C.cid` (m missões, f figurinhas, d feito no dia, rec recordes, hora). Testes usam `Cidade.cur` (para3() para o laço, quadro(dt) avança). Missões: volta, sino, Theo, campinho, altinha, figurinhas. Prêmios diários usam `C.date`, para não virar fábrica de XP.
 Companheiros: `supportThink` em engine.js dá até 5 apoios a você (2 à IA), com folga na linha de passe; `apoia` em moments.js põe três perto no começo do lance.
+
+## Em andamento (01/01, fim da tarde; pausa pelo limite da sessão)
+- FEITO: passe do usuário mais forte e no ponto futuro (engine.js, já no link). Cidade nova moderna (cidade-mundo.js, cidade-itens.js, cidade.js, css/cidade.css; estado em C.vida): roupas, 6 carros, 5 casas com interior, móveis, café, parque, fotos, metas, casa da mãe. Testes: scratchpad r32/cid-{a,b,c,d,t,f}.js.
+- FALTA 1: melhor em campo. O usuário só vê a cena do vestiário e NÃO quer essa. Tirar o vestiário do sorteio, descobrir por que os outros lugares não saem e garantir variedade (não repetir o último).
+- FALTA 2: corrida com a bola: as pernas parecem "cavalgando". Refazer a passada com bola (joelho alto demais, quique do quadril, ritmo de galope); medir altura do joelho, oscilação do quadril e simetria esquerda/direita contra a corrida sem bola, e ver em quadros lado a lado.
+- FALTA 3: conferir o teste de toques aleatórios da cidade (cid-f.js) e avisar o usuário com prints.

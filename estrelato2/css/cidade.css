@@ -1,8 +1,8 @@
-.cid { position: absolute; inset: 0; z-index: 60; overflow: hidden; background: #1c1613; touch-action: none; user-select: none; -webkit-user-select: none; font-size: calc(var(--cu, 1) * 14px); color: #fbf3dc; --cu: calc(var(--k, 1)); }
+.cid { position: absolute; inset: 0; z-index: 60; overflow: hidden; background: #11161c; touch-action: none; user-select: none; -webkit-user-select: none; font-size: calc(var(--cu, 1) * 14px); color: #f6f7f2; --cu: calc(var(--k, 1)); }
 .cid button { font-family: inherit; font-size: 1em; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
 .cid-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .cid-hud { position: absolute; inset: 0; transition: opacity .25s; }
-.cid-mis { position: absolute; left: max(1em, env(safe-area-inset-left)); top: 1em; max-width: 24em; background: #10251a; padding: .6em .9em .65em; border-left: .35em solid #ffd21f; }
+.cid-mis { position: absolute; left: max(1em, env(safe-area-inset-left)); top: 1em; max-width: 24em; background: #14202b; padding: .6em .9em .65em; border-left: .35em solid #ffd21f; }
 .cid-mis b { display: block; font-size: 1.15em; font-weight: 850; font-stretch: 80%; line-height: 1.1; }
 .cid-mis span { display: block; margin-top: .2em; font-size: .95em; line-height: 1.25; color: #dfe9da; }
 .cid-mis.fim { border-color: #2c8a4c; }
@@ -17,32 +17,52 @@
 .cid-joy { position: absolute; width: 8.4em; height: 8.4em; margin: -4.2em 0 0 -4.2em; left: 7.5em; top: calc(100% - 7.5em); border-radius: 50%; background: rgba(16, 37, 26, .38); border: .15em solid rgba(246, 247, 242, .55); opacity: .7; pointer-events: none; }
 .cid-joy.on { opacity: 1; } .cid-joy i { position: absolute; left: 50%; top: 50%; width: 3.4em; height: 3.4em; margin: -1.7em; border-radius: 50%; background: #f6f7f2; }
 .cid .cid-b { position: absolute; font-weight: 800; font-stretch: 82%; }
-.cid .chuta { right: calc(max(1em, env(safe-area-inset-right)) + .6em); bottom: 1.6em; width: 7.2em; height: 7.2em; border-radius: 50%; background: #f6f7f2; color: #0d1512; display: grid; place-content: center; justify-items: center; gap: .15em; font-size: 1.05em; transition: opacity .2s; }
-.cid .chuta svg { width: 2.5em; height: 2.5em; } .cid .chuta.off { opacity: .35; }
-.cid .chuta em { position: absolute; inset: -.5em; border-radius: 50%; pointer-events: none; background: conic-gradient(#ffd21f calc(var(--c, 0) * 360deg), transparent 0); -webkit-mask: radial-gradient(closest-side, transparent 88%, #000 89%); mask: radial-gradient(closest-side, transparent 88%, #000 89%); }
-.cid .chuta.bom em { background: conic-gradient(#3fce6c calc(var(--c, 0) * 360deg), transparent 0); }
 .cid .acao, .cid .pega { min-height: 3.2em; padding: 0 1.3em; opacity: 0; pointer-events: none; transform: translateX(1em); transition: opacity .16s, transform .16s; }
 .cid .acao { right: calc(max(1em, env(safe-area-inset-right)) + 9em); bottom: 2em; background: #ffd21f; color: #0d1512; font-size: 1.2em; }
-.cid .pega { right: calc(max(1em, env(safe-area-inset-right)) + 10.8em); bottom: 7.2em; background: #10251a; }
+.cid .pega { right: calc(max(1em, env(safe-area-inset-right)) + 10.8em); bottom: 7.2em; background: #14202b; }
 .cid .acao.on, .cid .pega.on { opacity: 1; pointer-events: auto; transform: none; }
 .cid-aviso { position: absolute; left: 50%; top: 17%; margin: 0; max-width: 60%; transform: translate(-50%, -.8em); background: #ffd21f; color: #0d1512; font-weight: 800; font-size: 1.35em; line-height: 1.2; padding: .5em .9em; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; text-align: center; }
 .cid-aviso.on { opacity: 1; transform: translate(-50%, 0); }
 .cid-alvo { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; white-space: nowrap; font-weight: 800; }
 .cid-alvo.on { opacity: 1; }
 .cid-alvo::before { content: ''; position: absolute; left: -1em; top: -1em; width: 2em; height: 2em; box-sizing: border-box; }
-.cid-alvo.rumo::before { width: 1em; height: 1em; left: -.5em; top: -.5em; background: #ffd21f; border: .15em solid #1c1613; transform: rotate(45deg); }
-.cid-alvo.mira::before { border-radius: 50%; border: .25em solid #ffd21f; outline: .12em solid #1c1613; }
-.cid-alvo.on { text-indent: 1.4em; line-height: 0; text-shadow: 0 0 .25em #1c1613, 0 0 .25em #1c1613, 0 0 .25em #1c1613; }
+.cid-alvo.rumo::before { width: 1em; height: 1em; left: -.5em; top: -.5em; background: #ffd21f; border: .15em solid #11161c; transform: rotate(45deg); }
+.cid-alvo.on { text-indent: 1.4em; line-height: 0; text-shadow: 0 0 .25em #11161c, 0 0 .25em #11161c, 0 0 .25em #11161c; }
 .cid-jogo { position: absolute; left: 50%; top: 5%; transform: translateX(-50%); text-align: center; pointer-events: none; font-weight: 800; }
-.cid-jogo > b { display: block; font-size: 3.4em; line-height: 1; font-weight: 850; font-stretch: 80%; text-shadow: 0 .05em 0 #1c1613; } .cid-jogo > span { display: inline-block; margin-top: .3em; background: #10251a; padding: .3em .8em; font-size: 1.2em; }
-.cid-jogo.al { left: 0; top: 0; width: 100%; height: 100%; transform: none; } .cid-jogo.al > span { margin-top: 1.2em; }
-.cid-jogo .anel { position: absolute; left: 0; top: 0; width: 4em; height: 4em; margin: -2em 0 0 -2em; border: .35em solid #ffd21f; border-radius: 50%; box-sizing: border-box; } .cid-jogo .anel i { position: absolute; inset: 0; border: .25em solid #fbf3dc; border-radius: 50%; }
+.cid-jogo > b { display: block; font-size: 3.4em; line-height: 1; font-weight: 850; font-stretch: 80%; text-shadow: 0 .05em 0 #11161c; } .cid-jogo > span { display: inline-block; margin-top: .3em; background: #14202b; padding: .3em .8em; font-size: 1.2em; }
 .cid.quieto .cid-b, .cid.quieto .cid-joy, .cid.quieto .cid-mis, .cid.quieto .cid-mini { opacity: 0; pointer-events: none; }
 .cid-fala { position: absolute; inset: 0; display: none; align-items: flex-end; justify-content: center; padding: 1.2em; }
 .cid-fala.on { display: flex; }
-.cid-fala .cx { width: min(46em, 92%); background: #10251a; padding: 1.1em 1.3em 1.2em; border-top: .35em solid #ffd21f; }
+.cid-fala .cx { width: min(46em, 92%); background: #14202b; padding: 1.1em 1.3em 1.2em; border-top: .35em solid #ffd21f; }
 .cid-fala b { font-size: 1.1em; color: #ffd21f; font-weight: 800; } .cid-fala p { margin: .3em 0 .9em; font-size: 1.35em; line-height: 1.3; }
 .cid-fala .cx div { display: flex; flex-wrap: wrap; gap: .7em; }
 .cid .cx button { min-height: 2.9em; padding: 0 1.3em; background: #ffd21f; color: #0d1512; font-weight: 800; font-size: 1.1em; } .cid .cx button.q { background: #f6f7f2; }
-.cid-veu { position: absolute; inset: 0; background: #1c1613; opacity: 0; pointer-events: none; transition: opacity .32s; }
+.cid-veu { position: absolute; inset: 0; background: #11161c; opacity: 0; pointer-events: none; transition: opacity .32s; }
 .cid-veu.on { opacity: 1; }
+
+/* ---- lojas e vida na cidade ---- */
+.cid-din { font-style: normal; font-weight: 850; font-size: 1.25em; align-self: center; background: #ffd21f; color: #0d1512; padding: .5em .8em; font-variant-numeric: tabular-nums; }
+.cid .pega { right: calc(max(1em, env(safe-area-inset-right)) + .6em); bottom: 1.8em; display: flex; align-items: center; gap: .6em; min-height: 3.6em; font-size: 1.1em; }
+.cid .acao { right: calc(max(1em, env(safe-area-inset-right)) + .6em); bottom: 6.2em; min-height: 3.4em; }
+.cid-mini { aspect-ratio: 222/189; background: #d8d9d4; }
+.cid-lug { display: none; } .cid.gr .cid-lug { display: block; position: absolute; inset: 0; }
+.cid-lug button { position: absolute; transform: translate(-50%, -50%); background: #14202b; color: #fff; font-size: .82em; font-weight: 750; line-height: 1; padding: .65em .6em; white-space: nowrap; }
+.cid-lug button.on, .cid-lug button.lar { background: #ffd21f; color: #0d1512; }
+.cid-lug .e { transform: translate(-100%, -50%); } .cid-lug .d { transform: translate(0, -50%); }
+.cid.gr .cid-mini { width: min(42em, 94vh); max-width: 72%; top: 1em; z-index: 9; } .cid.gr .cid-top { right: auto; left: max(1em, env(safe-area-inset-left)); } .cid.gr .cid-mis { opacity: 0; }
+.cid.casa .cid-mini, .cid.casa .cid-mis, .cid.casa [data-c=mapa] { display: none; }
+.cid-alvo.esq::after { content: none; } .cid-alvo.esq { text-indent: 0; margin-left: -9em; width: 8em; text-align: right; } .cid-alvo.esq::before { left: 8.5em; }
+.cid-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .35s; } .cid-flash.on { opacity: 1; transition: none; }
+.cid-loja { position: absolute; right: 0; top: 0; bottom: 0; width: 42%; min-width: 23em; max-width: 34em; background: #f6f7f2; color: #0d1512; display: flex; flex-direction: column; transform: translateX(102%); visibility: hidden; transition: transform .28s cubic-bezier(.2, .8, .3, 1), visibility 0s .28s; z-index: 6; padding-right: env(safe-area-inset-right); }
+.cid-loja.on { transform: none; visibility: visible; transition: transform .28s cubic-bezier(.2, .8, .3, 1); }
+.cid-loja header { display: flex; justify-content: space-between; align-items: center; background: #14202b; color: #fff; padding: .7em .7em .7em 1.1em; } .cid-loja header b { display: block; font-size: 1.5em; font-weight: 850; font-stretch: 82%; line-height: 1.1; } .cid-loja header em { font-style: normal; color: #ffd21f; font-weight: 800; font-size: 1.1em; }
+.cid-loja header button { width: 3.2em; height: 3.2em; display: grid; place-items: center; }
+.cid-loja nav { display: flex; background: #e3e6e2; } .cid-loja nav button { flex: 1; min-height: 3.1em; font-weight: 750; font-size: .95em; font-stretch: 85%; padding: 0 .3em; color: #45524c; } .cid-loja nav button.on { background: #f6f7f2; color: #0d1512; box-shadow: inset 0 .25em #ffd21f; }
+.cid-loja .ls { flex: 1; overflow-y: auto; min-height: 0; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+.cid-loja .it { display: flex; align-items: center; gap: .8em; width: 100%; min-height: 3.5em; padding: .45em 1.1em; text-align: left; border-bottom: 1px solid #dfe3de; } .cid-loja .it i { width: 2.1em; height: 2.1em; flex: none; border: 1px solid rgba(13, 21, 18, .25); } .cid-loja .it span { flex: 1; min-width: 0; } .cid-loja .it b { display: block; font-size: 1.1em; font-weight: 750; line-height: 1.15; } .cid-loja .it em { display: block; font-style: normal; font-size: .9em; color: #55625c; } .cid-loja .it u { text-decoration: none; font-weight: 800; font-size: 1.02em; white-space: nowrap; font-variant-numeric: tabular-nums; } .cid-loja .it u.ja { color: #17713c; } .cid-loja .it.on { background: #fff0b0; }
+.cid-loja .vz { padding: 1.4em 1.1em; margin: 0; color: #55625c; }
+.cid-loja footer { padding: .8em 1.1em 1em; background: #fff; border-top: 1px solid #dfe3de; } .cid-loja footer p { margin: .6em 0; color: #55625c; font-size: 1.05em; }
+.cid-loja .vai { width: 100%; min-height: 3em; background: #ffd21f; font-weight: 850; font-size: 1.15em; padding: 0 .5em; } .cid-loja .vai.nao { background: #dfe3de; color: #55625c; } .cid-loja .dois { display: flex; gap: .6em; } .cid-loja .dois .vai + .vai { background: #14202b; color: #fff; }
+.cid-loja .tt { display: flex; gap: .45em; margin-bottom: .7em; } .cid-loja .tt button { flex: 1; height: 2.5em; border: 1px solid rgba(13, 21, 18, .25); } .cid-loja .tt button.on { outline: .22em solid #0d1512; outline-offset: .12em; }
+.cid .vai, .cid .cx button { text-align: center; }
+.cid.quieto .cid-aviso { left: 29%; max-width: 46%; top: 6%; }
