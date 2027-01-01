@@ -75,3 +75,6 @@ Pedido: "Refaça o meu jogo atual por cordel, mas mantenha a ideia e cores do me
 - js/adm.js: Menu ADM de teste. Cenas rodam numa cópia da carreira (S.teste). Para tirar, ver o topo do arquivo.
 - ../exagero: teste separado de corrida, drible e sons exagerados (`aplica.py PASTA`). Não está no jogo principal.
 - Teste exagerado aprovado no estilo em 01/01; ritmo baixado para 0.87 (RITMO em exagero/aplica.py). Falta o usuário confirmar antes de levar ao jogo principal.
+
+## 01/01, 2h: exagerado no jogo principal
+Exagero + ritmo 0.87 entraram em match.js/players3d.js/exagero.js. `apruma` limita a inclinação da corrida (antes 33-57 graus, agora 16-19). `js/entradas.js`: 7 entradas com memória, todas no Menu ADM. Traços próprios (último item de APARENCIA) e nuca coberta em cordel.js. Gala usa Career.visual.

@@ -174,6 +174,10 @@ function createAudio(on) {
     init, whistle, get on() { return enabled; },
     set(v) { enabled = v; if (v) init(); if (ac) master.gain.setTargetAtTime(v ? 0.8 : 0, ac.currentTime, 0.05); },
     kick(p) { tone(170 + p * 40, 55, 0.1, 0.25 + p * 0.45); burst(0.06, 1800, 700, 0.15 + p * 0.3); },
+    passo(k, l) { tone(l ? 104 : 92, 46, .07, .1 + .2 * k); burst(.05, 900 + 300 * k, 420, .09 + .17 * k, 'bandpass', .8); },
+    toque() { tone(330, 150, .06, .26, 0, 'triangle'); burst(.03, 2400, 1500, .12); },
+    drible() { burst(.26, 500, 3600, .5, 'bandpass', 1.6); tone(190, 520, .16, .16, 0, 'triangle'); burst(.09, 1500, 500, .3, 'bandpass', .9, .12); },
+    arranca() { burst(.42, 380, 1900, .38, 'bandpass', 1.1); tone(70, 130, .2, .24); },
     net() { burst(0.35, 5200, 2200, 0.35, 'highpass'); },
     post() { tone(620, 540, 0.5, 0.3, 0, 'triangle'); tone(1410, 1300, 0.3, 0.12); },
     roar(big) { heat = Math.max(heat, big ? 1.5 : 0.9); burst(big ? 5 : 1.8, big ? 520 : 700, big ? 900 : 380, big ? 0.9 : 0.42, 'bandpass', 0.6); if (big) burst(3.5, 1500, 1100, 0.3, 'bandpass', 0.8); },
@@ -265,7 +269,7 @@ async function start(opts) {
   }
   const onHide = () => { if (document.hidden && !paused && (director.kind === 'jogo' || director.kind === 'avanco')) togglePause(); };
 
-  const dbg = { m, vm, rig, hud, camera, audio, st };
+  const dbg = { m, vm, rig, hud, camera, audio, st, models };
   api._cur = dbg;
   const director = { kind: 'espera', t: 0 };
   dbg.director = director;
@@ -523,7 +527,7 @@ async function start(opts) {
       resync() { for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; } prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z; acc = 0; sync(1); }, juiz: referee ? { view: refP, model: referee } : null, kit: kitOf, limpo: cleanRef, torcida: t => stadium.onEvent && stadium.onEvent({ type: 'chance', team: t }), grande: /final|decis|cl[aá]ssico/i.test([opts.competition, opts.label].join(' ')), som: k => { if (k === 'apito') audio.whistle([0.5]); else audio.roar(true); } };
     let cenas = cenas0 ? Scenes.forMatch(ctxCenas) : null; if (cenas && window.Scenes2 && !opts.drill) cenas = Scenes2.junta(cenas, ctxCenas);      // confusão, cartão e camisa (js/scenes2.js)
     dbg.cenas = cenas;
-    let lastOwnerSpeed = 0;
+    let lastOwnerSpeed = 0, exag = null;
     function stepEngine(inp) {
       for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; v.pgph = p.gph; }
       prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z;
@@ -563,13 +567,13 @@ async function start(opts) {
     }
     function tick(real) {
       if (director.kind === 'avanco') { if (!paused) feed(real); audio.update(m, real, paused); return; }
-      let viewDt = paused ? 0 : real;
+      const RITMO = 0.87; let viewDt = paused ? 0 : director.kind === 'jogo' ? real * RITMO : real;      // ritmo com a bola rolando: jogadores, bola e animações juntos
       const k = director.kind; director.t += viewDt;
       if (!paused && (k === 'jogo' || k === 'gol')) {
         const inp = k === 'jogo' ? readInput() : { mx: 0, mz: 0, sprint: false };
         if (forward && m.userPlayer && m.userPlayer.onPitch !== false) forward = false;
         if (mom && mom.prep) { acc = 0; if (!mom.conta(real)) flush(); }
-        else if (director.hold > 0) { director.hold -= real; acc = 0; } else acc += real * (forward ? 14 : 1);          // melhores momentos: um respiro para se situar
+        else if (director.hold > 0) { director.hold -= real; acc = 0; } else acc += real * (forward ? 14 : RITMO);          // melhores momentos: um respiro para se situar
         const t0 = performance.now(), cap = forward ? 90 : 6; let n = 0;
         while (acc >= DT && n < cap && director.kind === k) {
           stepEngine(inp); acc -= DT; n++;
@@ -611,6 +615,7 @@ async function start(opts) {
       if (brinca && models.get(vm.userPlayer)) Players3D.bolaNoPe(models.get(vm.userPlayer), vm.userPlayer, vb);
       ball.update(vb, viewDt, camera, director.kind === 'cena');
       marks.update(vm.userPlayer, play && target, camera, real, play && !(m.fkv), vb);
+      (exag = exag || Exagero.cria(scene, { passo: audio.passo, toque: audio.toque, drible: audio.drible, arranca: audio.arranca }))(vm, models, vb, viewDt, director.kind === 'jogo' && !paused, m.t);
       if (clima) clima.update(viewDt, camera, director.kind === 'jogo' ? m : null);
       if (stadium.update) stadium.update(viewDt, vm); mira(director.kind === 'cena' || director.kind === 'replay' || director.kind === 'gol' && director.cut);
       if (stadium.setShadowFocus && cenas && cenas.foco && renderer.shadowMap.enabled) stadium.setShadowFocus(clamp(cenas.foco.x, -50, 50), clamp(cenas.foco.z, -30, 30), foco ? (foco < 6 ? 7 : foco < 14 ? 14 : 30) : 30);

@@ -280,13 +280,15 @@ const corCab = (sk, age, h) => (age >= 36 && h % 4 === 0 ? 5 : sk >= 3 ? (h % 19
 function refOf(C, row) {
   const x = refCru(C, row), ed = typeof window !== 'undefined' && window.Editar && window.Editar.de(row[1]); delete x._; if (ed) { if (ed.nome) x.name = ed.nome; if (ed.app) Object.assign(x.app, ed.app); } return x;
 }
+/* aparência de um jogador do mundo pelo nome, para as cenas */
+function visual(C, nome) { for (const [r] of pIndex(C).values()) if (r[1] === nome) { const x = refOf(C, r); return { app: x.app, h: x.height }; } const a = typeof window !== 'undefined' && window.APARENCIA && window.APARENCIA[nome]; return a ? { app: { skin: a[0], hair: a[1], hairColor: a[2], beard: a[3], forma: a[4] || '', traco: a[5] } } : null; }
 function refCru(C, row) {
   const c = C ? rt(C).attrs : {}, pos = posOf(row); let a = c[row[0]];
   if (!a || a.o !== row[5]) a = c[row[0]] = { o: row[5], v: attrsFor(row[0], pos, row[5]) };
   const h = hash(row[0]);
   const ap = typeof window !== 'undefined' && window.APARENCIA && !row[11] && window.APARENCIA[row[1]];
   return { id: row[0], name: row[1], num: row[2], pos, attrs: Object.assign({}, a.v), ovr: row[5], height: row[8], foot: row[7] ? 'L' : 'R', age: row[4], nat: row[10] || 'BRA', fictional: !!row[11], isUser: false,
-    _: 0, app: { skin: ap ? ap[0] : row[9], hair: ap ? ap[1] : estilo(row[9], h), hairColor: ap ? ap[2] : corCab(row[9], row[4], h >>> 4), beard: ap ? ap[3] : row[4] < 20 ? (h >>> 8) % 2 : [0, 1, 1, 3, 3, 2, 1, 3][(h >>> 8) % 8], boots: (h >>> 12) % 8, sleeves: (h >>> 16) % 6 ? 'curta' : 'longa', forma: ap && ap[4] || '' } };
+    _: 0, app: { skin: ap ? ap[0] : row[9], hair: ap ? ap[1] : estilo(row[9], h), hairColor: ap ? ap[2] : corCab(row[9], row[4], h >>> 4), beard: ap ? ap[3] : row[4] < 20 ? (h >>> 8) % 2 : [0, 1, 1, 3, 3, 2, 1, 3][(h >>> 8) % 8], boots: (h >>> 12) % 8, sleeves: (h >>> 16) % 6 ? 'curta' : 'longa', forma: ap && ap[4] || '', traco: ap && ap[5] || null } };
 }
 function userRef(C) { const u = C.user; return { id: u.id, name: u.name, num: u.num, pos: u.pos, attrs: Object.assign({}, u.attrs), ovr: u.ovr, height: u.height, foot: u.foot, age: u.age, nat: u.nat, app: Object.assign({}, u.app), isUser: true, energy: u.energy, form: u.form }; }
 
@@ -1172,7 +1174,7 @@ return { selFixture, natId, novaCopa, andaCopa, elencoSel: id => DB().by[id].pla
   editou: (C, n, o) => { for (const id in C.sq) for (const r of C.sq[id]) if (r[1] === n) { r[5] = o; r[6] = Math.max(r[6], o); } dirty(C); }, natNome: c => (DB().by['n-' + String(c).toLowerCase()] || {}).name || '', chapters, bootsLocked, challenges, claimChallenge, clubsIn: d => (DB().div[d] || []).map(c => ({ id: c.id, name: c.name })), clubDiv: id => TODAS.find(d => DB().div[d].some(c => c.id === id)) || null, achievements, V, ATTRS, ATTR_LABEL, POSITIONS, POS_LABEL, DIV_NAME, newCareer, startOffers, migrate, leagues, clubById, squad, table, groups, knockouts, fixtures, nextFixture, roundGames, topScorers, selection, matchSpec, applyResult, simulateMatch,
   trainingPlans, setTraining, drills, train, attrCost, spendPoint, offers, acceptOffer, rejectOffer, requestTransfer, availableNumbers, numberList, requestNumber, talk, pendingTalks, news, objectives, awards, careerTotals, seasonSummary, windowInfo, formArrow, relLabels, potentialLabel, shop, buy, setAppearance, setSettings, setName, userTrust,
   /* usados só pelo Menu ADM (js/adm.js) */
-  admAtualiza: C => { use(C); refreshUser(C); }, admVai: (C, id) => { use(C); C.loan = null; C.selj = null; C.contract = { clubId: id, until: C.season + 3, salary: C.user.salary }; moveUser(C, id); C.offers = []; C.wantOut = null; C.role = 'titular'; return advance(C); },
+  visual, admAtualiza: C => { use(C); refreshUser(C); }, admVai: (C, id) => { use(C); C.loan = null; C.selj = null; C.contract = { clubId: id, until: C.season + 3, salary: C.user.salary }; moveUser(C, id); C.offers = []; C.wantOut = null; C.role = 'titular'; return advance(C); },
   admConvoca: C => { use(C); C.selj = { n: 2, sub: false, d: C.date, k: ri(1, 1e6) }; if (selFixture(C)) return true; C.selj = null; return false; }, admPropostas: C => { use(C); const n = C.offers.length; genOffers(C, 3, 'transferencia'); return C.offers.length - n; },
   money, _reset() { DBC = null; ENG = null; } };
 })();

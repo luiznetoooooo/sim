@@ -98,7 +98,7 @@ function director({ scene, camera, host }) {
         else if (to) {
           const dx = to.x - v.x, dz = to.z - v.z, d = Math.hypot(dx, dz);
           if (d < Math.max(0.03, to.vel * dt)) { v.x = to.x; v.z = to.z; v.vx = v.vz = 0; to = null; }
-          else { const s = Math.min(to.vel, 0.5 + d * to.k); v.vx = dx / d * s; v.vz = dz / d * s; v.x += v.vx * dt; v.z += v.vz * dt; v.fx = dx / d; v.fz = dz / d; }
+          else { const s = Math.min(to.vel, 0.5 + d * to.k, Math.hypot(v.vx, v.vz) + 0.15 + 2.8 * dt); v.vx = dx / d * s; v.vz = dz / d * s; v.x += v.vx * dt; v.z += v.vz * dt; v.fx = dx / d; v.fz = dz / d; }
         } else { v.vx = v.vz = 0; if (turn) { const dx = turn.x - v.x, dz = turn.z - v.z, d = Math.hypot(dx, dz) || 1; v.fx = dx / d; v.fz = dz / d; } }
         if (v.act && !held) { v.act.t += dt; if (v.act.t >= v.act.dur) v.act = null; }
         const t = typeof eyes === 'string' && actors[eyes] ? [actors[eyes].x, 1.62, actors[eyes].z] : Array.isArray(eyes) ? eyes : [v.x + v.fx * 9, 1.5, v.z + v.fz * 9];
@@ -936,7 +936,8 @@ function forMatch(ctx) {
   const K = { m, vm, ctx, dir, obj, modo, uso, MAXIMO, pode, conta, begin, end, cena, atleta, pessoa, para, resto, cumprimenta, gesto, gestoFace, prende, palma, naMao, tarja, limpa, pontos: P0, ensureView, rnd, clamp, distEm, tempoAte, ball, V, userTeam, saldo, GENTE, set foco(a) { foco = a; } };
 
   /* Entrada em campo: as duas filas saem do túnel */
-  function entrance() {
+  function entrance(qual) {
+    if (window.Entradas) return window.Entradas.toca(K, ctx, qual);
     begin();
     const u = vm.userPlayer, rows = [0, 1].map(t => vm.players.filter(v => v.team === t && v.onPitch !== false).slice(0, 7));
     if (u && u.onPitch !== false) { const q = rows[u.team], i = q.indexOf(u); if (i >= 0) q.splice(i, 1); q.unshift(u); if (q.length > 7) q.pop(); }

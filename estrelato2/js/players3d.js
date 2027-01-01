@@ -712,7 +712,7 @@
     L.band = app.band | 0; L.wrist = app.wrist | 0; L.tattoo = app.tattoo | 0; L.under = app.under | 0; L.sock = app.sock | 0;   // itens opcionais: 0 = sem
     var vs = VARIANTS[sk]; L.variant = app.face != null ? app.face % 8 : vs[Math.floor(r() * vs.length) % vs.length];
     L.height = clamp((ref.height || (isGK ? 188 : 172 + Math.round(r() * 18))) / 180, 0.88, 1.13); L.width = 0.97 + r() * 0.07; L.rosto = app.forma == null ? { a: [0, 0, 0, 0], b: [0, 0, 0, 0] } : rosto(app.forma, rng(seed ^ 0x77a1));   // sem 'forma' (o jogador do usuário, juiz) o rosto é o do modelo
-    return L;
+    L.traco = app.traco || null; return L;
   }
   /* Formato do rosto de cada um: largura, comprimento, queixo, nariz e boca saem dos mesmos 8 modelos de cabeça, deformados
    * no shader em torno de pontos do próprio modelo (ponta do nariz e pescoço). Cabelo e boca recebem a mesma conta. */
@@ -941,6 +941,20 @@
     var hand = { t: 0, want: null, from: null, cur: null }, In = new Inertia(), P = new Pose(), cur = new Pose(), first = true, lx = null, lz = null, foot = ref.foot === 'L';
     function setLod(l) { S.lod = l; }
 
+    /* Tronco da corrida: mede a linha quadril-cabeça da pose e tira o excesso (uns 15 graus para a frente e 6 para o lado, no máximo).
+     * Parte sai do quadril, com as coxas compensando para a passada não mudar, e parte da lombar; o pescoço devolve o olhar para a frente. */
+    var UP = [0, SP1, SP2, CHEST, NECK, HEAD];
+    function apruma(P, J, w) {
+      if (w < 0.02) return; var q = P.q, a = q[0], b = q[1], c = q[2], d = q[3], X = 0, Y = 0, Z = 0;
+      for (var i = 1; i < UP.length; i++) {
+        var j = UP[i], k = UP[i - 1], x = J[j][0] - J[k][0], y = J[j][1] - J[k][1], z = J[j][2] - J[k][2], tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x);
+        X += x + d * tx + b * tz - c * ty; Y += y + d * ty + c * tx - a * tz; Z += z + d * tz + a * ty - b * tx;
+        var e = j * 4, m = q[e], n = q[e + 1], o = q[e + 2], r = q[e + 3], A = d * m + a * r + b * o - c * n, B = d * n - a * o + b * r + c * m, C = d * o + a * n - b * m + c * r; d = d * r - a * m - b * n - c * o; a = A; b = B; c = C;
+      }
+      var f = Math.atan2(Z, Y), l = Math.atan2(X, Y), lf = f > 0.17 ? (f - 0.17) * 0.84 : 0, ll = Math.abs(l) > 0.05 ? (l - (l > 0 ? 0.05 : -0.05)) * 0.8 : 0; lf = Math.min(lf, 0.8) * w; ll = clamp(ll, -0.5, 0.5) * w;
+      if (lf > 0.001) { preRot(q, 0, 1, 0, 0, -lf * 0.45); preRot(q, 56, 1, 0, 0, lf * 0.45); preRot(q, 72, 1, 0, 0, lf * 0.45); preRot(q, SP1 * 4, 1, 0, 0, -lf * 0.55); preRot(q, NECK * 4, 1, 0, 0, lf * 0.55); }
+      if (ll) { preRot(q, 0, 0, 0, 1, ll * 0.5); preRot(q, 56, 0, 0, 1, -ll * 0.5); preRot(q, 72, 0, 0, 1, -ll * 0.5); preRot(q, SP1 * 4, 0, 0, 1, ll * 0.5); }
+    }
     function pose(p, m, dt) {
       var v = Math.hypot(p.vx || 0, p.vz || 0), fx = p.fx, fz = p.fz; if (fx == null || (fx === 0 && fz === 0)) { fx = 0; fz = 1; }
       var yaw = Math.atan2(fx, fz); if (S.yaw === null) S.yaw = yaw;
@@ -974,7 +988,7 @@
       if (S.wb > 0.02) { S.pb += vr * dt / (2.216 * L.height * lerp(0.72, 0.97, clamp(vr / 1.4, 0, 1))); sample(D.clips.back, S.pb, false, T1); blend(P, T1, S.wb); }
       // arrancada e freada (captura): entram sozinhas quando a velocidade muda depressa, sem bola
       S.cd -= dt; S.vm = Math.max(vr, S.vm - dt * 9); S.a2 += (clamp(acc, -14, 14) - S.a2) * (1 - Math.exp(-dt * 14)); var cb = p.hasBall ? 1 : 0, can = !p.act && !(p.kick && !p.kick.done) && !(p.prot > 0.3) && S.ws + S.wb < 0.15 && !isGK;
-      if (!S.tr && can && dt < 0.06) { if (S.a2 < (cb ? -5 : -6.5) && S.vm > (cb ? 4 : 4.8) && vr > 1.2 && S.cd <= 0) { S.tr = 'brake'; S.trC = null; S.cd = cb ? 1.1 : 2; S.trP = lerp(0.42, 0.18, clamp((vr - 3.5) / 3, 0, 1)); cut = 0.15; } else if (S.a2 > 3.6 && vr > 0.5 && vr < 2.2 && S.vm < 2.6) { S.tr = 'burst'; S.trC = null; S.trP = 0.36; cut = 0.12; } }
+      if (!S.tr && can && dt < 0.06) { if (S.a2 < (cb ? -5 : -6.5) && S.vm > (cb ? 4 : 4.8) && vr > 1.2 && S.cd <= 0) { S.tr = 'brake'; S.trC = null; S.cd = cb ? 1.1 : 2; S.trP = lerp(0.42, 0.18, clamp((vr - 3.5) / 3, 0, 1)); cut = 0.15; } else if (S.a2 > 3.6 && !p.calm && vr > 0.5 && vr < 2.2 && S.vm < 2.6) { S.tr = 'burst'; S.trC = null; S.trP = 0.36; cut = 0.12; } }
       if (S.tr) { if (!S.trC) { S.trN = (S.trN || L.seed) + 1; var tv = TRS[S.tr]; S.trC = D.clips[tv[S.trN % tv.length]]; if (S.tr !== 'vira') S.trM = false; } S.trP += dt / S.trC.dur; if (S.tr !== 'brake') S.ph = (3 + (S.trC.fase || 0.5) + (S.trM ? 0.5 : 0) + (S.trP - 1) * 1.3) % 1; // a passada sai da arrancada já no pé certo
         if (!can || S.trP >= 1 || (S.tr === 'brake' ? S.acc > 1 || vr < 0.2 && S.trP > 0.85 : S.tr === 'vira' ? vr < 1.2 : S.a2 < -1)) { S.tr = null; cut = Math.max(cut, 0.2); } else sample(S.trC, S.trP, S.trM, P); }
       v = vr;
@@ -984,8 +998,10 @@
         P.h[1] -= 0.075 * gw; preRot(P.q, fo, 0, 0, 1, -gs * 0.34 * gw); preRot(P.q, fo + 4, 1, 0, 0, 0.22 * gw); preRot(P.q, de, 1, 0, 0, -0.3 * gw); preRot(P.q, de + 4, 1, 0, 0, 0.5 * gw);
         preRot(P.q, SP1 * 4, 0, 1, 0, gs * 0.26 * gw); preRot(P.q, SP1 * 4, 1, 0, 0, 0.14 * gw); preRot(P.q, NECK * 4, 0, 1, 0, gs * 0.2 * gw); preRot(P.q, 28, 0, 0, 1, (gs > 0 ? 0.2 : 0.5) * gw); preRot(P.q, 44, 0, 0, 1, -(gs > 0 ? 0.5 : 0.2) * gw); }
       // inclinação: curva (força centrípeta) e aceleração
-      var ln = clamp(-S.turn * v * 0.028, -0.34, 0.34), pt = clamp(S.acc * 0.022, -0.16, 0.2) * Math.min(1, v); S.lean += (ln - S.lean) * (1 - Math.exp(-dt * 8)); S.pitch += (pt - S.pitch) * (1 - Math.exp(-dt * 6));
+      var ln = clamp(-S.turn * v * 0.028, -0.15, 0.15), pt = clamp(S.acc * 0.022, -0.16, 0.14) * Math.min(1, v); S.lean += (ln - S.lean) * (1 - Math.exp(-dt * 8)); S.pitch += (pt - S.pitch) * (1 - Math.exp(-dt * 6));
       if (Math.abs(S.lean) > 0.004 || Math.abs(S.pitch) > 0.004) { preRot(P.q, 0, 0, 0, 1, S.lean); preRot(P.q, 0, 1, 0, 0, S.pitch); P.h[0] -= Math.sin(S.lean) * 0.9; P.h[2] += Math.sin(S.pitch) * 0.9; P.h[1] -= (1 - Math.cos(S.lean)) * 0.9; }
+      if (!isGK && window.Exagero) Exagero.corpo(p, S, P, v, dt, preRot);
+      if (!isGK && v > 1.2 && !p.seat) apruma(P, J, sm01((v - 1.2) / 1.6) * (1 - S.actW * (S.actUpper ? 0 : 1)));
       // goleiro atento: base baixa parado e mãos prontas também andando
       if (isGK && !p.act && !p.kick && S.rdy > 0.3 && !(m && m.ball && m.ball.held)) { if (D.clips.ar_gkpronto) sample(D.clips.ar_gkpronto, S.idle * 1.4, false, T1); else sample(D.clips.ready, 0, false, T1); var rq = S.rdy * 0.85 * (1 - sm01((vr - 0.6) / 2.4)); var cq = near < 9 ? sm01((9 - near) / 4) : 0; blend(P, T1, Math.max(rq, cq * 0.34)); blend(P, T1, Math.max(S.rdy * 0.6 * (1 - sm01((vr - 4) / 2)), cq * 0.8), 1, 14); }   // no um contra um chega agachado, de braços abertos
       // parado: o peso passa devagar de uma perna para a outra, com os pés no lugar

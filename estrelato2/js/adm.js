@@ -12,9 +12,10 @@
   const GOLS = [['estrela', 'Estrelinha'], ['joelhos', 'Joelhos'], ['pulo', 'Pulo'], ['ceu', 'Mãos ao céu'], ['mortal', 'Mortal'], ['ponte', 'Ponte'], ['voo', 'Peixinho'], ['rodopio', 'Rodopio'], ['vibra', 'Vibração'], ['raca', 'Raça']];
   const FINS = [['abraco:1', 'Vitória: abraço do time'], ['torcida:1', 'Vitória: festa com a torcida'], ['ceu:2', 'Vitória: de joelhos no apito'], ['respeito:3', 'Vitória: cumprimentos'], ['consolo:-1', 'Derrota: consolo'], ['chao:-1', 'Derrota: sentado no gramado'], ['desculpa:-3', 'Derrota: desculpas à torcida'], ['cumprimento:0', 'Empate: cumprimentos'], ['conversa:0', 'Empate: conversa sobre o lance'], ['taca:2', 'Campeão: a taça'], ['camisa:1', 'Camisa para a torcida']];
   const CRAQUE = [['painel', 'No painel'], ['torcida', 'No gramado, com a torcida'], ['tunel', 'Na boca do túnel']];
-  const JOGO = [['entrada', 'Entrada dos times'], ['amarelo', 'Cartão amarelo para você'], ['vermelho', 'Cartão vermelho para você'], ['briga', 'Confusão depois da falta']];
+  const JOGO = [['amarelo', 'Cartão amarelo para você'], ['vermelho', 'Cartão vermelho para você'], ['briga', 'Confusão depois da falta']];
   const LUGAR = [['mista', 'Zona mista'], ['campo', 'Beira do campo'], ['coletiva', 'Sala de coletiva'], ['estudio', 'Estúdio de TV'], ['porta', 'Saída do vestiário'], ['ct', 'Centro de treinamento']];
-  const GRUPOS = { hist: ['História', HIST, 'h'], gol: ['Comemorações', GOLS, 'g'], fim: ['Fim de jogo', FINS, 'f'], cra: ['Melhor em campo', CRAQUE, 'p'], jogo: ['Durante o jogo', JOGO, 'j'], ent: ['Entrevistas', LUGAR, 'e'] };
+  const ENTRA = window.Entradas ? window.Entradas.LISTA : [];
+  const GRUPOS = { entra: ['Entrada em campo', ENTRA, 'n'], hist: ['História', HIST, 'h'], gol: ['Comemorações', GOLS, 'g'], fim: ['Fim de jogo', FINS, 'f'], cra: ['Melhor em campo', CRAQUE, 'p'], jogo: ['Durante o jogo', JOGO, 'j'], ent: ['Entrevistas', LUGAR, 'e'] };
 
   /* ---------- telas ---------- */
   const linha = (t, d, c) => `<div class="opt lg"><p class="t">${t}${d ? `<small>${d}</small>` : ''}</p>${c}</div>`, bt = (a, v, l, c) => `<button class="btn ${c || 'quiet'}" data-a="${a}" data-v="${esc(v)}">${l}</button>`, par = (...b) => `<div class="adm-b">${b.join('')}</div>`;
@@ -88,8 +89,8 @@
   async function roda(d, tipo, v) {
     await espera(900); const m = d.m, u = m.userPlayer, N = d.cenas, x = N.K.ctx, T = u.team; x.memoria = x.memoria || {};
     if (tipo === 'g') { const s = m.tm[T].dir; m.score[T]++; m.phase = 'goal'; m.pt = 30; Object.assign(m.ball, { x: s * 53.6, z: 1.4, y: .8, vx: 0, vy: 0, vz: 0, owner: null }); u.x = s * 44; u.z = 5; await espera(60); N.goal(d.vm.userPlayer, () => {}, { festa: v }); return acabou(d); }
+    if (tipo === 'n') { await N.entrance(v); return; }
     if (tipo === 'j') {
-      if (v === 'entrada') { await N.entrance(); return; }
       if (v === 'briga') { const a = m.players.filter(p => p.team !== T && p.onPitch && p.ref.pos !== 'GK').sort((a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0]; N.briga({ on: u, por: a, sev: 1 }); } else N.advertencia({ p: u, red: v === 'vermelho', dois: false });
       return acabou(d);
     }
