@@ -11,6 +11,9 @@ ed('js/players3d.js',("      // goleiro atento: base baixa parado","      if (!i
 ed('js/match.js',
  ("      if (clima) clima.update(viewDt, camera,","      (exag = exag || Exagero.cria(scene, { passo: audio.passo, toque: audio.toque, drible: audio.drible, arranca: audio.arranca }))(vm, models, vb, viewDt, director.kind === 'jogo' && !paused, m.t);\n      if (clima) clima.update(viewDt, camera,"),
  ("    let lastOwnerSpeed = 0;","    let lastOwnerSpeed = 0, exag = null;"),
+ # ritmo do jogo com a bola rolando: jogadores, bola e animações juntos (1 = ritmo do jogo principal)
+ ("acc += real * (forward ? 14 : 1);","acc += real * (forward ? 14 : RITMO);"),
+ ("      let viewDt = paused ? 0 : real;","      const RITMO = 0.87; let viewDt = paused ? 0 : director.kind === 'jogo' ? real * RITMO : real;"),
  ("    net() { burst(","    passo(k, l) { tone(l ? 104 : 92, 46, .07, .1 + .2 * k); burst(.05, 900 + 300 * k, 420, .09 + .17 * k, 'bandpass', .8); },\n    toque() { tone(330, 150, .06, .26, 0, 'triangle'); burst(.03, 2400, 1500, .12); },\n    drible() { burst(.26, 500, 3600, .5, 'bandpass', 1.6); tone(190, 520, .16, .16, 0, 'triangle'); burst(.09, 1500, 500, .3, 'bandpass', .9, .12); },\n    arranca() { burst(.42, 380, 1900, .38, 'bandpass', 1.1); tone(70, 130, .2, .24); },\n    net() { burst("))
 ed('js/app.js',
  ("""<h1 class="open-title">Rumo ao<b>Estrelato</b>${DRIPS}</h1>""","""<h1 class="open-title">Teste<b>Exagerado</b>${DRIPS}</h1>"""),
