@@ -279,6 +279,7 @@ async function start(opts) {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: !(NV.hdr && Imagem.hdrOk()), powerPreference: 'high-performance' });
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); semTela = true; });
     canvas.addEventListener('webglcontextrestored', () => { semTela = false; if (over) return; for (const k of Players3D.vivos) if (k.refaz) k.refaz(); Imagem.ceu(renderer, scene, venue.time || 'noite'); im.ajusta(); if (director.kind === 'jogo') togglePause(); });
+    const alheias = window.Cordel ? Cordel.espera() : null;      // texturas de outras telas (o boneco do menu) não são desta placa
     // Tom, exposição, sombras, névoa e reflexos são definidos por Stadium3D.build
     dbg.renderer = renderer;
     const scene = new THREE.Scene(); dbg.scene = scene;
@@ -290,7 +291,7 @@ async function start(opts) {
     clearTimeout(prazo);
     const chove = !!(window.Clima && Clima.chove(opts, st)); const hora = chove && venue.time === 'tarde' ? 'dia' : venue.time || 'noite';      // sem pôr do sol na chuva
     stadium = Stadium3D.build(scene, renderer, { home, away, quality: st.quality, chuva: chove, time: hora, capacity: venue.capacity || 30000, competition: opts.competition, label: opts.label, classico: opts.classico });
-    dbg.stadium = stadium;
+    dbg.stadium = stadium; if (window.Cordel) Cordel.sobe(renderer, alheias);
     im = dbg.im = Imagem.create(renderer, { look: hora, quality: st.quality }); sombras = Imagem.sombras(scene);
     if (stadium.limit) Object.assign(rig.limit, stadium.limit);
     // Redes: somem só quando a câmera do jogador está atrás delas (a rede tapava a visão do goleiro)
@@ -317,7 +318,7 @@ async function start(opts) {
     // aparência com defeito não pode impedir a partida: cai no rosto padrão
     const ensureModel = v => {
       let k = models.get(v);
-      if (!k && v.onPitch !== false) { const cria = ref => Players3D.create({ ref, kit: kitOf(v), isGK: v.ref.pos === 'GK', quality: st.quality, team: v.team }); try { k = cria(cleanRef(v.ref)); } catch (e) { console.warn('aparência', v.ref.name, e); k = cria({ ...v.ref, app: undefined }); } models.set(v, k); scene.add(k.root); }
+      if (!k && v.onPitch !== false) { const cria = ref => Players3D.create({ ref, kit: kitOf(v), isGK: v.ref.pos === 'GK', quality: st.quality, team: v.team }); try { k = cria(cleanRef(v.ref)); } catch (e) { console.warn('aparência', v.ref.name, e); k = cria({ ...v.ref, app: undefined }); } models.set(v, k); scene.add(k.root); if (window.Cordel) Cordel.sobe(renderer, alheias); }
       return k;
     };
     m.players.forEach(p => ensureModel(ensureView(p)));

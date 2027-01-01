@@ -155,3 +155,7 @@ Ordem: contratos e empréstimos reais; legado (aposentar e virar treinador); rec
 - Celular: conversa longa empurrava o aparelho para fora da tela (linha da grade sem limite).
 - Treinador: troca de jogadores, sub-17/sub-23, pré-temporada. Mosaico em finais e clássicos (estádio de 9 mil ou mais).
 - Fora: elástico (usuário não quis) e PBR (não combina com cordel).
+
+## Times e torcida pretos no iPad (01/01)
+- Causa provável (não reproduzível aqui): teto de memória de canvas do Safari. Cada partida segurava 141 MB de canvas; agora 10 MB (Cordel.tela esvazia o canvas quando a textura sobe; refaz se a placa reiniciar; tenta menor se vier vazio).
+- Comemorações decisivas novas: irmão caçula, bandeira gigante, esquadrilha, banco invade (nove no total).

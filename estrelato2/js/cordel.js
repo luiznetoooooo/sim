@@ -10,7 +10,23 @@ const PELE = ['#f3d3b8', '#e2b48f', '#c98f63', '#a56b42', '#7a4a2c', '#553322'];
 const V = (x, y, z) => new T.Vector3(x, y, z), C = c => new T.Color(c).convertSRGBToLinear();
 const rnd = s => () => (s = Math.imul(s ^ s >>> 15, 2246822519) + 1 | 0, ((s ^ s >>> 13) >>> 0) / 4294967296);
 const lum = c => { const k = new T.Color(c || '#fff'); return .3 * k.r + .59 * k.g + .11 * k.b; };
-function tela(w, h, f, e = 1) { const c = document.createElement('canvas'); c.width = Math.round(w * e); c.height = Math.round(h * e); const x = c.getContext('2d'); x.scale(e, e); f(x, w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t; }
+// O Safari do iPad tem um teto de memória para canvas e, acima dele, entrega imagens pretas. Por isso o canvas
+// é esvaziado assim que a textura sobe para a placa; se ainda assim vier vazio, tenta de novo menor.
+const FILA = new Set(), VIVAS = new Set(), solta = c => { c.width = c.height = 0; };
+function tela(w, h, f, e = 1) {
+  const c = document.createElement('canvas'), pinta = () => { let x; for (let k = 0; ; k++, e /= 2) {
+    c.width = Math.max(1, Math.round(w * e)); c.height = Math.max(1, Math.round(h * e)); x = c.getContext('2d'); let ok = !!x;
+    if (x) { x.fillRect(0, 0, 2, 2); try { ok = x.getImageData(0, 0, 1, 1).data[3] > 0; } catch (_) { ok = true; } x.clearRect(0, 0, 2, 2); }
+    if (ok || k > 2) break; solta(c); console.warn('canvas sem memória', w, h, e);
+  }
+  if (x) { x.scale(e, e); f(x, w, h); } };
+  pinta();
+  const t = new T.CanvasTexture(c), d = t.dispose; t.encoding = T.sRGBEncoding; t.anisotropy = 8; FILA.add(t); VIVAS.add(t); t.refaz = () => { pinta(); t.needsUpdate = true; sobeu(); FILA.add(t); };
+  const sobeu = () => { t.onUpdate = () => { FILA.delete(t); t.onUpdate = null; solta(c); }; }; sobeu(); t.dispose = function () { FILA.delete(t); VIVAS.delete(t); d.call(t); solta(c); }; return t;
+}
+function sobe(R, fora) { for (const t of [...FILA]) { if (fora && fora.has(t)) continue; try { R.initTexture(t); } catch (e) { console.warn(e); } } }   // envia já, sem esperar aparecer na câmera
+// a placa foi reiniciada (o app ficou em segundo plano): redesenha tudo antes do próximo quadro
+if (typeof document !== 'undefined') document.addEventListener('webglcontextrestored', () => { for (const t of [...VIVAS]) t.refaz(); }, true);
 
 /* ---------- 1. materiais ---------- */
 const NORMAL = s => s.vertexShader = 'varying vec3 cN,cW;varying vec2 cU;varying float cB;attribute float borda;\n' + s.vertexShader
@@ -234,5 +250,5 @@ function figurantes(L) {
   });
   const G = m.fim(false); G.setIndex(m.g.i); costura(G); const M = new T.Mesh(G, gravura(new T.MeshBasicMaterial({ vertexColors: true }), 26)), l = new T.Mesh(G, LINHA()); M.add(l); M.solta = () => { G.dispose(); M.material.dispose(); l.material.dispose(); }; return M;
 }
-return { TI, PAPEL, PELE, C, rnd, lum, tela, cria, figurantes };
+return { TI, PAPEL, PELE, C, rnd, lum, tela, sobe, espera: () => new Set(FILA), cria, figurantes };
 })();
