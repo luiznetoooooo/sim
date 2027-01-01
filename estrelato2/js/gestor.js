@@ -105,7 +105,7 @@
   function meta(C) {
     const d = C.clubs[C.clubId].div, L = Object.keys(C.clubs).filter(id => C.clubs[id].div === d).map(id => [id, K().tecTime(C, id).avg]).sort((a, b) => b[1] - a[1]), n = L.length, i = L.findIndex(x => x[0] === C.clubId);
     if (n > 30) return i < n * .2 ? { p: 1, t: 'Vencer o grupo e brigar pelo acesso' } : i < n * .5 ? { p: 2, t: 'Terminar entre os dois primeiros do grupo' } : { p: 4, t: 'Passar de fase' };
-    return i < 2 ? { p: 2, t: 'Brigar pelo título' } : i < n * .3 ? { p: Math.ceil(n * .3), t: `Terminar entre os ${Math.ceil(n * .3)} primeiros` } : i < n * .65 ? { p: Math.ceil(n * .55), t: 'Ficar na metade de cima da tabela' } : { p: n - Math.max(3, Math.round(n * .2)), t: ['ITA', 'GER', 'FRA', 'POR'].includes(d) ? 'Fugir das últimas posições' : 'Fugir do rebaixamento' }; // nessas ligas só existe a primeira divisão: ninguém cai
+    return i < 2 ? { p: 2, t: 'Brigar pelo título' } : i < n * .3 ? { p: Math.ceil(n * .3), t: `Terminar entre os ${Math.ceil(n * .3)} primeiros` } : i < n * .65 ? { p: Math.ceil(n * .55), t: 'Ficar na metade de cima da tabela' } : { p: n - Math.max(3, Math.round(n * .2)), t: 'Fugir do rebaixamento' }; // nessas ligas só existe a primeira divisão: ninguém cai
   }
   function tabela(C, d) { const L = K().table(C, d), i = L.findIndex(r => (r.clubId || r.id) === C.clubId), r = L[i] || {}; return { L, eu: i + 1, n: r.p || r.played || r.games || 0, r }; }
   Object.assign(G, { meta, tabela, nova, assume, parado });

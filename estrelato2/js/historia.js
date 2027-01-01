@@ -328,11 +328,17 @@
   };
 
   /* ---------- exibição ---------- */
+  /* close: quanto baixar a imagem para o cabelo de quem está no centro não ser cortado */
+  function topo(K, fv) {
+    if (fv > 37) return 0; K.cam.clearViewOffset(); K.cam.updateMatrixWorld(); let m = null, d = .5;
+    for (const a of K.atores) { const s = a.root.scale.y, q = K._q || (K._q = V(0, 0, 0)); q.set(a.root.position.x, a.root.position.y + (a.senta ? 2.08 : 2) * a.k * s, a.root.position.z); const z = q.distanceTo(K.cam.position); q.project(K.cam); const e = Math.abs(q.x) + z * .03; if (q.z < 1 && q.y > .2 && q.y < 1.7 && e < d) { d = e; m = q.y; } }
+    return m == null ? 0 : clamp((m + .18 - .84) / 2, 0, .2);
+  }
   function roda(K, o, st, still) {
       const quadro = ts => {
         if (st.dead) return; requestAnimationFrame(quadro); const dt = Math.min(.05, (ts - st.last) / 1000 || 0); st.last = ts; st.t += dt; const t = st.t, { fala, fimF, plano, t0, len } = st; const c = K.ren.domElement, w = c.clientWidth, h = c.clientHeight; if (w !== c._w || h !== c._h) { c._w = w; c._h = h; K.ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, o.low ? 1.25 : 2)); K.ren.setSize(w, h, false); K.cam.aspect = w / h; }
         K.atores.forEach(a => { const f = fala === a.id && t < fimF; if (a.levanta) { a.lv = Math.min(1, (a.lv || 0) + dt * 1.7); if (a.senta && a.lv > .35) { a.senta = 0; a.z -= .42; } } const y = a.senta === 1 ? .46 - .9 * a.k * a.root.scale.x : a.senta === 2 ? -.17 : a.levanta && !still ? Math.abs(S(t * 6 + a.semente)) * .12 : 0; a.root.position.y += (y + (a.y0 || 0) - a.root.position.y) * Math.min(1, dt * 7); a.root.position.z += (a.z - a.root.position.z) * Math.min(1, dt * 6); if (a.corre && !still) { const v = a.corre * dt; a.root.rotation.y += dt * (a.giro || 1.15); a.root.position.x += S(a.root.rotation.y) * v; a.z += Math.cos(a.root.rotation.y) * v; a.root.position.z = a.z; } a.pl.face({ talk: f && !still ? .6 : 0, mood: a.humor || null }); anima(a, still ? .5 : t, f); }); K.frames.forEach(f => f(still ? .5 : t, dt));
-        if (plano) { const u = still ? 0 : clamp((t - t0) / len, 0, 1), e = u * u * (3 - 2 * u), [p, q, fv, d] = plano; K.cam.fov = fv * (K.cam.aspect < 1.5 ? 1.12 : 1); K.cam.position.set(p[0] + d[0] * e + S(t * .9) * .006, p[1] + d[1] * e + S(t * 1.3) * .005, p[2] + d[2] * e); K.cam.lookAt(q[0], q[1], q[2]); K.cam.updateProjectionMatrix(); K.cam.setViewOffset(w, h, 0, h * .09, w, h); } K.ren.render(K.sc, K.cam); if (K.ren.shadowMap.enabled && window.Players3D._anda && (K.nq = (K.nq || 0) + 1) % 30 === 1) window.Players3D._anda(); };
+        if (plano) { const u = still ? 0 : clamp((t - t0) / len, 0, 1), e = u * u * (3 - 2 * u), [p, q, fv, d] = plano; K.cam.fov = fv * (K.cam.aspect < 1.5 ? 1.12 : 1); K.cam.position.set(p[0] + d[0] * e + S(t * .9) * .006, p[1] + d[1] * e + S(t * 1.3) * .005, p[2] + d[2] * e); K.cam.lookAt(q[0], q[1], q[2]); K.cam.updateProjectionMatrix(); const aj = topo(K, fv); K.aj = K.ajP === plano ? K.aj + (aj - K.aj) * .06 : aj; K.ajP = plano; K.cam.setViewOffset(w, h, 0, h * (.09 - K.aj), w, h); } K.ren.render(K.sc, K.cam); if (K.ren.shadowMap.enabled && window.Players3D._anda && (K.nq = (K.nq || 0) + 1) % 30 === 1) window.Players3D._anda(); };
     requestAnimationFrame(quadro);
   }
   const apaga = K => { K.atores.forEach(a => a.dispose()); [...new Set(kjunk(K))].forEach(x => x.dispose && x.dispose()); K.ren.dispose(); const g = K.ren.getContext().getExtension('WEBGL_lose_context'); if (g) g.loseContext(); };

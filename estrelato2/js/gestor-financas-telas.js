@@ -4,7 +4,8 @@
 const G = window.Gestor, U = window.TecnicoUI, { X, TEL, act, desenha, guarda, p: P } = U, { nm, medida, btn, pass, vazio, nivelF, dm } = P, { din, clube, clamp, arred } = G, T = () => X.C.tec, esc = v => U.u.esc(v), antes = TEL.financas;
 const mudou = () => { guarda(); desenha(); }, aviso = e => { U.u.toast(esc(e)); mudou(); }, rs = v => 'R$ ' + nm(v);
 const rival = C => { const L = G.tabela(C).L, i = L.findIndex(x => x.clubId === C.clubId), r = L[i < 3 ? 3 : 0] || L[0]; return r ? r.clubId : C.clubId; };
-const calc = (C, gr) => { const o = G.co(C), fx = { home: C.clubId, away: rival(C), comp: gr ? 'CUP' : C.clubs[C.clubId].div }, g = G.grande(C, fx), L = G.setores(C, fx), v = Object.entries(L).reduce((s, [k, q]) => s + q * G.precoSet(C, k, g), 0) * .67 * (1 - o.des / 100 * clamp(T().fin.soc * .55 / Math.max(1, Object.values(L).reduce((a, b) => a + b, 0)), 0, .6)); return { L, v, t: Object.values(L).reduce((a, b) => a + b, 0), g }; };
+const comum = C => { const e = C.clubs[C.clubId], L = Object.keys(C.clubs).filter(k => k !== C.clubId && C.clubs[k].div === e.div && !G.grande(C, { home: C.clubId, away: k, comp: e.div })); return L.length ? L.sort((a, b) => Math.abs(C.clubs[a].rep - e.rep) - Math.abs(C.clubs[b].rep - e.rep))[0] : rival(C); };
+const calc = (C, gr) => { const o = G.co(C), fx = { home: C.clubId, away: gr ? rival(C) : comum(C), comp: gr ? 'CUP' : C.clubs[C.clubId].div }, g = G.grande(C, fx), L = G.setores(C, fx), v = Object.entries(L).reduce((s, [k, q]) => s + q * G.precoSet(C, k, g), 0) * .67 * (1 - o.des / 100 * clamp(T().fin.soc * .55 / Math.max(1, Object.values(L).reduce((a, b) => a + b, 0)), 0, .6)); return { L, v, t: Object.values(L).reduce((a, b) => a + b, 0), g }; };
 
 /* ---------- camisa com as marcas ---------- */
 const lum = h => { const v = parseInt((h || '#888888').slice(1), 16); return (v >> 16) * .3 + (v >> 8 & 255) * .59 + (v & 255) * .11; };
