@@ -8,7 +8,7 @@
   const ATT = () => K().ATTRS, copia = C => JSON.parse(JSON.stringify(C)), fundo = () => (A.volta === 'hub' ? hub() : act.modos());
   const LIGAS = [['A', 'Série A'], ['B', 'Série B'], ['C', 'Série C'], ['D', 'Série D'], ['ING', 'Premier League'], ['ING2', 'Championship'], ['ESP', 'La Liga'], ['ESP2', 'LaLiga 2'], ['ITA', 'Itália'], ['ITA2', 'Itália 2'], ['GER', 'Alemanha'], ['GER2', 'Alemanha 2'], ['FRA', 'França'], ['FRA2', 'França 2'], ['POR', 'Portugal'], ['POR2', 'Portugal 2'], ['NED', 'Holanda'], ['NED2', 'Holanda 2'], ['ARG', 'Argentina'], ['ARG2', 'Argentina 2']];
 
-  const HIST = (window.Historia2 ? window.Historia2.lista : []).concat([['peneira', 'Peneira'], ['contrato', 'Primeiro contrato'], ['estreia', 'Estreia'], ['convocacao', 'Convocação'], ['gala', 'Bola de Ouro: você ganha'], ['gala2', 'Bola de Ouro: você perde'], ['craque', 'Melhor em campo no vestiário'], ['tecnico', 'Conversa com o técnico'], ['medico', 'Departamento médico'], ['rival', 'O rival no túnel'], ['menino', 'O menino na rua'], ['vespera', 'Véspera de final'], ['lei', 'Lei do ex'], ['despedida', 'Despedida do clube'], ['mural', 'O mural do bairro']]);
+  const HIST = (window.Historia2 ? window.Historia2.lista : []).concat([['peneira', 'Peneira'], ['contrato', 'Primeiro contrato'], ['trote', 'Trote: cabeça raspada'], ['barbeiro', 'No barbeiro'], ['imita', 'Garotos imitam você'], ['estreia', 'Estreia'], ['convocacao', 'Convocação'], ['gala', 'Bola de Ouro: você ganha'], ['gala2', 'Bola de Ouro: você perde'], ['craque', 'Melhor em campo no vestiário'], ['tecnico', 'Conversa com o técnico'], ['medico', 'Departamento médico'], ['rival', 'O rival no túnel'], ['menino', 'O menino na rua'], ['vespera', 'Véspera de final'], ['lei', 'Lei do ex'], ['despedida', 'Despedida do clube'], ['mural', 'O mural do bairro']]);
   const GOLS = [['d-familia', 'Decisivo: abraço no pai'], ['d-tecnico', 'Decisivo: corre para o técnico'], ['d-camisa', 'Decisivo: camisa girando'], ['d-choro', 'Decisivo: cai no choro'], ['d-deslize', 'Decisivo: time de joelhos'], ['d-irmao', 'Decisivo: irmão caçula'], ['d-bandeira', 'Decisivo: bandeira gigante'], ['d-aviao', 'Decisivo: esquadrilha'], ['d-reservas', 'Decisivo: banco invade'], ['estrela', 'Estrelinha'], ['joelhos', 'Joelhos'], ['pulo', 'Pulo'], ['ceu', 'Mãos ao céu'], ['mortal', 'Mortal'], ['ponte', 'Ponte'], ['voo', 'Peixinho'], ['rodopio', 'Rodopio'], ['vibra', 'Vibração'], ['raca', 'Raça']];
   const FINS = [['abraco:1', 'Vitória: abraço do time'], ['torcida:1', 'Vitória: festa com a torcida'], ['ceu:2', 'Vitória: de joelhos no apito'], ['respeito:3', 'Vitória: cumprimentos'], ['consolo:-1', 'Derrota: consolo'], ['chao:-1', 'Derrota: sentado no gramado'], ['desculpa:-3', 'Derrota: desculpas à torcida'], ['cumprimento:0', 'Empate: cumprimentos'], ['conversa:0', 'Empate: conversa sobre o lance'], ...[['CUP', 'Copa do Brasil'], ['A', 'Brasileirão Série A'], ['B', 'Brasileirão Série B'], ['C', 'Brasileirão Série C'], ['D', 'Brasileirão Série D'], ['EST', 'Estadual'], ['LIB', 'Libertadores'], ['SUL', 'Sul-Americana'], ['UCL', 'Liga dos Campeões'], ['UEL', 'Europa League'], ['UECL', 'Conference League'], ['ING', 'Premier League'], ['ESP', 'La Liga'], ['ITA', 'Serie A da Itália'], ['GER', 'Bundesliga'], ['FRA', 'Ligue 1'], ['POR', 'Liga Portugal'], ['NED', 'Eredivisie'], ['ARG', 'Liga Argentina'], ['CDM', 'Copa do Mundo']].map(x => ['taca-' + x[0] + ':2', 'Taça: ' + x[1]]), ['camisa:1', 'Camisa para a torcida']];
   const CRAQUE = [['painel', 'No painel'], ['torcida', 'No gramado, com a torcida'], ['tunel', 'Na boca do túnel']];
@@ -73,10 +73,10 @@
     const o = K().startOffers({ division: 'A', pos: 'ST' })[0];
     return K().newCareer({ name: 'João Neto', pos: 'ST', foot: 'R', height: 180, app: { skin: 3, hair: 2, hairColor: 0, beard: 1, boots: 3, sleeves: 'curta' }, country: 'BRA', nat: 'BRA', division: 'A', clubId: o.clubId });
   }
-  async function emTeste(fn) {
+  async function emTeste(fn, volta) {
     if (S.teste) return; const real = S.C, fix = S.fix, spec = S.spec; S.teste = true;
     try { S.C = real ? copia(real) : provisoria(); S.C.settings = Object.assign({}, ui.settings(), { scenes: 'todas' }); S.C.hist = S.C.hist || {}; await fn(S.C); } catch (e) { D.errors.push('adm ' + e.message); toast('Esta cena não abriu. <small>Erro: ' + esc(String(e.message).slice(0, 90)) + '</small>'); }
-    S.C = real; S.fix = fix; S.spec = spec; S.teste = false; if (real) safe(() => K().sujou(real), 0, 'adm'); tela();
+    S.C = real; S.fix = fix; S.spec = spec; S.teste = false; if (real) safe(() => K().sujou(real), 0, 'adm'); (volta || tela)();
   }
   const outro = C => K().clubsIn(C.clubs[C.clubId].div).map(c => c.id).find(id => id !== C.clubId);
   const conta = (id, C) => { const r = club(outro(C)), T = [['Kylian Mbappé', 'Real Madrid']]; return { gala: { gala: { ano: C.season, pos: 1, venceu: true, top: [[C.user.name, club(C.clubId).name]] } }, gala2: { gala: { ano: C.season, pos: 3, venceu: false, top: T } }, lei: { pas: { games: 87, goals: 31, assists: 19 }, exNome: r.name, exKit: kitOf(r) }, despedida: { pas: { games: 87, goals: 31, assists: 19 }, novo: r.name }, vespera: { fase: 'Final' }, medico: { volta: 'três semanas' } }[id] || null; };
@@ -98,6 +98,7 @@
     const r = Engine.result(m); for (const p of r.players) p.rating = 6; const eu = r.players.find(p => p.id === u.ref.id); x.memoria.forca = { fim: tacaDe ? 'abraco' : q, premio: tipo === 'p' ? v : '' }; if (tipo === 'p' && eu) { eu.rating = 9.1; eu.goals = 2; }
     N.fim(r); return acabou(d);
   }
+  D.teste = { emTeste, partida, roda, acabou, espera };      // usado pela prévia da comemoração (js/marcas.js)
   act['adm-cena'] = v => {
     const [tipo, id] = v.split('|');
     emTeste(async C => {

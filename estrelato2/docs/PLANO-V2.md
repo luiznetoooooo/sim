@@ -159,3 +159,11 @@ Ordem: contratos e empréstimos reais; legado (aposentar e virar treinador); rec
 ## Times e torcida pretos no iPad (01/01)
 - Causa provável (não reproduzível aqui): teto de memória de canvas do Safari. Cada partida segurava 141 MB de canvas; agora 10 MB (Cordel.tela esvazia o canvas quando a textura sobe; refaz se a placa reiniciar; tenta menor se vier vazio).
 - Comemorações decisivas novas: irmão caçula, bandeira gigante, esquadrilha, banco invade (nove no total).
+
+## 01/01 (tarde): memória dos gols, comemoração própria, trote e barbeiro, estádios
+- `js/marcas.js`: até 12 gols seus guardados com o lance inteiro (fora da carreira, em `gols-<gid>`), revistos em Carreira > Meus gols e na despedida; comemoração montada em Jogador > Comemoração (3 vezes torcida, 8 base com cena `imita`, 15 companheiros).
+- `js/cabelo.js`: trote da cabeça raspada depois do contrato, cabelo cresce pelos dias da carreira, barbeiro em Aparência e cena aos 75 dias. Criação só escolhe a cor. Carreira antiga: todos os cortes liberados.
+- Rede de pano (massa e mola) em `cordel-campo.js`; `rede()` no motor freia, estica e devolve a bola.
+- Estádios: `estilo()` decide cobertura, cantos, grama e paisagem pelo nome do estádio e pela UF. Torcida usa o uniforme do mandante (antes saía sempre vermelha).
+- Sem botão "Jogar já" nos melhores momentos. Bola parada no ar na cena dos capitães corrigida.
+- Ideias que faltam: promessa antes do jogo, clássico a semana toda, volta da lesão, jogo de despedida.

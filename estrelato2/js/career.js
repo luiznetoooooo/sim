@@ -660,7 +660,7 @@ function matchSpec(C, fx) {
   const { hk, ak, hg, ag, juiz } = uniformes(h, a);
   const w = wd(dn(fx.date)), t = h01(fx.id + fx.date);
   return { home: { ...teamSpec(C, fx.home, ut === 0 ? sel : null, hk), gkKit: hg }, away: { ...teamSpec(C, fx.away, ut === 1 ? sel : null, ak), gkKit: ag }, refKit: juiz, userTeam: ut, userSubIn: sel && sel.status === 'banco' ? sel.subInMinute : null, userOut: !sel || sel.status === 'fora',
-    venue: { stadium: h.stadium, capacity: h.capacity, time: w === 3 ? 'noite' : t < .3 ? 'dia' : t < .65 ? 'tarde' : 'noite' }, competition: fx.competition, label: fx.label, fixtureId: fx.id, decide: ut >= 0 ? decideTitulo(C, fx) : null, memoria: C.cenasMem = C.cenasMem || {}, rel: { coach: C.rel.coach, fans: C.rel.fans, mates: C.rel.mates } };
+    venue: { stadium: h.stadium, capacity: h.capacity, uf: h.uf, city: h.city, time: w === 3 ? 'noite' : t < .3 ? 'dia' : t < .65 ? 'tarde' : 'noite' }, competition: fx.competition, label: fx.label, fixtureId: fx.id, decide: ut >= 0 ? decideTitulo(C, fx) : null, memoria: C.cenasMem = C.cenasMem || {}, rel: { coach: C.rel.coach, fans: C.rel.fans, mates: C.rel.mates } };
 }
 
 // por 90 min: desarmes, interceptações, cortes, passes decisivos, passes para a frente, bolas perdidas

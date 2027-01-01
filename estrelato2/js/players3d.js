@@ -1101,14 +1101,15 @@
     cv.style.touchAction = 'none'; cv.style.cursor = 'grab';
     function down(e) { drag = { x: along(e), a: ang }; } function move(e) { if (drag) ang = drag.a + (along(e) - drag.x) * 0.012; } function up() { drag = null; }
     cv.addEventListener('pointerdown', down); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
-    var time = 0;
+    var time = 0, seq = null;      // seq: sequência de movimentos [[clipe, duração, ciclo]] para a prévia da comemoração
     function frame(ts) {
       if (dead) return; raf = requestAnimationFrame(frame); var dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; size(); time += dt; piv.rotation.y = ang;
-      var face = zoom === 'face'; cam.position.set(0, face ? 1.66 : 1.12, face ? 1.75 : (cam.aspect < 0.62 ? 4.95 * 0.62 / cam.aspect : 4.95)); cam.lookAt(0, face ? 1.66 : 0.99, 0);
-      if (pl) pl._raw('pose', time / 3.6, false); renderer.render(scene, cam);
+      var face = zoom === 'face'; cam.position.set(0, face ? 1.66 : 1.12, (face ? 1.75 : (cam.aspect < 0.62 ? 4.95 * 0.62 / cam.aspect : 4.95)) * (seq ? 1.32 : 1)); cam.lookAt(0, face ? 1.66 : 0.99, 0);
+      if (pl && seq) { var tt = (time - seq.t) % seq.T, qi = 0; while (qi < seq.L.length - 1 && tt > seq.L[qi][1]) { tt -= seq.L[qi][1]; qi++; } pl._raw(D.clips[seq.L[qi][0]] ? seq.L[qi][0] : 'pose', (tt / seq.L[qi][2]) % 1, false); }
+      else if (pl) pl._raw('pose', time / 3.6, false); renderer.render(scene, cam);
     }
     set(o); raf = requestAnimationFrame(frame);
-    return { set: set, dispose: function () { dead = true; cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); if (pl) pl.dispose(); if (amb) amb.dispose(); renderer.dispose(); }, get angle() { return ang; }, set angle(v) { ang = v; } };
+    return { set: set, toca: function (L) { seq = L ? { L: L, t: time, T: L.reduce(function (a, q) { return a + q[1]; }, 0) } : null; }, dispose: function () { dead = true; cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); if (pl) pl.dispose(); if (amb) amb.dispose(); renderer.dispose(); }, get angle() { return ang; }, set angle(v) { ang = v; } };
   }
 
   window.Players3D = { _braco: function (P, J) { return Keeper3D.bracos(P.q, P.h, J, D.man.par, 0, true); }, _GP: GP, _coxa: function () { return coxaGL.R; }, _anda: function () { }, _cab: function () { return { cab: CAB.length, fila: filaCab.length, pintando: pintandoCab, prontas: CAB.filter(function (e) { return e.pronta; }).length, tem: !!window.ASSETS.playerHead }; }, bolaNoPe: bolaNoPe, vivos: vivos, load: load, create: create, createReferee: createReferee, createPreview: createPreview, HAIR_LABELS: ['Raspado', 'Máquina', 'Curto', 'Topete', 'Penteado para trás', 'Franja lateral', 'Black power', 'Tranças nagô', 'Rabo de cavalo', 'Longo', 'Moicano', 'Topo reto', 'Cachos com degradê', 'Twists', 'Dreads', 'Coque'], HAIR_COLORS: HAIRCOL, BOOT_COLORS: BOOTS.map(function (b) { return b[0]; }), BEARD_LABELS: ['Sem barba', 'Por fazer', 'Cavanhaque', 'Cheia', 'Bigode', 'Só no queixo', 'Contorno'], _data: function () { return D; } };

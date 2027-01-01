@@ -72,7 +72,7 @@ function createBall(scene, quality) {
   return {
     mesh,
     update(b, dt, camera, naMao) {
-      const d = camera.position.distanceTo(mesh.position), k = 1.27 + 0.45 * clamp((d - 20) / 40, 0, 1);   // só o desenho: 27% maior que a bola da física, na proporção dos personagens
+      const d = camera.position.distanceTo(mesh.position), k = b.y > 0.2 && (naMao || b.held) ? 1.04 : 1.27 + 0.45 * clamp((d - 20) / 40, 0, 1);   // só o desenho: 27% maior que a bola da física, na proporção dos personagens
       if (lx !== null) {
         const dx = b.x - lx, dz = b.z - lz, s = Math.hypot(dx, dz);
         if (b.y > 0.2 && (naMao || b.held)) gira = 0;                                    // na mão de alguém ela não rola
@@ -290,7 +290,7 @@ async function start(opts) {
     await Promise.all([Players3D.load ? Promise.race([Players3D.load(), new Promise((_, no) => { prazo = setTimeout(() => no(new Error('Os jogadores 3D não carregaram')), 30000); })]) : null, Stadium3D.preload ? ready(() => Stadium3D.preload()) : null]);
     clearTimeout(prazo);
     const chove = !!(window.Clima && Clima.chove(opts, st)); const hora = chove && venue.time === 'tarde' ? 'dia' : venue.time || 'noite';      // sem pôr do sol na chuva
-    stadium = Stadium3D.build(scene, renderer, { home, away, quality: st.quality, chuva: chove, time: hora, capacity: venue.capacity || 30000, competition: opts.competition, label: opts.label, classico: opts.classico });
+    stadium = Stadium3D.build(scene, renderer, { home, away, quality: st.quality, chuva: chove, time: hora, capacity: venue.capacity || 30000, venue, competition: opts.competition, label: opts.label, classico: opts.classico });
     dbg.stadium = stadium; if (window.Cordel) Cordel.sobe(renderer, alheias);
     im = dbg.im = Imagem.create(renderer, { look: hora, quality: st.quality }); sombras = Imagem.sombras(scene);
     if (stadium.limit) Object.assign(rig.limit, stadium.limit);
@@ -373,6 +373,37 @@ async function start(opts) {
       }
     }
 
+    /* ---------- Gols que viram memória (js/marcas.js): cópia compacta do lance, 15 quadros por segundo ---------- */
+    const B64 = { de: u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); }, para: s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; } };
+    function copiaLance(e) {
+      const g = director.goalT, Q = tape.filter(f => f.t >= g - 2.8), F = Q.filter((f, i) => i % 2 === 0 || i === Q.length - 1); if (F.length < 12) return null;
+      const P = m.players.filter(p => F[F.length - 1].p.has(p)).sort((a, b) => a.team - b.team || (b.ref.pos === 'GK') - (a.ref.pos === 'GK')), n = P.length, buf = new ArrayBuffer(F.length * (8 + n * 9)), v = new DataView(buf), A = [], ix = {}; let o = 0;
+      for (const f of F) {
+        v.setUint16(o, Math.round((f.t - g + 10) * 1000)); f.b.forEach((q, i) => v.setInt16(o + 2 + i * 2, Math.round(q * 400))); o += 8;
+        for (const p of P) {
+          const q = f.p.get(p); if (!q) { v.setUint8(o + 7, 255); o += 9; continue; } let a = 0, k = '';
+          if (q[6]) { try { k = JSON.stringify(q[9]) || ''; } catch (x) { k = ''; } const id = q[6] + '|' + Math.round(q[8] * 100) + '|' + k; a = ix[id]; if (!a && A.length < 250) { A.push([q[6], Math.round(q[8] * 100) / 100, k ? JSON.parse(k) : null]); a = ix[id] = A.length; } a = a || 0; }
+          v.setInt16(o, Math.round(q[0] * 400)); v.setInt16(o + 2, Math.round(q[1] * 400)); v.setUint8(o + 4, Math.round((Math.atan2(q[3], q[2]) / 6.28319 + 1) * 256) & 255); v.setInt8(o + 5, clamp(Math.round(q[4] * 10), -127, 127)); v.setInt8(o + 6, clamp(Math.round(q[5] * 10), -127, 127)); v.setUint8(o + 7, a); v.setUint8(o + 8, a ? clamp(Math.round(q[7] / Math.max(.05, q[8]) * 200), 0, 255) : 0); o += 9;
+        }
+      }
+      const ref = p => { const r = p.ref, a = { ...(r.app || {}) }; return { id: r.id, name: r.name, num: r.num, pos: r.pos, height: r.height, foot: r.foot, app: a, u: p === m.userPlayer ? 1 : 0 }; }, lado = (t, T) => ({ name: T.name, short: T.short, clubId: T.clubId, kit: T.kit, gkKit: T.gkKit, L: P.filter(p => p.team === t).map(ref) });
+      const s = lastShotT > g - 2.6 ? Math.round((lastShotT - g) * 100) / 100 : -1;
+      return { f: B64.de(new Uint8Array(buf)), n, A, T: [lado(0, home), lado(1, away)], venue: { stadium: venue.stadium, capacity: venue.capacity, time: venue.time }, comp: opts.competition || '', fase: opts.label || '', placar: m.score.slice(), min: Math.max(1, Math.round(m.minute)), t: e.team, acro: e.acro || '', lado: director.side, chute: s };
+    }
+    const guardaLance = e => { if (!opts.onGol || opts.drill || e.own || !m.userPlayer || e.id !== m.userPlayer.ref.id) return; try { const d = copiaLance(e); if (d) opts.onGol(d); } catch (x) { console.error(x); } };
+    /* toca um lance guardado: o motor fica parado, só a fita anda. Resolve no fim ou no toque. */
+    dbg.lance = d => new Promise(ok => {
+      const u = B64.para(d.f), v = new DataView(u.buffer), h = d.T[0].L.length, P = Array.from({ length: d.n }, (_, i) => m.players.filter(p => p.team === (i < h ? 0 : 1))[i < h ? i : i - h]), tam = 8 + d.n * 9; tape.length = 0;
+      for (let o = 0; o + tam <= u.length; o += tam) {
+        const f = { t: v.getUint16(o) / 1000, b: [0, 1, 2].map(i => v.getInt16(o + 2 + i * 2) / 400), p: new Map() };
+        for (let i = 0; i < d.n && P[i]; i++) { const q = o + 8 + i * 9, a = v.getUint8(q + 7); if (a === 255) continue; const g = v.getUint8(q + 4) / 256 * 6.28319, A = a ? d.A[a - 1] : null; f.p.set(P[i], [v.getInt16(q) / 400, v.getInt16(q + 2) / 400, Math.cos(g), Math.sin(g), v.getInt8(q + 5) / 10, v.getInt8(q + 6) / 10, A && A[0], A ? v.getUint8(q + 8) / 200 * A[1] : 0, A ? A[1] : 1, A && A[2]]); }
+        tape.push(f);
+      }
+      m.score = d.placar.slice(); m.minute = d.min; m.clock = d.min + "'"; const f0 = tape.find(q => q.t >= 10 + d.chute) || tape[0];
+      director.mem = ok; Object.assign(director, { kind: 'replay', t: 0, goalT: 10, tt: Math.max(tape[0].t, 7.5), pass: 0, swap: 0, side: d.lado, wait: 0.05 }); director.shot = { kind: 'replay', cam: 0, side: d.lado, x0: f0.b[0], z0: f0.b[2], team: d.t };
+      showTape(director.tt); hud.setCinema('memoria');
+    });
+
     /* ---------- Direção ---------- */
     let logI = m.log.length, cutN = m.cut;
     // Melhores momentos (js/moments.js): entre um lance e outro a partida corre na tela de narração
@@ -403,7 +434,7 @@ async function start(opts) {
         director.kind = 'jogo'; director.t = 0; director.hold = 0.25; hud.setCinema(null); rig.cinema(null); rig.cut(); hud.releaseAll();
       });
     }
-    function toPlay() { if (mom && (!mom.live || m.phase === 'goal' || mom.core.done(0))) { toFeed(); return; } director.kind = 'jogo'; director.t = 0; hud.setCinema(null); rig.cinema(null); hud.releaseAll(); }
+    function toPlay() { if (director.mem) { const f = director.mem; director.mem = null; director.kind = 'mem'; f(); return; } if (mom && (!mom.live || m.phase === 'goal' || mom.core.done(0))) { toFeed(); return; } director.kind = 'jogo'; director.t = 0; hud.setCinema(null); rig.cinema(null); hud.releaseAll(); }
     function startReplay() {
       const e = director.ev, g = director.goalT, side = director.side;
       if (tape.length < 20 || forward || st.replay === false) { toPlay(); return; }
@@ -524,7 +555,7 @@ async function start(opts) {
       vb.x = lerp(prev.bx, b.x, far); vb.y = lerp(prev.by, b.y, far); vb.z = lerp(prev.bz, b.z, far);
     }
     // Cutscenes (js/scenes.js): param o motor, tomam a câmera e devolvem o lance
-    const cenas0 = window.Scenes && opts.scenes !== false && st.scenes !== false, ctxCenas = cenas0 && { m, quer: () => !['gols', 'nenhuma'].includes(st.scenes), modo: { gols: 'gols', nenhuma: 'nenhuma' }[st.scenes] || 'todas', momentos: !!mom || !!opts.drill, quality: st.quality, pontos: () => stadium.pontos, esconde: (q, sim) => stadium.esconde && stadium.esconde(q, sim), festa: q => stadium.festa && stadium.festa(q), ruge: () => audio.roar(true), primeiro: opts.primeiro ? { feito: false } : null, titulo: s => tituloDe(opts, userTeam, s), perdeu: s => !!(opts.decide && opts.decide.penaltis) && !tituloDe(opts, userTeam, s), memoria: opts.memoria, classico: !!opts.classico, vm, scene, camera, host: root, hud, rig, director, ensureView, ensureModel, rel: opts.rel, toPlay,
+    const cenas0 = window.Scenes && opts.scenes !== false && st.scenes !== false, ctxCenas = cenas0 && { m, quer: () => !['gols', 'nenhuma'].includes(st.scenes), modo: { gols: 'gols', nenhuma: 'nenhuma' }[st.scenes] || 'todas', momentos: !!mom || !!opts.drill, quality: st.quality, pontos: () => stadium.pontos, esconde: (q, sim) => stadium.esconde && stadium.esconde(q, sim), festa: q => stadium.festa && stadium.festa(q), ruge: () => audio.roar(true), primeiro: opts.primeiro ? { feito: false } : null, titulo: s => tituloDe(opts, userTeam, s), perdeu: s => !!(opts.decide && opts.decide.penaltis) && !tituloDe(opts, userTeam, s), memoria: opts.memoria, minha: opts.minha || null, fala: t => hud.say && hud.say(t), classico: !!opts.classico, vm, scene, camera, host: root, hud, rig, director, ensureView, ensureModel, rel: opts.rel, toPlay,
       cap: venue.capacity || 30000, userName: m.userPlayer ? m.userPlayer.ref.name : '', ball: { set(x, y, z) { vb.x = x; vb.y = y; vb.z = z; } },
       resync() { for (const p of m.players) { const v = ensureView(p); v.px = p.x; v.pz = p.z; v.pfx = p.fx; v.pfz = p.fz; } prev.bx = m.ball.x; prev.by = m.ball.y; prev.bz = m.ball.z; acc = 0; sync(1); }, juiz: referee ? { view: refP, model: referee } : null, kit: kitOf, limpo: cleanRef, torcida: t => stadium.onEvent && stadium.onEvent({ type: 'chance', team: t }), grande: /final|decis|cl[aá]ssico/i.test([opts.competition, opts.label].join(' ')), som: k => { if (k === 'apito') audio.whistle([0.5]); else audio.roar(true); } };
     let cenas = cenas0 ? Scenes.forMatch(ctxCenas) : null; if (cenas && window.Scenes2 && !opts.drill) cenas = Scenes2.junta(cenas, ctxCenas);      // confusão, cartão e camisa (js/scenes2.js)
@@ -593,7 +624,7 @@ async function start(opts) {
       if (director.kind === 'gol') {
         const u = director.ev;
         if (!director.cut && director.t > (u.acro ? 2.2 : 1.0)) {      // bicicleta e peixinho: espera ele se levantar
-          director.cut = true; const who = u.own ? nearestOf(u.team) : vm.players.find(v => v.ref.id === u.id) || vm.players.find(v => v.ref.name === (u.name || u.by));
+          director.cut = true; guardaLance(u); const who = u.own ? nearestOf(u.team) : vm.players.find(v => v.ref.id === u.id) || vm.players.find(v => v.ref.name === (u.name || u.by));
           if (who && !(m.semFesta && who === m.userPlayer) && cenas && cenas.goal(who, startReplay)) { cenas.update(0); return; }
           if (who) { director.who = who; hud.setCinema('gol'); rig.cinema({ kind: 'gol', target: who }); }
         }

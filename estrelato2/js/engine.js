@@ -156,7 +156,7 @@ function ballStep(b, h, goals) {
       b.slideTo = 0;
     }
   }
-  if (goals && (b.x > FX - 1 || b.x < -FX + 1)) goalCollide(b);
+  if (goals && (b.x > FX - 1 || b.x < -FX + 1)) goalCollide(b, h);
 }
 
 function bounceOff(b, nx, ny, nz, e) {
@@ -167,7 +167,15 @@ function bounceOff(b, nx, ny, nz, e) {
 }
 
 // Traves (cilindros), travessão e caixa da rede
-function goalCollide(b) {
+const RINC = .9, VEL = { x: 'vx', y: 'vy', z: 'vz' };   // RINC: o fundo da rede é inclinado, mais perto da trave no alto
+function rede(b, e, s, lim, max, h) {
+  const v = VEL[e], p = b[e] * s - lim; if (p <= 0) return;
+  const fora = b[v] * s > 0, k = Math.exp(-(fora ? 19 : 8) * h), a = Math.exp(-5 * h);
+  b[v] = b[v] * k - s * (70 * p + 260 * p * p * p) * h;
+  for (const o in VEL) if (o !== e) b[VEL[o]] *= o === 'y' && b.vy < 0 ? Math.exp(-2.5 * h) : a;
+  if (p > max) { b[e] = s * (lim + max); if (fora) b[v] = 0; }
+}
+function goalCollide(b, h) {
   const s = b.x > 0 ? 1 : -1, ax = b.x * s;
   const rr = R + POST;
   if (!b.inGoal) {
@@ -189,11 +197,10 @@ function goalCollide(b) {
   const px = b.px * s;
   if (!b.inGoal && ax > FX && px <= FX + 0.02 && Math.abs(b.z) < GH && b.y < GBAR) b.inGoal = s;
   if (b.inGoal) {
-    // dentro da rede: a malha cede e mata a bola
-    const depth = FX + NET - 0.45 * clamp(b.y / GBAR, 0, 1) - R;
-    if (ax > depth) { b.x = s * depth; if (b.vx * s > 0) { b.vx *= -0.12; b.vz *= .55; b.vy *= .6; } }
-    if (Math.abs(b.z) > GH - R) { const k = Math.sign(b.z); b.z = k * (GH - R); if (b.vz * k > 0) { b.vz *= -0.12; b.vx *= .6; } }
-    if (b.y > GBAR - R) { b.y = GBAR - R; if (b.vy > 0) b.vy *= -0.15; }
+    // dentro da rede: a malha estica, freia a bola e devolve devagar; depois ela escorre pelo pano até o gramado
+    rede(b, 'x', s, FX + NET - RINC * clamp(b.y / GBAR, 0, 1) - R, .95, h);
+    rede(b, 'z', Math.sign(b.z) || 1, GH - R, .5, h);
+    rede(b, 'y', 1, GBAR - R, .35, h);
     if (ax < FX + R && b.vx * s < 0) { b.x = s * (FX + R); b.vx *= -0.1; }
   } else if (ax > FX + R && ax < FX + NET && Math.abs(b.z) < GH + R && b.y < GBAR + R) {
     // rede por fora

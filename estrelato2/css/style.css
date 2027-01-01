@@ -431,3 +431,16 @@ svg { display: block; }
 /* empresário e patrocínios */
 .agl article { display: flex; align-items: center; gap: 1.2rem; padding: 1rem 0; border-top: .1rem solid color-mix(in srgb, currentColor 18%, transparent); } .agl article:first-child { border-top: 0; } .agl article > div { flex: 1; min-width: 0; } .agl article > b { color: var(--gold); white-space: nowrap; } .agl .vago { opacity: .75; } .agl .novo h3 { color: var(--gold); } .agl .btn { flex: none; }
 .baixo #app .deal b { font-size: 2.8rem; } .baixo #app .deal + .facts > div { min-height: 2.5rem; }
+
+/* ---------- meus gols, sua comemoração e barbeiro ---------- */
+#app .gols-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(25rem, 1fr)); gap: 1.4rem; padding-bottom: 1.4rem; }
+#app .gols-g article { background: rgba(0, 30, 14, .32); display: flex; flex-direction: column; }
+#app .gol-v { position: relative; display: block; width: 100%; } #app .gol-v svg { display: block; width: 100%; height: auto; }
+#app .gol-v i { position: absolute; left: 1rem; bottom: 1rem; width: 4.4rem; height: 4.4rem; display: grid; place-items: center; background: var(--gold); color: var(--on); } #app .gol-v i svg { width: 2.2rem; }
+#app .gols-g article > div { padding: 1rem 1.2rem .4rem; flex: 1; } #app .gols-g article p { font-size: 1.4rem; line-height: 1.35; margin-top: .2rem; }
+#app .gol-f { min-height: 4.4rem; margin: .2rem 1.2rem .6rem; align-self: flex-start; font-weight: 700; font-size: 1.4rem; text-decoration: underline; text-underline-offset: .3rem; } #app .gol-f[aria-pressed=true] { color: var(--gold); text-decoration: none; }
+#app .fe-nota { margin: 1.4rem 0; max-width: 52rem; }
+#app .festa-ed ~ .scroll .step output { min-width: 15rem; }
+#app .barb-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .8rem; padding-bottom: 1rem; }
+#app .barb-g button { min-height: 5.6rem; padding: .7rem 1.1rem; text-align: left; background: rgba(0, 30, 14, .32); } #app .barb-g b { display: block; font-size: 1.6rem; font-weight: 800; line-height: 1.15; } #app .barb-g small { font-size: 1.3rem; }
+#app .barb-g button[aria-pressed=true] { background: var(--gold); color: var(--on); } #app .barb-g button:disabled { opacity: .55; }

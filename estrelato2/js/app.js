@@ -347,7 +347,7 @@ function vOpen() {
 }
 act.cont = () => { S.C = upgrade(S.saved); S.tab = 'home'; historia(() => { hub(); avisaElencos(); }); };
 act.new = () => {
-  const go = () => { S.make = { name: '', country: 'BRA', pos: 'ST', foot: 'R', height: 178, division: 'D', app: { skin: 2, hair: 1, hairColor: 0, beard: 0, boots: 1, sleeves: 'curta' } }; S.step = 0; vMake(); };
+  const go = () => { S.make = { name: '', country: 'BRA', pos: 'ST', foot: 'R', height: 178, division: 'D', app: { skin: 2, hair: [3, 5, 12, 13][Math.floor(Math.random() * 4)], hairColor: 0, beard: 0, boots: 1, sleeves: 'curta' } }; S.step = 0; vMake(); };
   if (!S.saved) return go();
   livreVaga().then(i => i ? ask('Começar nova carreira?', `A carreira de ${esc(S.saved.user.name)} vai para Minhas carreiras quando você assinar o novo contrato.`, 'Criar novo jogador', go) : ask('Seus espaços estão cheios', `Você já tem três carreiras guardadas. Se assinar um novo contrato, a de ${esc(S.saved.user.name)} é substituída. Para manter todas, apague uma em Minhas carreiras.`, 'Substituir', go, true));
 };
@@ -379,7 +379,7 @@ function lookRows(A) {
   const op = (k, names) => `<div class="seg wrap">${names.map((n, i) => `<button data-a="look" data-v="${k}:${i}" aria-pressed="${(A[k] | 0) === i}">${n}</button>`).join('')}</div>`;
   return `<div class="look">
     <div><label>Pele</label>${sw('skin', SKIN)}</div>
-    <div><label>Cabelo</label>${st('hair', LOOKN.hair, (mod.Players3D && mod.Players3D.HAIR_LABELS) || null)}</div>
+    ${S.view === 'make' ? '' : `<div><label>Cabelo</label><button class="btn quiet" data-a="barb">${((mod.Players3D && mod.Players3D.HAIR_LABELS) || [])[A.hair | 0] || ''}: ir ao barbeiro</button></div>`}
     <div><label>Cor do cabelo</label>${sw('hairColor', HAIR)}</div>
     <div><label>Barba</label>${st('beard', LOOKN.beard, BEARDS)}</div>
     <div><label>Sobrancelha</label>${st('brow', LOOKN.brow, BROWS)}</div>
@@ -396,7 +396,6 @@ function lookChanged() {
   if (S.view === 'make') vMake(); else { save(); hub(); }
 }
 act.look = v => { const [k, i] = v.split(':'); curApp()[k] = +i; lookChanged(); };
-act['look-hair'] = v => { const A = curApp(); A.hair = (A.hair + +v + LOOKN.hair) % LOOKN.hair; lookChanged(); };
 act['look-beard'] = v => { const A = curApp(); A.beard = (A.beard + +v + LOOKN.beard) % LOOKN.beard; lookChanged(); };
 act['look-brow'] = v => { const A = curApp(); A.brow = ((A.brow | 0) + +v + LOOKN.brow) % LOOKN.brow; lookChanged(); };
 act.sleeve = v => { curApp().sleeves = v; lookChanged(); };
@@ -469,7 +468,7 @@ act['mk-fala'] = () => {
   m.offer = o; m.num = o.num; m.clubId = o.clubId; m.nota = n; m.ligaOrig = m.division; m.division = o.division;
   const C = safe(() => mod.Career.newCareer({ name: m.name, pos: m.pos, foot: m.foot, height: m.height, app: m.app, country: m.country, nat: m.country, division: o.division, clubId: o.clubId, nota: n, settings: Object.assign({}, DEFAULTS, { camera: camDefault(), side: 'direita' }) }), null, 'newCareer'); if (!C) return toast('Não foi possível criar a carreira. Tente de novo.');
   o.num = m.num = C.user.num; o.salary = C.user.salary;   // o contrato mostra a camisa e o salário de verdade
-  S.tmp = null; S.rasc = C; C.nota0 = n; C.hist = {}; S.teste = true; S.C = C;
+  S.tmp = null; S.rasc = C; C.nota0 = n; C.hist = {}; C.cab = { b: 0, d: C.date, auto: 1, novo: 1 }; S.teste = true; S.C = C;
   historia(() => { S.teste = false; S.C = null; C.hist.peneira = 1; S.step = 4; vMake(); }, 'peneira', { nota: n, divisao: DIVN[o.division] });
 };
 const ligaDe = d => LIGAS.find(l => l[2].includes(d)) || LIGAS[0];
@@ -553,7 +552,7 @@ function hub() {
   const body = { home: tHome, train: tTrain, player: tPlayer, team: tTeam, comp: tComp, career: tCareer, opts: tOpts }[S.tab];
   const inner = safe(body, null, 'aba ' + S.tab) || '<p class="empty">Esta seção não pôde ser aberta agora.</p>';
   draw(`<section class="screen${S.tab === 'home' || (S.tab === 'team' && (S.sub.team || 'xi') === 'xi') ? '' : ' liso'}" style="animation:none"><nav class="top"><div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-a="tab" data-v="${k}" data-l="${l}" aria-selected="${S.tab === k}">${NAVI[k]}<span>${l}</span>${dots[k] ? '<span class="dot"></span>' : ''}</button>`).join('')}</div></nav><div class="body">${inner}</div></section>`, 'hub-' + S.tab + '-' + (S.sub[S.tab] || ''));
-  if ($('.sq-star', app())) starMount(); else if ($('.hero3d', app())) hero.mount(C.user, kitOf(me)); else hero.pause();
+  if ($('.sq-star', app())) starMount(); else if ($('.hero3d', app())) { hero.mount(S.barb != null && $('.barb', app()) ? Object.assign({}, C.user, { app: Object.assign({}, C.user.app, { hair: S.barb }) }) : C.user, kitOf(me)); if (window.Marcas) Marcas.previa(C, hero, !!$('.festa-ed', app())); } else hero.pause();
   scrollHints();
 }
 act.tab = v => { S.tab = v; hub(); };
@@ -823,11 +822,13 @@ function tPlayer() {
       <div class="scroll" data-k="attrs">${ATTR.map(([k, l]) => { const pr = clamp((u.prog || {})[k] || 0, 0, .99), f = (w[k] || 0) / mx;
         return `<div class="attr ev"><span class="x">${cnt(Math.floor(u.attrs[k]), 'at-' + k)}</span><span class="k">${l}<small>${f > .7 ? 'foco do treino' : f > .25 ? 'treina um pouco' : 'só nas partidas'}</small></span><span class="ev-p"><i style="--p:${pr}"></i><em>${Math.round(pr * 100)}% para ${Math.min(99, Math.floor(u.attrs[k]) + 1)}</em></span>${g[k] ? `<b class="ev-g">+${g[k]}</b>` : '<b></b>'}</div>`; }).join('')}</div>`;
   }
-  if (cur === 'look') p = `<div class="scroll" data-k="look">${lookRows(u.app)}</div>`;
+  if (cur === 'look' && S.barb != null && window.Cabelo) p = Cabelo.tela(C);
+  else if (cur === 'look') p = `<div class="scroll" data-k="look">${lookRows(u.app)}</div>`;
   if (cur === 'num') {
     const L = safe(() => mod.Career.numberList(C), [], 'numbers');
     p = `<div class="pane-h"><h2 class="d2">Camisa ${u.num}</h2><p class="cap">Tem dono? Dá para pedir</p></div><div class="scroll" data-k="num"><div class="numgrid">${L.map(x => `<button data-a="num" data-v="${x.n}" aria-pressed="${x.n === u.num}" class="${x.free || x.n === u.num ? '' : 'own'}">${x.n}${x.owner && x.n !== u.num ? `<small class="ell">${esc(short(x.owner))}</small>` : ''}</button>`).join('')}</div></div>`;
   }
+  if (cur === 'fest' && window.Marcas) p = Marcas.editor(C);
   const dl = S.sub.deal || 'clube', AGN = window.Agente;
   if (cur === 'deal' && AGN && dl === 'emp') p = `<div class="scroll agl" data-k="agl">${AGN.lista(C).map(a => `<article class="${a.atual ? 'on' : ''}"><div><h3 class="d3">${a.nome}</h3><p>${a.txt}</p><p class="cap">${a.corte ? `Fica com ${Math.round(a.corte * 100)}% do que você ganha` : 'Não cobra nada'}. Propostas ${a.sal > 1 ? `${Math.round((a.sal - 1) * 100)}% maiores` : 'no valor de tabela'}.</p></div>${a.atual ? '<b>Cuida de você</b>' : `<button class="btn" data-a="agtroca" data-v="${a.k}" ${a.pode ? '' : 'disabled'}>${a.pode ? 'Contratar' : `Geral ${a.min} ou mais`}</button>`}</article>`).join('')}</div>`;
   else if (cur === 'deal' && AGN && dl === 'pat') { const o = C.ptO; p = `<div class="scroll agl" data-k="agp">${o ? `<article class="novo"><div><h3 class="d3">${esc(o.m)} quer você</h3><p>${AGN.ESP[o.k][0]}. ${money(o.v)} por jogo até dezembro de ${o.ate}.</p><p class="cap">Mais ${money(o.bon)} se você chegar a ${AGN.meta(o)}.</p></div><button class="btn quiet" data-a="patr" data-v="0">Recusar</button><button class="btn main" data-a="patr" data-v="1">Assinar</button></article>` : ''}${Object.keys(AGN.ESP).map(k => { const q = (C.pt || {})[k]; return q ? `<article class="on"><div><h3 class="d3">${esc(q.m)}</h3><p>${AGN.ESP[k][0]}. ${money(q.v)} por jogo até ${q.ate}.</p>${bar(Math.min(1, q.n / q.meta), 'pt-' + k, 'pt')}<p class="cap">${Math.min(q.n, q.meta)} de ${AGN.meta(q)} para ganhar ${money(q.bon)}</p></div></article>` : `<article class="vago"><div><h3 class="d3">${AGN.ESP[k][0]}</h3><p class="cap">Sem patrocínio. Quanto mais a torcida gostar de você, mais marcas aparecem.</p></div></article>`; }).join('')}</div>`; }
@@ -844,7 +845,7 @@ function tPlayer() {
       const done = (C.bought || []).includes(x.id), lack = x.price - u.money, isNew = now.id === x.id;
       return `<article class="inv${done ? ' ok' : ''}${isNew ? ' new' : ''}" style="--y:${Y[x.id] || 60}%;--i:${now.id ? 0 : i}${now.id ? ';animation:none' : ''}"><img src="img/investir/${esc(x.id)}.webp" alt="" draggable="false"><div class="inv-b"><div><h3 class="t">${esc(x.name)}</h3><p class="s">${esc(x.text)}</p></div>${done ? `<span class="done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l5 5L20 6"/></svg>Feito</span>` : `<button class="btn main" data-a="buy" data-v="${esc(x.id)}" aria-label="${esc(x.name)}, ${reais(x.price)}" ${lack > 0 ? 'disabled' : ''}>${lack > 0 ? 'Faltam ' + reais(lack) : reais(x.price)}</button>`}</div>${isNew ? `<span class="fx">${now.fx}</span>` : ''}</article>`; }).join('')}</div>`;
   }
-  return `<div class="player${cur === 'shop' ? ' shop' : ''}">${rail([['attrs', 'Evolução'], ['look', 'Aparência'], ['num', 'Número'], ['deal', 'Contrato'], ['shop', 'Investir']], cur)}${cur === 'shop' ? '' : '<div class="hero3d"></div>'}<div class="pane">${p}</div></div>`;
+  return `<div class="player${cur === 'shop' ? ' shop' : ''}">${rail([['attrs', 'Evolução'], ['look', 'Aparência'], ['fest', 'Comemoração'], ['num', 'Número'], ['deal', 'Contrato'], ['shop', 'Investir']], cur)}${cur === 'shop' ? '' : '<div class="hero3d"></div>'}<div class="pane">${p}</div></div>`;
 }
 const FORM = ['Péssima', 'Ruim', 'Normal', 'Boa', 'Excelente'];
 const BUYFX = { personal: '+1 treino' };
@@ -989,6 +990,7 @@ function tCareer() {
     p = `<div class="pane-h"><h2 class="d2">Conquistas</h2><p class="dim">${feito} de ${l.length * 4} níveis</p></div><ul class="conq scroll" data-k="cq">${l.map(a => `<li class="n${a.tier}"><span class="fx" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= a.tier ? 'on' : ''}"></i>`).join('')}</span><div><p class="d3">${esc(a.name)}${a.tier ? ` <em>${esc(a.tierName)}</em>` : ''}</p>${a.next ? `${bar(a.value / a.next, 'cq-' + a.id, 'pt')}<p class="cap">${num(a.value)} de ${num(a.next)} ${esc(a.what)}. Vale ${a.xp} XP</p>` : `<p class="cap">Completa: ${num(a.value)} ${esc(a.what)}</p>`}</div></li>`).join('')}</ul>`;
   }
   if (LG && cur === 'stats') p = seg('lgn', [['anos', 'Temporadas'], ['rec', 'Recordes'], ['h2h', 'Confrontos'], ['rank', 'Ranking mundial']], sn) + p;
+  if (cur === 'gols' && window.Marcas) p = Marcas.tela(C);
   if (LG && cur === 'awards') p = seg('lgp', [['estante', 'Estante'], ['idolo', 'Ídolo'], ['gal', 'Galeria']], sp) + p;
   if (cur === 'hist') p = safe(() => pHistoria(C), '', 'historia');
   if (cur === 'des') p = safe(() => pDesafios(C), '', 'desafios'); if (cur === 'obj') p = safe(() => pObjetivos(C), '', 'objetivos');
@@ -998,7 +1000,7 @@ function tCareer() {
     p = l.length ? `<ul class="rows scroll" data-k="nw">${l.map(n => `<li style="padding:.7rem 0"><div style="flex:1"><p class="d3" style="font-size:1.500rem">${esc(n.title || n.text || n)}</p>${n.title && n.text ? `<p class="dim">${esc(n.text)}</p>` : ''}</div><span class="cap">${n.date ? fmtDate(n.date) : ''}</span></li>`).join('')}</ul>` : '<p class="empty"><b>Ninguém falou de você</b>Jogue bem que a imprensa aparece.</p>';
   }
   if (cur === 'offers') p = (offs.length ? `<div class="scroll offl" data-k="of">${offs.map(o => offerRow(o, 'offer', o.id)).join('')}</div>` : `<div class="empty"><b>Ninguém ligou ainda</b>Seu contrato com o ${esc(club(C.clubId).name)} vai até dezembro de ${esc((C.contract || {}).until || '')}. Nota boa em jogo grande costuma mudar isso.</div>`) + '<div class="mk-foot"><button class="btn" data-a="transfer">Pedir para sair</button></div>';
-  return rail([['hist', 'História'], ['des', 'Desafios'], ['obj', 'Objetivos'], ['stats', 'Números'], ['offers', 'Propostas', offs.length || ''], ['news', 'Notícias'], ['conq', 'Conquistas'], ['awards', 'Prêmios']], cur) + (cur === 'news' && mod.Social ? `<div class="pane wide"><div class="scroll" data-k="sn" style="flex:1">${p}</div></div>` : `<div class="pane">${p}</div>`);
+  return rail([['hist', 'História'], ['des', 'Desafios'], ['obj', 'Objetivos'], ['stats', 'Números'], ['gols', 'Meus gols'], ['offers', 'Propostas', offs.length || ''], ['news', 'Notícias'], ['conq', 'Conquistas'], ['awards', 'Prêmios']], cur) + (cur === 'news' && mod.Social ? `<div class="pane wide"><div class="scroll" data-k="sn" style="flex:1">${p}</div></div>` : `<div class="pane">${p}</div>`);
 }
 const nota1 = v => (+v).toFixed(1).replace('.', ',');
 act.lgg = v => { S.sub.gol = v; hub(); };
@@ -1010,7 +1012,7 @@ act.patr = v => { const r = Agente.fecha(S.C, +v); save(); hub(); toast(esc(r.ms
 act.pedemais = id => { const r = safe(() => mod.Career.pedeMais(S.C, id), { msg: 'Não deu. Tente de novo.' }, 'pedemais'); save(); closeSheet(); if (r.fora) hub(); else act.offer(id); toast(esc(r.msg)); };
 act.lgn = v => { S.sub.num = v; hub(); }; act.lgp = v => { S.sub.pre = v; hub(); };
 act.aposenta = () => ask('Encerrar a carreira?', 'Sua história vai para a galeria. Se sentir saudade, você pode voltar aos gramados pelo mesmo lugar.', 'Pendurar as chuteiras', () => {
-  const C = S.C, r = Legado.resumo(C); historia(() => { C.fim = { ano: C.season }; Legado.guarda(r); save(); hub(); fimCarreira(r); }, 'aposenta', { pas: { games: r.j, goals: r.g, assists: r.a }, novo: '' });
+  const C = S.C, r = Legado.resumo(C), antes = f => window.Marcas ? Marcas.despede(C, null, 3).then(f, f) : f(); antes(() => historia(() => { C.fim = { ano: C.season }; Legado.guarda(r); save(); hub(); fimCarreira(r); }, 'aposenta', { pas: { games: r.j, goals: r.g, assists: r.a }, novo: '' }));
 });
 const fimCarreira = r => sheet(`<div class="leg-fim"><h2 class="d1">${esc(r.nome)}</h2><p class="dim">${r.de} a ${r.ate}. ${esc(Legado.pl(r.clubes.length, 'clube', 'clubes'))}${r.caps ? `, ${Legado.pl(r.caps, 'jogo', 'jogos')} pela seleção` : ''}.</p><div class="cn">${[['Jogos', r.j], ['Gols', r.g], ['Assistências', r.a], ['Títulos', r.tit]].map(x => `<div><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')}</div></div>
   <div class="acts"><button class="btn quiet" data-a="close">Voltar aos gramados</button>${window.TecnicoUI && TecnicoUI.ex ? '<button class="btn main" data-a="viratec">Virar treinador</button>' : ''}</div>`);
@@ -1115,7 +1117,7 @@ act.play = async extra => {
   const ex = exDeHoje(); if (ex && !ex.visto && window.Historia && settings().scenes !== 'nenhuma') { ex.visto = 1; S.C.hist.lei = null; return historia(() => { ex.op = S.C.hist.lei; ex.fx = S.fix.raw.id; act.play(extra); }, 'lei', { pas: ex, exNome: club(ex.id).name, exKit: kitOf(club(ex.id)) }); }
   if (window.Historia && S.C.hist && S.C.apps && S.fix && S.fix.raw && !S.C.user.injury && /^Final\b/i.test(S.fix.raw.label || '') && !(S.C.hist.vesperas || []).includes(S.fix.raw.competition) && settings().scenes !== 'nenhuma') { (S.C.hist.vesperas = S.C.hist.vesperas || []).push(S.fix.raw.competition); return historia(() => act.play(extra), 'vespera'); }
   if (window.Historia && S.C && !S.C.apps && S.C.hist && !S.C.hist.estreia && settings().scenes !== 'nenhuma' && !(S.fix && S.fix.raw && S.fix.raw.sel)) { S.C.hist.estreia = 1; return historia(() => act.play(extra), 'estreia'); } playing = true;
-  const f = S.fix, cA = club(f.h), cB = club(f.a), args = Object.assign({}, S.spec, { fase: [f.h, f.a].map(faseDe), classico: !!(cA.city && cA.city === cB.city), semFesta: !!(ex && ex.fx === f.raw.id && ex.op === 'respeito'), primeiro: semGols(S.C) && !f.raw.sel, settings: settings(), highlights: !!(extra && extra.highlights) });
+  const f = S.fix, cA = club(f.h), cB = club(f.a), args = Object.assign({}, S.spec, { fase: [f.h, f.a].map(faseDe), classico: !!(cA.city && cA.city === cB.city), semFesta: !!(ex && ex.fx === f.raw.id && ex.op === 'respeito'), primeiro: semGols(S.C) && !f.raw.sel, settings: settings(), highlights: !!(extra && extra.highlights) }, window.Marcas ? Marcas.naPartida(S.C) : null);
   await cortina(() => { hero.drop(); app().classList.add('off'); inMatch = true; layout(); });
   let out = null, err = null;
   try { out = await mod.Match.start(args); } catch (e) { err = e; errors.push('match ' + (e && e.message)); if (window.console) console.error(e); }
@@ -1141,11 +1143,12 @@ function finish(result) {
   const rep = safe(() => mod.Career.applyResult(S.C, f.raw, result), {}, 'applyResult');
   if (mod.Social && mod.Social.sync) safe(() => mod.Social.sync(S.C), 0, 'social.sync');
   if (window.Celular) safe(() => { const w = result.user || {}, my = isMeSide(f), g = result.score || [0, 0]; Celular.evento(S.C, 'jogo', { rating: rep.rating, gols: w.goals || 0, dif: (g[0] - g[1]) * (my ? -1 : 1), lesao: rep.injury, propostas: (rep.offers || []).length }); }, 0, 'celular');
-  safe(() => leiDoEx(f, result.user), 0, 'lei');
+  safe(() => leiDoEx(f, result.user), 0, 'lei'); if (window.Cabelo) safe(() => Cabelo.passa(S.C), 0, 'cabelo');
   let capa = null; if (window.Rival && !f.raw.sel) safe(() => {
     const w = result.user, my = isMeSide(f), g = result.score || [0, 0], C = S.C, tot = (C.stats || []).reduce((a, s) => a + s.goals, 0), T = (C.awards || []).slice(nAw).find(a => /^Campe/i.test(a.title || '')), jogou = w && (w.minutes == null || w.minutes > 0);
     Rival.depois(C, f.raw, result); capa = Rival.capa(C, { gols: jogou ? w.goals || 0 : 0, nota: jogou ? rep.rating : null, vermelho: jogou && w.red, dif: (g[0] - g[1]) * (my ? -1 : 1), placar: g, op: club(my ? f.h : f.a).name, titulo: T ? T.detail || T.text || T.title : rep.title || '', primeiro: jogou && w.goals > 0 && tot === w.goals });
   }, 0, 'rival');
+  if (window.Marcas) safe(() => Marcas.depois(S.C, f.raw, result, { titulo: !!capa && !!(S.C.awards || []).slice(nAw).find(a => /^Campe/i.test(a.title || '')), classico: !!(club(f.h).city && club(f.h).city === club(f.a).city) }), 0, 'marcas');
   S.post = { capa, f, result, rep, before, ovr, div, round: rep.seasonEnd ? [] : safe(() => mod.Career.roundGames(S.C, f.raw.comp, f.round), [], 'roundGames').map(fx).sort((x, y) => (mineFx(y) ? 1 : 0) - (mineFx(x) ? 1 : 0)) };
   save(); const mm = S.C.cenasMem; if (mm && mm.vest) { mm.vest = 0; return historia(vPost, 'craque'); } vPost();
 }

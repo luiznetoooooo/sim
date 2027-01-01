@@ -8,7 +8,8 @@ window.Entradas = (() => {
     const { m, vm, dir, V } = K, memo = ctx.memoria || (window._festas = window._festas || {}), us = memo.entradas = memo.entradas || [], u = vm.userPlayer, T = K.userTeam;
     const em = t => vm.players.filter(v => v.team === t && v.onPitch !== false), eu = u && u.onPitch !== false ? u : null, nota = v => (v.ref.age || 20) + (v.ref.ovr || 60) * .5, cap = t => em(t).slice().sort((a, b) => nota(b) - nota(a))[0], H = eu || cap(T);
     let P = ctx.classico ? ['heroi', 'hino', 'roda', 'tunel'] : LISTA.map(x => x[0]); if (!eu) P = P.filter(x => x !== 'heroi'); const L0 = P.filter(x => !us.includes(x)), id = qual || K.rnd(L0.length ? L0 : P); us.push(id); while (us.length > (ctx.classico ? 2 : 4)) us.shift();
-    K.begin(); let n = 0; const ator = (v, perto) => { usados.add(v); const a = K.atleta(v === H ? 'eu' : 'e' + n++, v); a.perto = !!perto; a.raio = .1; a.view.calm = true; return a; };
+    // a bola volta ao centro: a embaixadinha da abertura a deixava parada no ar
+    K.begin(); K.ball.set(0, .11, 0); let n = 0; const ator = (v, perto) => { usados.add(v); const a = K.atleta(v === H ? 'eu' : 'e' + n++, v); a.perto = !!perto; a.raio = .1; a.view.calm = true; return a; };
     const anda = (a, x, z, vel) => { const dx = x - a.x, dz = z - a.z, l = Math.hypot(dx, dz) || 1; return a.embala(dx / l * vel, dz / l * vel).walk(x, z, vel, 2.2); };
     const eixo = (a, l, y, f) => { const w = a.model._S.yaw == null ? Math.atan2(a.view.fx, a.view.fz) : a.model._S.yaw, s = Math.sin(w), c = Math.cos(w); return V(s * f - c * l, y, c * f + s * l); }, no = (a, l, y, f) => eixo(a, l, y, f).add(V(a.x, 0, a.z));
     const ev = []; let dur = 6, planos = [], cada = null, pos = null, alvo = 'eu', fim = null; const aos = (t, f) => ev.push([t, f]);
@@ -28,7 +29,7 @@ window.Entradas = (() => {
       const J = K.pessoa('quarto', 'juiz'); J.place(0, z, 0, 1); K.para(J, 0, 90); J.perto = false;
       dur = 7.4; planos = [{ dur: 3.1, at: [-10.5, 1.55, 23.1], look: [-8.4, 1.45, 20], fov: 36, to: { at: [-3.2, 1.55, 22.9], look: [-1.6, 1.5, 20] }, mao: .25 }, { dur: 2.2, at: [-1.05, 1.62, 22.3], look: [-1.5, 1.52, 20], fov: 27, to: { at: [-1.25, 1.6, 22] }, mao: .5 }, { dur: 9, at: [0, 2.4, 11], look: [0, 3.4, 30], fov: 46, to: { at: [0, 4, 9.5], look: [0, 4.2, 30] }, mao: .2 }];
     } else if (id === 'capitaes') {
-      const A = ator(cap(T), true), B = ator(cap(1 - T), true), J = K.pessoa('quarto', 'juiz'), hero = eu && A.view !== H ? ator(H, true) : null, ida = A.id; J.place(.05, -1.3, 0, 1); K.para(J, .05, 90);
+      const A = ator(cap(T), true), B = ator(cap(1 - T), true), J = K.pessoa('quarto', 'juiz'), hero = eu && A.view !== H ? ator(H, true) : null, ida = A.id; J.place(.15, -2.5, 0, 1); K.para(J, .05, 90); aos(5.0, () => { J.walk(.05, -1.4, 1.5); K.para(J, .05, 90); });
       A.place(-4.4, 1.2, 1, -.2); anda(A, -.5, .05, 1.4); B.place(4.4, 1, -1, -.2); anda(B, .5, -.1, 1.4); A.look(B.id); B.look(A.id); [A, B, J].forEach(a => { a.raio = .05; });
       nosso.filter(v => v !== A.view).slice(0, 4).forEach((v, i) => { const a = ator(v); a.place(-9 - i * 2.3, -7 - i % 2 * 2.4, 1, .4); K.para(a, 0, 0); K.gesto(a, ['aquece', 'clap', 'maos_cintura', 'aquece'][i], 20); }); rival.filter(v => v !== B.view).slice(0, 4).forEach((v, i) => { const a = ator(v); a.place(9 + i * 2.3, -7 - i % 2 * 2.6, -1, .4); K.para(a, 0, 0); K.gesto(a, ['clap', 'aquece', 'aquece', 'maos_cintura'][i], 20); });
       if (hero) { hero.place(-7, 3.5, 1, -.3); K.para(hero, 0, 0); K.gesto(hero, 'aquece', 20); }

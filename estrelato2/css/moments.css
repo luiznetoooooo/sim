@@ -39,4 +39,3 @@
 
 @keyframes mo-up { from { opacity: 0; transform: translateY(8%); } }
 
-.mo-prep .mo-ja { position: absolute; left: 53%; bottom: calc(22 * var(--u)); transform: translateX(-50%); pointer-events: auto; border: 0; border-radius: calc(8 * var(--u)); background: var(--gold); color: var(--ink); font-family: inherit; font-size: calc(19 * var(--u)); font-weight: 800; line-height: 1; padding: calc(13 * var(--u)) calc(26 * var(--u)); opacity: 0; animation: mo-ja .2s .7s forwards; } @keyframes mo-ja { to { opacity: 1; } }

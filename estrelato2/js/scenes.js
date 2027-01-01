@@ -510,7 +510,10 @@ function forMatch(ctx) {
     if (temPressa(who)) return resgate(who, after);
     begin(); ultima = m.t;
     const eu = vm.userPlayer, longa = who === eu, team = who.team, sx = m.tm[team].dir; let sz = Math.abs(who.z) > 2.5 ? Math.sign(who.z) : (who.vz || Math.random() - 0.5) >= 0 ? 1 : -1;
-    const qual = o.festa || sorteia(FESTAS.filter(f => longa || !f.junto).map(f => f.id), usadas, 7), F = FESTAS.find(f => f.id === qual) || FESTAS[0], fila2 = F.fim === 'linha' || F.fim === 'remo', t1 = longa ? (fila2 ? 2.1 : 2.5) : 1.7, t2 = longa ? (fila2 ? 3.9 : 4.9) : 3.3, fimT = longa ? (F.fim === 'remo' ? 9.8 : 8.2) : 5.2;
+    /* a comemoração montada pelo jogador (js/marcas.js); depois de famosa, os companheiros também fazem */
+    const mi = ctx.minha, imita = !o.festa && mi && mi.grupo && !longa && team === (eu ? eu.team : m.userTeam) && Math.random() < 0.34, minha = o.festa && typeof o.festa === 'object' ? o.festa : !o.festa && mi && mi.f && (imita || longa && (mi.sempre || Math.random() < 0.5)) ? mi.f : null;
+    if (minha && longa && !o.festa && mi.usou) mi.usou(); if (imita && ctx.fala) ctx.fala('Comemorou igual a você');
+    const qual = minha ? 'minha' : o.festa || sorteia(FESTAS.filter(f => longa || !f.junto).map(f => f.id), usadas, 7), F = minha || FESTAS.find(f => f.id === qual) || FESTAS[0], ult = n => minha ? F.g[1] : n, fila2 = F.fim === 'linha' || F.fim === 'remo', t1 = longa ? (fila2 ? 2.1 : 2.5) : 1.7, t2 = longa ? (fila2 ? 3.9 : 4.9) : 3.3, fimT = longa ? (F.fim === 'remo' ? 9.8 : 8.2) : 5.2;
     const all = vm.players.filter(v => v.onPitch !== false), U = borrow('eu', who); U.peso = 4;
     const ini = a => { a.firme = true; const v = a.view; v.act = v.act ? { ...v.act } : null; v.gph = null; v.fx = v.fx || 1; };
     ini(U);
@@ -575,7 +578,7 @@ function forMatch(ctx) {
       if (gk && gk.plano === 'leva' && t > gk.pt + 1.4) { gk.plano = 'fim'; gk.act('hold', 30).corre([[gk.x, gk.z], [sx * 50.8, clamp(gk.z, -2.6, 2.6)], [sx * 44, gk.z]], { vel: 1.4 }); }
       if (passo < 3 && dir.plano !== vista && !((F.esp === 'joelho' || F.esp === 'acro' && saltoT) && passo === 2)) { vista = dir.plano; abre2(); }
       /* o que falta da rota cabe no que falta da cena: chega à bandeirinha desacelerando e vira para a arquibancada */
-      if (passo === 3 && U.mov && U.mov.rota && !U.ergue) { const q = U.mov.rota.len - U.mov.s; if (!F.esp || F.esp !== 'joelho') U.ritmo(clamp(q / Math.max(0.5, fimT - t - 0.6), 1.15, 4.2), 3); if (!fimRota && q < 1.6) { fimRota = true; U.encara([sx * 47, sz * 60]); U.look([sx * 46, 6, sz * 50]); gesto(U, ['palmas_alto', 'fe_dupla', 'fe_chama', 'fe_soco2'][(Math.random() * 4) | 0], 9, { ph0: 0, rt: 1 }); } }
+      if (passo === 3 && U.mov && U.mov.rota && !U.ergue) { const q = U.mov.rota.len - U.mov.s; if (!F.esp || F.esp !== 'joelho') U.ritmo(clamp(q / Math.max(0.5, fimT - t - 0.6), 1.15, 4.2), 3); if (!fimRota && q < 1.6) { fimRota = true; U.encara([sx * 47, sz * 60]); U.look([sx * 46, 6, sz * 50]); gesto(U, ult(['palmas_alto', 'fe_dupla', 'fe_chama', 'fe_soco2'][(Math.random() * 4) | 0]), 9, { ph0: 0, rt: 1 }); } }
       M.forEach(a => { if (a.vib && t > a.ent) { gesto(a, a.vib); a.vib = null; } });
       // autor
       if (passo === 0 && t > 0.12) { passo = 1; gesto(U, F.g[0], 9, { ph0: 0, rt: 1 }); }
@@ -597,14 +600,14 @@ function forMatch(ctx) {
           U.raio = 0.25; U.corre([X, Z], { vel: 4, fr: 6 }); U.para2 = t + 0.65; const g = Math.atan2(alvo[1] - Z, alvo[0] - X) + (remo ? -dir.lado * 1.35 : 0), gx = Math.cos(g), gz = Math.sin(g); U.alvo2 = [X + gx * 30, Z + gz * 30];
           M.forEach((a, i) => { a.raio = 0.25; const s = remo ? [-0.98 * (i + 1), 0] : [-0.12 * (i > 1 ? 2 : 1), [1.02, -1.02, 2.06, -2.06][i]]; a.lug = [X + gx * s[0] - gz * s[1], Z + gz * s[0] + gx * s[1]]; a.alvo2 = [a.lug[0] + gx * 30, a.lug[1] + gz * 30]; a.corre(a.lug, { vel: 6.2, ac: 6, fr: 6 }); });
         } else if (F.fim === 'ombro' && F.esp !== 'joelho') {
-          U.ritmo(4.3, 2.6); gesto(U, rnd(['fe_soco2', 'fe_ceu'])); const s = [[-0.35, 1.05], [-0.6, -1.1], [-1.75, 0.45], [-2.2, -1.3]];
+          U.ritmo(4.3, 2.6); gesto(U, ult(rnd(['fe_soco2', 'fe_ceu']))); const s = [[-0.35, 1.05], [-0.6, -1.1], [-1.75, 0.45], [-2.2, -1.3]];
           M.forEach((a, i) => { a.corre('eu', { slot: s[i], vel: 6.5, ac: 5 }); a.lado = i; }); U.raio = 0.35;
         } else if (F.fim === 'passeio') {
-          U.ritmo(1.5, 2); U.encara([sx * 47, sz * 60]); gesto(U, 'fe_ceu');
+          U.ritmo(1.5, 2); U.encara([sx * 47, sz * 60]); gesto(U, ult('fe_ceu'));
           M.forEach((a, i) => a.corre('eu', { slot: [[-0.7, -0.75], [0.95, -0.95], [-1.7, 0.6], [-2.2, -1.2]][i].map((q, j) => (j ? q * -sx * sz : q)), vel: 6, ac: 5 }));
         } else {
-          const anda2 = () => { U.corre([[U.x, U.z], [(U.x + sx * 50.2) / 2, (U.z + sz * 32.4) / 2 + sz * 0.6], [sx * 50.2, sz * 32.4]], { vel: 2.6, ac: 3 }).encara([sx * 46, sz * 60]); gesto(U, 'fe_dupla'); };
-          if (F.esp === 'joelho') { U.corre([U.x, U.z], { vel: 0.05 }).act('fe_ergue', 1.0); U.ergue = t + 1; U.anda2 = anda2; } else { U.ritmo(3.9, 3); gesto(U, 'fe_soco'); }
+          const anda2 = () => { U.corre([[U.x, U.z], [(U.x + sx * 50.2) / 2, (U.z + sz * 32.4) / 2 + sz * 0.6], [sx * 50.2, sz * 32.4]], { vel: 2.6, ac: 3 }).encara([sx * 46, sz * 60]); gesto(U, ult('fe_dupla')); };
+          if (F.esp === 'joelho') { U.corre([U.x, U.z], { vel: 0.05 }).act('fe_ergue', 1.0); U.ergue = t + 1; U.anda2 = anda2; } else { U.ritmo(3.9, 3); gesto(U, ult('fe_soco')); }
           U.raio = 0.35; M.forEach((a, i) => { a.corre('eu', { slot: [[-0.3, 1.1], [-0.7, -1.05], [-1.9, 0.3], [-2.4, -1.2]][i], vel: 6, ac: 5 }); });
         }
       }
@@ -939,7 +942,7 @@ function forMatch(ctx) {
   /* Entrada em campo: as duas filas saem do túnel */
   function entrance(qual) {
     if (window.Entradas) return window.Entradas.toca(K, ctx, qual);
-    begin();
+    begin(); ball.set(0, .11, 0);
     const u = vm.userPlayer, rows = [0, 1].map(t => vm.players.filter(v => v.team === t && v.onPitch !== false).slice(0, 7));
     if (u && u.onPitch !== false) { const q = rows[u.team], i = q.indexOf(u); if (i >= 0) q.splice(i, 1); q.unshift(u); if (q.length > 7) q.pop(); }
     const hero = u && u.onPitch !== false ? u : rows[0][1], hs = hero.team === 0 ? -1 : 1;

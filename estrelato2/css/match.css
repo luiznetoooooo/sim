@@ -207,3 +207,7 @@
 /* Bola parada: a dica fica no alto, longe da bola; durante o cartão do lance, só o cartão aparece */
 .hud.no-penalti .m-take { bottom: auto; top: calc(var(--st) + 46 * var(--u)); } .hud.no-penalti .m-radar, .hud.preparo .m-take { display: none; }
 .hud.preparo.na-falta .m-fk, .hud.preparo.na-falta .m-fkbar, .hud.preparo .m-aimdot { opacity: 0 !important; }
+.m-mem { position: absolute; left: max(4%, env(safe-area-inset-left)); bottom: 7%; max-width: 62%; padding: 12px 18px; background: var(--paper, #f6f8f0); color: #10251a; z-index: 6; pointer-events: none; border-left: 8px solid var(--gold, #ffd21f); }
+.m-mem p { margin: 0; font-size: 14px; font-weight: 600; } .m-mem b { display: block; font-size: 26px; line-height: 1.15; font-weight: 900; } .m-mem span { font-size: 15px; font-weight: 600; }
+.hud.cine[data-cine=memoria] .m-pad { display: block; }
+.hud.cine[data-cine=memoria]::after { content: 'Toque para pular'; position: absolute; right: var(--sr); bottom: calc(var(--sb) + 8 * var(--u)); color: #fff; font-size: calc(13 * var(--u)); font-weight: 600; text-shadow: 0 1px 4px #000; }
