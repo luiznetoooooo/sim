@@ -1156,7 +1156,7 @@ function finish(result) {
   }, 0, 'rival');
   if (window.Marcas) safe(() => Marcas.depois(S.C, f.raw, result, { titulo: !!capa && !!(S.C.awards || []).slice(nAw).find(a => /^Campe/i.test(a.title || '')), classico: !!(club(f.h).city && club(f.h).city === club(f.a).city) }), 0, 'marcas');
   S.post = { capa, f, result, rep, before, ovr, div, round: rep.seasonEnd ? [] : safe(() => mod.Career.roundGames(S.C, f.raw.comp, f.round), [], 'roundGames').map(fx).sort((x, y) => (mineFx(y) ? 1 : 0) - (mineFx(x) ? 1 : 0)) };
-  save(); const mm = S.C.cenasMem; if (mm && mm.vest) { mm.vest = 0; return historia(vPost, 'craque'); } vPost();
+  save(); vPost();
 }
 
 /* ================= pós-jogo ================= */

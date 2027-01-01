@@ -7,9 +7,9 @@ window.Exagero = (() => {
   // afasta a rotação do osso da posição de descanso
   function abre(q, k, f) { let w = clamp(q[k + 3], -1, 1), s = w < 0 ? -1 : 1, a = Math.acos(w * s), n = Math.sin(a); if (n < 1e-4) return; const b = Math.min(a * f, 1.45), e = Math.sin(b) / n * s; q[k] *= e; q[k + 1] *= e; q[k + 2] *= e; q[k + 3] = Math.cos(b); }
   function corpo(p, S, P, v, dt, pre) {
-    const g = S.ex = S.ex || { c: 0, f: 0 }, alvo = p.act || p.kick && !p.kick.done || p.seat ? 0 : sm((v - 2.2) / 3.6); g.c += (alvo - g.c) * (1 - Math.exp(-dt * 9)); const c = g.c; if (c < .01) return;
-    for (const k of [56, 72]) abre(P.q, k, 1 + .34 * c); for (const k of [60, 76]) abre(P.q, k, 1 + .2 * c); for (const k of [28, 44]) abre(P.q, k, 1 + .3 * c); for (const k of [32, 48]) abre(P.q, k, 1 + .22 * c);
-    P.h[1] += (-.035 + .05 * Math.abs(Math.sin(S.ph * Math.PI * 2))) * c;
+    const g = S.ex = S.ex || { c: 0, f: 0 }, alvo = p.act || p.kick && !p.kick.done || p.seat ? 0 : sm((v - 2.2) / 3.6); g.c += (alvo - g.c) * (1 - Math.exp(-dt * 9)); const c = g.c * (1 - .8 * (S.bola || 0)); if (c < .01) return;
+    for (const k of [56, 72]) abre(P.q, k, 1 + .22 * c); for (const k of [60, 76]) abre(P.q, k, 1 + .2 * c); for (const k of [28, 44]) abre(P.q, k, 1 + .3 * c); for (const k of [32, 48]) abre(P.q, k, 1 + .22 * c);
+    P.h[1] += (-.02 + .02 * Math.abs(Math.sin(S.ph * Math.PI * 2))) * c;
   }
   /* corpo que encolhe antes da finta e estica na saída */
   function estica(v, root, dt) { const k = v.sk && v.sk.dur ? clamp((v.sk.dur - (v.sk.fim - (v._t || 0))) / v.sk.dur, 0, 1) : null, e = v._es = v._es || { y: 1, vy: 0 }; const alvo = k == null ? 1 : k < .35 ? .84 : 1.14; e.vy += ((alvo - e.y) * 260 - e.vy * 17) * dt; e.y = clamp(e.y + e.vy * dt, .78, 1.22); root.scale.set(1 / Math.sqrt(e.y), e.y, 1 / Math.sqrt(e.y)); }

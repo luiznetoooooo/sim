@@ -970,9 +970,10 @@
       S.ws += (sm01((aa - 0.8) / 0.45) * sm01((2.5 - aa) / 0.4) * slow * (isGK ? 1 : 1 - sm01((v - 1.7) / 0.9)) - S.ws) * ks; S.wb += (sm01((aa - 2.15) / 0.4) * slow - S.wb) * ks;
       // locomoção: mistura das duas marchas vizinhas, fase proporcional à distância percorrida
       var vr = v; if (v < 0.8 && Math.abs(S.turn) > 0.8) v = Math.max(v, Math.min(1.05, (Math.abs(S.turn) - 0.5) * 0.3)); // gira no lugar dando passos
-      var gi = 0; while (gi < GAITS.length - 2 && v > GAITS[gi + 1].v) gi++;
+      var gi = 0, vm0 = v; if (!isGK) v *= 0.9 - 0.16 * S.bola;      // mesma passada curta do motor (passoDe)
+      while (gi < GAITS.length - 2 && v > GAITS[gi + 1].v) gi++;
       var g0 = GAITS[gi], g1 = GAITS[gi + 1], t = clamp((v - g0.v) / (g1.v - g0.v), 0, 1), stride = (gi === 0 ? g1.s * lerp(0.62, 1, t) : lerp(g0.s, g1.s, t) * (1 + Math.max(0, v - 8.6) * 0.09)) * L.height;
-      if (back) stride *= 0.8; S.ph += (back ? -1 : 1) * v * dt / stride; S.ph -= Math.floor(S.ph);
+      v = vm0; if (back) stride *= 0.8; S.ph += (back ? -1 : 1) * v * dt / stride; S.ph -= Math.floor(S.ph);
       // com a bola, a passada segue a fase do motor: o pé chega à frente no instante do toque
       if (p.gph != null && v > 0.5 && !back) { var gd = p.gph - S.ph; gd -= Math.round(gd); S.ph += gd * (1 - Math.exp(-dt * (p.hasBall ? 14 : 4))); S.ph -= Math.floor(S.ph); }
       S.idle += dt / 3.4; if (S.mc > 0) S.mc -= dt; if ((p.calm || S.mc > 0) && gi < 2) { var gz = S.mc > 0 ? MANCA : CALM; if (gi === 0) g1 = gz; else g0 = gz; }

@@ -177,3 +177,9 @@ Companheiros: `supportThink` em engine.js dá até 5 apoios a você (2 à IA), c
 - FALTA 1: melhor em campo. O usuário só vê a cena do vestiário e NÃO quer essa. Tirar o vestiário do sorteio, descobrir por que os outros lugares não saem e garantir variedade (não repetir o último).
 - FALTA 2: corrida com a bola: as pernas parecem "cavalgando". Refazer a passada com bola (joelho alto demais, quique do quadril, ritmo de galope); medir altura do joelho, oscilação do quadril e simetria esquerda/direita contra a corrida sem bola, e ver em quadros lado a lado.
 - FALTA 3: conferir o teste de toques aleatórios da cidade (cid-f.js) e avisar o usuário com prints.
+
+## Interiores, corrida e melhor em campo (01/01, noite)
+- Lugares com interior em `js/cidade-lugares.js` (shopping, concessionária, imobiliária, móveis, barbearia, café, catedral), casas à venda visitáveis e casa da mãe. Vitrines desenhadas em `cidade-mundo.js` (`porta`, `dentroDe`).
+- Corrida: `passoDe` no motor e em `players3d.js` têm de usar o mesmo fator (passada curta com a bola). Quique e abertura das pernas reduzidos em `exagero.js`.
+- Melhor em campo: seis lugares no estádio, sem repetir até passar por todos; vestiário removido.
+- Entrevista: `lona` com marcas grandes e escudo do clube; arquibancada desenhada com pessoas.
