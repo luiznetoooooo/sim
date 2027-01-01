@@ -863,7 +863,7 @@ function applyResult(C, fx, res) {
   for (const q of ['coach', 'fans', 'mates']) D[q] -= (C.rel[q] - 50) * .022;     // sem novidade, tudo volta devagar ao neutro
   rep.relDelta = rel(C, D);
   // desfalques dos companheiros
-  for (const p of C.sq[C.clubId]) if (!C.out[p[0]]) { const z = rand(); if (z < .009) C.out[p[0]] = ['L', ri(1, 5)]; else if (z < .017) C.out[p[0]] = ['S', 1]; }
+  if (!C.tec) for (const p of C.sq[C.clubId]) if (!C.out[p[0]]) { const z = rand(); if (z < .009) C.out[p[0]] = ['L', ri(1, 5)]; else if (z < .017) C.out[p[0]] = ['S', 1]; }
   // treino da semana
   const days = clamp(today - prev, 2, 21), pl = PLANS.find(p => p.id === C.plan) || PLANS[0], amt = .06 * growthMul(C) * Math.min(2, days / 7); if (!u.injury) for (const a of pl.attrs) gainAttr(C, a, amt * (pl.attrs.length > 2 ? .42 : 1), rep.attrGains);
   rep.money = Math.round(u.salary * days / 30 + (x ? (x.goals * .06 + x.assists * .03 + (gf > ga ? .04 : 0)) * u.salary : 0)); u.money += rep.money; C.week++; C.lastPlayed = G.r.d;
@@ -1030,12 +1030,13 @@ function endSeason(C) {
 function evolveClubs(C, me) {
   const ids = Object.keys(C.clubs), pool = {};
   for (const id of ids) { const c = C.clubs[id], keep = []; c.lv += (DIV_LEVEL[c.div] - c.lv) * .06; if (c.coach || rand() < .3) c.coach = rand() < .6 ? c.coach : nomeDe(DB().by[id].pais); c.f = rand() < .3 ? null : c.f;
+    if (C.tec && id === me) { C.sq[id].forEach(p => { p[4]++; }); continue; }
     for (const p of C.sq[id]) { p[4]++; const a = p[4]; if ((a >= 40) || (a >= 35 && rand() < (a - 33) * .16)) continue;
       if (a <= 24) p[5] = Math.min(p[6], p[5] + ri(0, 3)); else if (a <= 28) p[5] = clamp(p[5] + ri(-1, 1), 40, Math.max(p[5], p[6])); else if (a <= 31) p[5] -= ri(0, 1); else p[5] -= ri(0, 3); if (p[5] < 40) continue; keep.push(p); }
     C.sq[id] = keep; }
   dirty(C); for (const id of ids) for (const p of C.sq[id]) (pool[posOf(p)] = pool[posOf(p)] || []).push([p, id]);
   const order = ids.slice().sort((a, b) => C.clubs[b].lv - C.clubs[a].lv);
-  for (const id of order) { const c = C.clubs[id], rows = C.sq[id]; fillSquad(C, rows, id, c.lv - 1); dirty(C, id);
+  for (const id of order) { const c = C.clubs[id], rows = C.sq[id]; if (C.tec && id === me) continue; fillSquad(C, rows, id, c.lv - 1); dirty(C, id);
     for (let t = 0; t < (C.tec && id === me ? 0 : 5); t++) { const x = xiOf(C, id); if (x.avg >= c.lv - .4) break; let w = 0; x.rows.forEach((p, i) => { if (p[5] < x.rows[w][5]) w = i; }); const pos = posOf(x.rows[w]), min = x.rows[w][5] + 2;
       let hit = null; const L = pool[pos] || []; for (let q = 0; q < 25 && L.length; q++) { const z = L[Math.floor(rand() * L.length)]; if (z[1] !== id && !(C.tec && z[1] === me) && grupoDe(C.clubs[z[1]].div) === grupoDe(c.div) && z[0][5] >= min && z[0][5] <= c.lv + 7 && C.clubs[z[1]].lv < c.lv - 1 && C.sq[z[1]].length > 21) { hit = z; break; } }
       const used = new Set(rows.map(p => p[2])); if (id === me) used.add(C.user.num);
@@ -1045,7 +1046,7 @@ function evolveClubs(C, me) {
     const used = new Set(rows.map(p => p[2])); if (id === me) used.add(C.user.num); for (let j = 0; j < 2; j++) { const pos = pick(POSITIONS.filter(p => p !== 'LM' && p !== 'RM')), n = freeNum(used, pos); used.add(n); rows.push(genPlayer('g' + (C.uid++), pos, c.lv - ri(7, 13), ri(17, 19), n)); }
     if (rows.length > 28) { const cnt = {}; rows.sort((a, b) => (b[5] + (b[4] < 22 ? 6 : 0)) - (a[5] + (a[4] < 22 ? 6 : 0))); C.sq[id] = rows.filter(p => { const q = posOf(p); cnt[q] = (cnt[q] || 0) + 1; return cnt[q] <= (NEED[q] || 2) + 1; }).slice(0, 30); }
   }
-  for (const id of ids) { fillSquad(C, C.sq[id], id, C.clubs[id].lv - 1); if (!DIVS.includes(C.clubs[id].div)) batiza(C, id); } dirty(C); rt(C).attrs = {};
+  for (const id of ids) { if (C.tec && id === me) continue; fillSquad(C, C.sq[id], id, C.clubs[id].lv - 1); if (!DIVS.includes(C.clubs[id].div)) batiza(C, id); } dirty(C); rt(C).attrs = {};
   // o número do usuário não pode duplicar
   const own = C.sq[C.clubId].find(p => p[2] === C.user.num); if (own) own[2] = freeNum(new Set(C.sq[C.clubId].map(p => p[2])), posOf(own));
 }
@@ -1174,6 +1175,7 @@ return { selFixture, natId, novaCopa, andaCopa, elencoSel: id => DB().by[id].pla
   editou: (C, n, o) => { for (const id in C.sq) for (const r of C.sq[id]) if (r[1] === n) { r[5] = o; r[6] = Math.max(r[6], o); } dirty(C); }, natNome: c => (DB().by['n-' + String(c).toLowerCase()] || {}).name || '', chapters, bootsLocked, challenges, claimChallenge, clubsIn: d => (DB().div[d] || []).map(c => ({ id: c.id, name: c.name })), clubDiv: id => TODAS.find(d => DB().div[d].some(c => c.id === id)) || null, achievements, V, ATTRS, ATTR_LABEL, POSITIONS, POS_LABEL, DIV_NAME, newCareer, startOffers, migrate, leagues, clubById, squad, table, groups, knockouts, fixtures, nextFixture, roundGames, topScorers, selection, matchSpec, applyResult, simulateMatch,
   trainingPlans, setTraining, drills, train, attrCost, spendPoint, offers, acceptOffer, rejectOffer, requestTransfer, availableNumbers, numberList, requestNumber, talk, pendingTalks, news, objectives, awards, careerTotals, seasonSummary, windowInfo, formArrow, relLabels, potentialLabel, shop, buy, setAppearance, setSettings, setName, userTrust,
   /* usados só pelo Menu ADM (js/adm.js) */
+  geraJog: (C, id, pos, ovr, age, num, pais) => { use(C); const p = genPlayer(id, pos, ovr, age, num); if (pais && pais !== 'BRA') { p[1] = nomeDe(pais); p[10] = pais; } return p; }, nomeNovo: (C, pais) => { use(C); return nomeDe(pais); }, atributosDe: attrsFor, numeroLivre: freeNum, paisDe: id => (DB().by[id] || {}).pais || 'BRA', salarioDe: salaryFor, paises: () => DB().sel.map(k => [k.pais, k.name]), DIVISOES: TODAS, tecnicoDe: coachName, zona: zoneOf,
   visual, admAtualiza: C => { use(C); refreshUser(C); }, admVai: (C, id) => { use(C); C.loan = null; C.selj = null; C.contract = { clubId: id, until: C.season + 3, salary: C.user.salary }; moveUser(C, id); C.offers = []; C.wantOut = null; C.role = 'titular'; return advance(C); },
   admConvoca: C => { use(C); C.selj = { n: 2, sub: false, d: C.date, k: ri(1, 1e6) }; if (selFixture(C)) return true; C.selj = null; return false; }, admPropostas: C => { use(C); const n = C.offers.length; genOffers(C, 3, 'transferencia'); return C.offers.length - n; },
   money, _reset() { DBC = null; ENG = null; } };
