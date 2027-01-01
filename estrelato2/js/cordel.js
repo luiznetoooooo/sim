@@ -126,6 +126,32 @@ function rostoTex(L, ca, pe, e) {
     }
     x.restore(); } }, e);
 }
+/* roupas fora do uniforme: kit.traje = terno | blazer | jaqueta | sueter | agasalho | vestido. A frente fica em x = 502. */
+function trajeTex(kit, pe, e) {
+  const a = kit.shirt, b = kit.shirt2 || a, t = kit.traje, esc = (c, k) => '#' + C(c).multiplyScalar(k).convertLinearToSRGB().getHexString(), cla = (c, k) => '#' + C(c).lerp(new T.Color(1, 1, 1), k).convertLinearToSRGB().getHexString(), F = 502;
+  return tela(1024, 512, (x, w, h) => {
+    const pol = (p, c, l) => { x.beginPath(); p.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); if (c) { x.fillStyle = c; x.fill(); } if (l) { x.lineWidth = l; x.strokeStyle = TI; x.lineJoin = 'round'; x.stroke(); } }, bot = (X, y) => { x.fillStyle = TI; x.beginPath(); x.arc(X, y, 7, 0, 7); x.fill(); };
+    x.fillStyle = a; x.fillRect(0, 0, w, h); const den = kit.dentro || '#fbf7ea';
+    if (t === 'terno' || t === 'blazer') {
+      const V = 330; pol([[F - 66, 0], [F + 66, 0], [F, V]], den);
+      if (kit.gravata) { pol([[F - 15, 10], [F + 15, 10], [F + 10, 42], [F + 21, V - 84], [F, V - 34], [F - 21, V - 84], [F - 10, 42]], kit.gravata, 3); pol([[F - 15, 10], [F + 15, 10], [F + 10, 42], [F - 10, 42]], esc(kit.gravata, .72), 3); } else if (t === 'terno' && kit.laco) { pol([[F, 24], [F - 34, 6], [F - 34, 44]], TI); pol([[F, 24], [F + 34, 6], [F + 34, 44]], TI); }
+      for (const s of [-1, 1]) pol([[F + s * 62, 0], [F + s * 124, 66], [F + s * 92, 104], [F + s * 116, 126], [F, V]], t === 'terno' ? cla(a, .09) : cla(a, .16), 5);
+      x.fillStyle = TI; x.fillRect(F - 3, V, 6, h - V); bot(F + 16, V + 26); bot(F + 16, V + 84); pol([[F + 96, 176], [F + 150, 170], [F + 150, 180], [F + 96, 186]], TI); if (t === 'terno') pol([[F + 104, 174], [F + 112, 150], [F + 122, 164], [F + 132, 148], [F + 142, 170]], kit.lenco || '#fbf7ea'); for (const s of [-1, 1]) pol([[F + s * 90, 408], [F + s * 176, 400], [F + s * 176, 414], [F + s * 90, 422]], esc(a, .6));
+    } else if (t === 'jaqueta') {
+      pol([[F - 62, 0], [F + 62, 0], [F + 46, h], [F - 46, h]], den); for (const s of [-1, 1]) { pol([[F + s * 60, 0], [F + s * 124, 30], [F + s * 104, 96], [F + s * 54, 150]], cla(a, .12), 5); x.fillStyle = TI; for (let y = 130; y < h; y += 15) x.fillRect(F + s * (56 - y * .02) - 5, y, 10, 7); pol([[F + s * 110, 250], [F + s * 168, 234], [F + s * 170, 246], [F + s * 112, 262]], TI); } x.fillStyle = esc(a, .6); x.fillRect(0, h - 44, F - 50, 44); x.fillRect(F + 50, h - 44, w, 44);
+    } else if (t === 'sueter') {
+      pol([[F - 64, 0], [F + 64, 0], [F, 92]], den); pol([[F - 64, 0], [F, 92], [F - 30, 108], [F - 92, 0]], b, 4); pol([[F + 64, 0], [F, 92], [F + 30, 108], [F + 92, 0]], b, 4); x.fillStyle = b; x.fillRect(0, h - 34, w, 34); x.fillStyle = esc(a, .82); for (let i = 0; i < 40; i++) x.fillRect(i * 26, 120, 3, h - 160);
+    } else if (t === 'agasalho') {
+      x.fillStyle = b; x.fillRect(0, 0, w, 66); pol([[0, 66], [w, 66], [w, 88], [0, 88]], esc(a, .7)); x.fillStyle = TI; x.fillRect(F - 4, 0, 8, h); x.fillStyle = '#d9d4c4'; for (let y = 8; y < h; y += 13) x.fillRect(F - 2.5, y, 5, 6); for (const s of [-1, 1]) pol([[F + s * 120, 360], [F + s * 172, 300], [F + s * 180, 308], [F + s * 128, 370]], TI); x.fillStyle = b; x.fillRect(0, h - 26, w, 26);
+      if (kit.escudo) { x.save(); x.translate(572, 190); pol([[-30, -34], [30, -34], [28, 10], [0, 40], [-28, 10]], PAPEL, 5); pol([[-20, -24], [20, -24], [18, 6], [0, 26], [-18, 6]], dif2(a, PAPEL) ? a : b); x.restore(); }
+      x.save(); x.translate(w - 20, 210); x.restore(); x.font = '900 62px Anybody,Impact,sans-serif'; x.textAlign = 'center'; x.fillStyle = lum(a) > .45 ? TI : PAPEL; for (const c of [0, 1004]) x.fillText(kit.costas || '', c, 190);
+    } else { // vestido: decote e cinto
+      pol([[F - 74, 0], [F + 74, 0], [F + 40, 96], [F, 132], [F - 40, 96]], pe); pol([[F - 84, 0], [F - 74, 0], [F - 40, 96], [F, 132], [F + 40, 96], [F + 74, 0], [F + 84, 0], [F + 48, 104], [F, 146], [F - 48, 104]], cla(a, .35)); x.fillStyle = esc(a, .55); x.fillRect(0, 372, w, 34); x.fillStyle = esc(a, .8); for (let i = 0; i < 26; i++) x.fillRect(i * 40 + 8, 406, 3, h);
+    }
+    x.fillStyle = '#fff'; x.fillRect(w - 14, 0, 14, 14);
+  }, e);
+}
+const dif2 = (a, b) => Math.abs(lum(a) - lum(b)) > .15;
 function camisaTex(kit, det, num, nome, corN, semi, e) {
   const a = kit.shirt || '#fff', b = kit.shirt2 || a, r = rnd(97), p = kit.pattern || 'solid';
   return tela(1024, 512, (x, w, h) => {
@@ -135,18 +161,20 @@ function camisaTex(kit, det, num, nome, corN, semi, e) {
     x.fillStyle = det; x.fillRect(0, h - 24, w, 24); x.fillStyle = TI; x.fillRect(0, h - 29, w, 5);
     const nu = (t, cx, cy, f, L) => { x.save(); x.translate(cx, cy); x.font = '900 ' + f + 'px Anybody,Impact,sans-serif'; const m = x.measureText(t).width; if (L && m > L) x.scale(L / m, 1); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'miter'; x.miterLimit = 3; x.lineWidth = f * (lum(corN) > .5 ? .2 : .1); x.strokeStyle = lum(corN) > .5 ? TI : lum(a) > .5 && p === 'solid' ? a : PAPEL; x.strokeText(t, 0, 0); x.fillStyle = corN; x.fillText(t, 0, 0); x.restore(); };
     if (num !== '' && num != null) for (const c of [0, 1004]) nu(String(num), c, 296, 190, 230); if (nome) for (const c of [0, 1004]) nu(nome, c, 150, 58, 330);
-    if (num !== '' && num != null && !semi) nu(String(num), 440, 210, 62);
-    if (!semi) { x.save(); x.translate(590, 196); if (Math.min(lum(kit.shirt || '#fff'), lum(kit.shirt2 || kit.shirt || '#fff')) < .22) { x.fillStyle = PAPEL; x.beginPath(); x.moveTo(-32, -36); x.lineTo(32, -36); x.lineTo(30, 11); x.lineTo(0, 42); x.lineTo(-30, 11); x.fill(); } x.fillStyle = TI; x.beginPath(); x.moveTo(-26, -30); x.lineTo(26, -30); x.lineTo(24, 8); x.lineTo(0, 34); x.lineTo(-24, 8); x.fill(); x.fillStyle = det; x.beginPath(); x.moveTo(-19, -23); x.lineTo(19, -23); x.lineTo(17, 5); x.lineTo(0, 24); x.lineTo(-17, 5); x.fill(); x.fillStyle = TI; for (let i = 0; i < 8; i++) { x.rotate(Math.PI / 4); x.fillRect(-1.5, -11, 3, 7); } x.restore(); }
+    if (num !== '' && num != null && !semi) nu(String(num), 452, 210, 54);
+    if (!semi) { x.save(); x.translate(566, 196); if (Math.min(lum(kit.shirt || '#fff'), lum(kit.shirt2 || kit.shirt || '#fff')) < .22) { x.fillStyle = PAPEL; x.beginPath(); x.moveTo(-32, -36); x.lineTo(32, -36); x.lineTo(30, 11); x.lineTo(0, 42); x.lineTo(-30, 11); x.fill(); } x.fillStyle = TI; x.beginPath(); x.moveTo(-26, -30); x.lineTo(26, -30); x.lineTo(24, 8); x.lineTo(0, 34); x.lineTo(-24, 8); x.fill(); x.fillStyle = det; x.beginPath(); x.moveTo(-19, -23); x.lineTo(19, -23); x.lineTo(17, 5); x.lineTo(0, 24); x.lineTo(-17, 5); x.fill(); x.fillStyle = TI; for (let i = 0; i < 8; i++) { x.rotate(Math.PI / 4); x.fillRect(-1.5, -11, 3, 7); } x.restore(); }
     x.fillStyle = '#fff'; x.fillRect(w - 14, 0, 14, 14);
   }, e);
 }
 /* o: {J, skel, body, L (look), kit, isGK, luva, nome, num, corCab, bota:[cor, sola], under, noName, grande} */
 function cria(o) {
-  const { J, L, kit } = o, m = malha(), tubo = m.tubo, j = k => V(...J[k]), A = (y, z = 0, x = 0) => V(x, y, z), pe = PELE[L.skin] || PELE[2], ca = lum(o.corCab) < .1 ? '#33271f' : o.corCab;
-  const cam = kit.shirt || '#ffffff', c2 = kit.shirt2 || cam, dif = (a, b) => Math.abs(lum(a) - lum(b)) > .12 || new T.Color(a).getHSL({}).h.toFixed(1) !== new T.Color(b).getHSL({}).h.toFixed(1), det = dif(c2, cam) ? c2 : kit.num && dif(kit.num, cam) ? kit.num : lum(cam) > .5 ? TI : PAPEL, cal = kit.shorts || '#ffffff', mei = kit.socks || '#ffffff', corN = kit.num || (lum(cam) > .5 ? TI : '#ffffff'), man = kit.pattern === 'sleeves' ? c2 : cam, dCal = dif(cam, cal) ? cam : det, dMei = dif(cam, mei) ? cam : det;
+  const { J, kit } = o, tj = kit.traje || '', saia = tj === 'vestido', L = tj ? Object.assign({}, o.L, { longa: !saia && !kit.arregaca, under: 0, wrist: 0, band: 0 }) : o.L, m = malha(), tubo = m.tubo, j = k => V(...J[k]), A = (y, z = 0, x = 0) => V(x, y, z), pe = PELE[L.skin] || PELE[2], ca = lum(o.corCab) < .1 ? '#33271f' : o.corCab;
+  const cam = kit.shirt || '#ffffff', c2 = tj === 'agasalho' ? kit.shirt2 || cam : tj && !saia ? kit.dentro || '#fbf7ea' : kit.shirt2 || cam, dif = (a, b) => Math.abs(lum(a) - lum(b)) > .12 || new T.Color(a).getHSL({}).h.toFixed(1) !== new T.Color(b).getHSL({}).h.toFixed(1), det = dif(c2, cam) ? c2 : kit.num && dif(kit.num, cam) ? kit.num : lum(cam) > .5 ? TI : PAPEL, cal = kit.shorts || '#ffffff', mei = kit.socks || '#ffffff', corN = kit.num || (lum(cam) > .5 ? TI : '#ffffff'), man = kit.pattern === 'sleeves' ? c2 : cam, dCal = dif(cam, cal) ? cam : det, dMei = dif(cam, mei) ? cam : det;
   const hy = j(H).y, cy = j(7).y, y0 = j(HD).y - .03, uvC = (a, v) => [a * .98, .02 + v * .94], ro = L.rosto ? L.rosto.a : [0, 0, 0, 0], lg = 1 + ro[0] * 1.1, cp = 1 + ro[1] * .8, qx = ro[2];
   tubo([[A(hy - .03), .222, .182, H], [A(hy + .04), .2, .16, H], [A(hy + .13), .178, .132, H, SP, .6], [A((hy + cy) / 2 + .04), .194, .138, SP, CH, .6], [A(cy - .09, -.005), .226, .148, CH], [A(cy, -.012), .216, .13, CH], [A(cy + .055, -.012), .148, .1, CH], [A(cy + .085, -.012), .085, .082, CH]], { cor: '#ffffff', uv: uvC, n: 20, giro: .5 }   // emenda nas costas, onde a estampa se repete
   );
+  if (tj && !saia) tubo([[A(hy - (tj === 'terno' || tj === 'blazer' ? .13 : .06)), .232, .19, H], [A(hy - .02), .224, .184, H]], { cor: tj === 'agasalho' ? kit.shirt2 || cam : cam, liso: 1 });
+  if (saia) tubo([[A(.1), .3, .27, H], [A(.34), .26, .23, H], [A(hy - .3), .235, .2, H], [A(hy - .1), .232, .19, H], [A(hy), .2, .165, H]], { cor: cam });
   tubo([[A(hy - .15), .18, .14, H], [A(hy - .05), .178, .142, H], [A(hy + .01), .15, .11, H]], { cor: cal });
   tubo([[A(cy + .07, -.012), .092, .09, CH], [A(cy + .098, -.01), .08, .08, CH]], { cor: det, liso: 1 });
   tubo([[A(cy + .03, -.01), .062, .062, CH], [A(y0 + .06), .056, .06, HD]], { cor: pe });
@@ -175,9 +203,9 @@ function cria(o) {
     tubo([[S2(.052, -.085), .03, .028, f], [S2(.062, -.06), .05, .056, f], [S2(.066, 0), .054, .062, f], [S2(.056, .08), .058, .05, f], [S2(.048, .15), .058, .04, f], [S2(.042, .2), .04, .029, f], [S2(.04, .218), .012, .012, f]], { cor: o.bota[0], n: 12 }); tubo([[S2(.008, -.08), .04, .01, f], [S2(.008, .06), .06, .01, f], [S2(.008, .195), .042, .01, f]], { cor: o.bota[1], n: 8, liso: 1 });
   }
   const G = m.fim(true), I = m.g.i, r1 = [], r2 = []; for (let i = 0; i < I.length; i += 3) (I[i] >= h0 && I[i] < h1 ? r2 : r1).push(I[i], I[i + 1], I[i + 2]); G.setIndex(r1.concat(r2)); G.addGroup(0, r1.length, 0); G.addGroup(r1.length, r2.length, 1); costura(G); const G2 = G.clone(); G2.clearGroups();
-  const e = o.grande ? 1 : .625, tC = camisaTex(kit, det, o.num, o.nome, corN, o.noName, e), tR = rostoTex(L, ca, pe, o.grande ? .75 : .4); tR.repeat.set(.2, 1);
+  const e = o.grande ? 1 : .625, tC = tj ? trajeTex(kit, pe, e) : camisaTex(kit, det, o.num, o.nome, corN, o.noName, e), tR = rostoTex(L, ca, pe, o.grande ? .75 : .4); tR.repeat.set(.2, 1);
   const mats = [gravura(new T.MeshBasicMaterial({ map: tC, vertexColors: true, side: T.DoubleSide }), 30), gravura(new T.MeshBasicMaterial({ map: tR, vertexColors: true }), 36)], mL = LINHA(), meshes = [], add = (g, k) => { const x = new T.SkinnedMesh(g, k); x.bindMode = 'detached'; x.bind(o.skel, new T.Matrix4()); x.frustumCulled = false; o.body.add(x); meshes.push(x); }; add(G, mats); add(G2, mL);
-  return { meshes, cara(n) { tR.offset.x = n * .2; }, kit(k) { const t = camisaTex(k, det, o.num, o.nome, k.num || corN, o.noName, e); mats[0].map.dispose(); mats[0].map = t; }, solta() { G.dispose(); G2.dispose(); mats[0].map.dispose(); tR.dispose(); mats.forEach(x => x.dispose()); mL.dispose(); } };
+  return { meshes, cara(n) { tR.offset.x = n * .2; }, kit(k) { const t = k.traje ? trajeTex(k, pe, e) : camisaTex(k, det, o.num, o.nome, k.num || corN, o.noName, e); mats[0].map.dispose(); mats[0].map = t; }, solta() { G.dispose(); G2.dispose(); mats[0].map.dispose(); tR.dispose(); mats.forEach(x => x.dispose()); mL.dispose(); } };
 }
 
 /* ---------- 3. figurantes ---------- */

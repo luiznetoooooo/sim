@@ -38,3 +38,5 @@
 @media (prefers-reduced-motion: reduce) { .mo-feed li:first-child, .mo-card, .mo-n3.pulsa { animation: none; } }
 
 @keyframes mo-up { from { opacity: 0; transform: translateY(8%); } }
+
+.mo-ja { position: absolute; left: 50%; bottom: calc(22 * var(--u)); transform: translateX(-50%); pointer-events: auto; border: 0; border-radius: calc(8 * var(--u)); background: var(--gold); color: var(--ink); font: 800 calc(19 * var(--u))/1 inherit; font-family: inherit; padding: calc(13 * var(--u)) calc(26 * var(--u)); opacity: 0; animation: mo-ja .2s .7s forwards; } @keyframes mo-ja { to { opacity: 1; } }

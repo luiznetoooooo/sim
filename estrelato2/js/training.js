@@ -252,14 +252,14 @@ function tab({ C, bar, attr }) {
       <ul class="tr-list scroll" data-k="tr">${D.map(x => `<li><button data-a="tsel" data-v="${x.id}" aria-pressed="${x === d}"><b>${Math.floor(C.user.attrs[x.attr])}</b><span class="ell">${esc(x.name)}</span>${best[x.id] != null ? `<em>${grade(best[x.id])}</em>` : ''}</button></li>`).join('')}</ul></div>
     <div class="tr-c${d.key ? ' key' : ''}"><div class="tr-pic">${art(d.id, true)}</div>
       <div class="tr-i"><div><h3 class="d1">${esc(d.name)}</h3><p>${esc(d.text)}${d.key ? ' Pesa muito na sua posição.' : ''}</p>
-        <p class="tr-at">${esc(attr[d.attr])} <b>${Math.floor(C.user.attrs[d.attr])}</b>, ${pr}% do próximo ponto. Gasta ${d.energy} de energia${g != null ? `. Seu melhor: <b>${grade(g)}</b>` : ''}</p>${why ? `<p class="tr-w">${why}</p>` : ''}</div>
+        <p class="tr-at">${esc(attr[d.attr])} <b>${Math.floor(C.user.attrs[d.attr])}</b>, ${pr}% do caminho para ${Math.min(99, Math.floor(C.user.attrs[d.attr]) + 1)}. Gasta ${d.energy} de energia${g != null ? `. Seu melhor: <b>${grade(g)}</b>` : ''}</p>${why ? `<p class="tr-w">${why}</p>` : ''}</div>
       <div class="tr-b">${go ? `<button class="btn main" data-a="tplay" data-v="${d.id}" ${off ? 'disabled' : ''}>Treinar em campo</button><button class="btn quiet" data-a="drill" data-v="${d.id}" ${off ? 'disabled' : ''}>Treino rápido</button>` : `<button class="btn main" data-a="drill" data-v="${d.id}" ${off ? 'disabled' : ''}>Treinar</button>`}</div></div></div>
     <div class="tr-focus"><span>Foco da semana</span><div>${Career.trainingPlans(C).map(p => `<button data-a="plan" data-v="${esc(p.id)}" aria-pressed="${p.id === C.plan}">${esc(p.name)}</button>`).join('')}</div></div></div>`;
 }
 function resultHTML(r, out, attrName) {
   const pct = Math.round(out.score * 100), up = Object.keys(r.gains || {}).length;
   return `<div class="tr-res"><span class="tr-big g${r.grade}">${r.grade}</span><div><h2 class="d2">${esc(INFO[out.drill].name)}</h2><p>${esc(out.detail || '')}${out.aborted ? '. Você saiu antes do fim.' : ''}</p><p class="tr-pt"><b>${pct}</b> de 100 pontos</p></div></div>
-    <div class="tr-gain"><p>${up ? `<b class="good">+${r.gains[r.attr]} ${esc(attrName)}!</b>` : `${esc(attrName)}: ${r.progress}% do caminho para o próximo ponto`}${r.record ? ' <b class="gold">Seu melhor resultado.</b>' : ''}</p><div class="bar"><i style="--v:${clamp(r.progress / 100, 0, 1)}"></i></div></div>
+    <div class="tr-gain"><p>${up ? `<b class="good">+${r.gains[r.attr]} ${esc(attrName)}!</b>` : `${esc(attrName)}: ${r.progress}% do caminho para subir`}${r.record ? ' <b class="gold">Seu melhor resultado.</b>' : ''}</p><div class="bar"><i style="--v:${clamp(r.progress / 100, 0, 1)}"></i></div></div>
     <div class="acts"><button class="btn main" data-a="close">Continuar</button></div>`;
 }
 return { INFO, playable: id => !!INFO[id], spec, create, tab, pick, art, grade, resultHTML };

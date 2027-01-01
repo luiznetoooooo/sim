@@ -8,7 +8,7 @@
   const ATT = () => K().ATTRS, copia = C => JSON.parse(JSON.stringify(C)), fundo = () => (A.volta === 'hub' ? hub() : act.modos());
   const LIGAS = [['A', 'Série A'], ['B', 'Série B'], ['C', 'Série C'], ['D', 'Série D'], ['ING', 'Premier League'], ['ING2', 'Championship'], ['ESP', 'La Liga'], ['ESP2', 'LaLiga 2']];
 
-  const HIST = [['peneira', 'Peneira'], ['contrato', 'Primeiro contrato'], ['estreia', 'Estreia'], ['convocacao', 'Convocação'], ['gala', 'Bola de Ouro: você ganha'], ['gala2', 'Bola de Ouro: você perde'], ['craque', 'Melhor em campo no vestiário'], ['tecnico', 'Conversa com o técnico'], ['medico', 'Departamento médico'], ['rival', 'O rival no túnel'], ['menino', 'O menino na rua'], ['vespera', 'Véspera de final'], ['lei', 'Lei do ex'], ['despedida', 'Despedida do clube'], ['mural', 'O mural do bairro']];
+  const HIST = (window.Historia2 ? window.Historia2.lista : []).concat([['peneira', 'Peneira'], ['contrato', 'Primeiro contrato'], ['estreia', 'Estreia'], ['convocacao', 'Convocação'], ['gala', 'Bola de Ouro: você ganha'], ['gala2', 'Bola de Ouro: você perde'], ['craque', 'Melhor em campo no vestiário'], ['tecnico', 'Conversa com o técnico'], ['medico', 'Departamento médico'], ['rival', 'O rival no túnel'], ['menino', 'O menino na rua'], ['vespera', 'Véspera de final'], ['lei', 'Lei do ex'], ['despedida', 'Despedida do clube'], ['mural', 'O mural do bairro']]);
   const GOLS = [['estrela', 'Estrelinha'], ['joelhos', 'Joelhos'], ['pulo', 'Pulo'], ['ceu', 'Mãos ao céu'], ['mortal', 'Mortal'], ['ponte', 'Ponte'], ['voo', 'Peixinho'], ['rodopio', 'Rodopio'], ['vibra', 'Vibração'], ['raca', 'Raça']];
   const FINS = [['abraco:1', 'Vitória: abraço do time'], ['torcida:1', 'Vitória: festa com a torcida'], ['ceu:2', 'Vitória: de joelhos no apito'], ['respeito:3', 'Vitória: cumprimentos'], ['consolo:-1', 'Derrota: consolo'], ['chao:-1', 'Derrota: sentado no gramado'], ['desculpa:-3', 'Derrota: desculpas à torcida'], ['cumprimento:0', 'Empate: cumprimentos'], ['conversa:0', 'Empate: conversa sobre o lance'], ['taca:2', 'Campeão: a taça'], ['camisa:1', 'Camisa para a torcida']];
   const CRAQUE = [['painel', 'No painel'], ['torcida', 'No gramado, com a torcida'], ['tunel', 'Na boca do túnel']];
@@ -36,7 +36,7 @@
     },
     jogador(C) {
       const u = C.user, inf = !!(C.adm && C.adm.pontos);
-      return `<div class="optlist scroll" data-k="admj">${linha('Pontos de evolução', inf ? 'não acabam' : u.points + ' para gastar', par(seg('adm-inf', [['1', 'Infinitos'], ['0', 'Normal']], inf ? '1' : '0'), bt('adm-pts', '50', '+50')))}
+      return `<div class="optlist scroll" data-k="admj">${linha('Evolução', inf ? 'dez vezes mais rápida' : 'no ritmo normal', par(seg('adm-inf', [['1', '10 vezes'], ['0', 'Normal']], inf ? '1' : '0'), bt('adm-pts', '10', 'Evoluir agora')))}
         ${linha('Geral', 'agora ' + u.ovr, par(...[60, 70, 80, 90, 99].map(n => bt('adm-ovr', n, n))))}
         ${linha('Idade', '', stepper('adm-idade', u.age + ' anos', u.age <= 16, u.age >= 40))}
         ${linha('Dinheiro', ui.money(u.money), par(bt('adm-grana', '1e6', '+1 milhão'), bt('adm-grana', '1e8', '+100 milhões')))}
@@ -50,7 +50,7 @@
     },
     eventos(C) {
       const b = copiaSalva();
-      return `<div class="optlist scroll" data-k="adme">${linha('Convocação', 'chama você para a seleção agora, com cena e dois jogos', par(bt('adm-ev', 'convoca', 'Convocar', 'main')))}
+      return `<div class="optlist scroll" data-k="adme">${linha('Convocação', 'chama você para a seleção agora, com cena e dois jogos', par(bt('adm-ev', 'sub', 'Sub-20'), bt('adm-ev', 'convoca', 'Principal', 'main')))}
         ${linha('Bola de Ouro', 'entra no seu histórico de prêmios', par(bt('adm-ev', 'ouro', 'Ganhar', 'main'), bt('adm-ev', 'quase', 'Ficar em 2º')))}
         ${linha('Propostas', 'três clubes interessados', par(bt('adm-ev', 'propostas', 'Receber')))}
         ${linha('Cenas que já passaram', 'voltam a aparecer na carreira', par(bt('adm-ev', 'cenas', 'Liberar de novo')))}
@@ -131,7 +131,7 @@
   /* ---------- jogador ---------- */
   const muda = (fn, t) => { const C = S.C; C.adm = C.adm || {}; fn(C, C.user); safe(() => K().sujou(C), 0, 'adm'); safe(() => K().admAtualiza(C), 0, 'adm'); save(); tela(); if (t) toast(t); };
   act['adm-inf'] = v => muda(C => { C.adm.pontos = v === '1'; }); act['adm-chut'] = v => muda(C => { C.adm.chut = v === '1'; });
-  act['adm-pts'] = v => muda((C, u) => { u.points += +v; });
+  act['adm-pts'] = v => muda((C, u) => { K().evolui(C, K().xpPor(u) * +v); });
   act['adm-ovr'] = v => muda((C, u) => { for (const k of ATT()) u.attrs[k] = +v; u.pot = Math.max(u.pot, +v); }, `Atributos em ${v}.`);
   act['adm-idade'] = v => muda((C, u) => { u.age = Math.max(16, Math.min(40, u.age + +v)); });
   act['adm-grana'] = v => muda((C, u) => { u.money += +v; });
@@ -141,6 +141,7 @@
   act['adm-ev'] = v => {
     const C = S.C, vai = t => { save(); S.tab = 'home'; S.sub = {}; ui.historia(() => { hub(); toast(t); }); };
     if (v === 'convoca') { C.user.injury = null; if (C.hist) C.hist.convocacao = 0; return safe(() => K().admConvoca(C), 0, 'adm') ? ui.historia(() => { save(); S.tab = 'home'; hub(); toast('Convocado. São dois jogos pela seleção.'); }, 'convocacao') : toast('Não há data livre para a seleção agora.'); }
+    if (v === 'sub') { C.user.injury = null; if (C.hist) C.hist.sub20 = 0; return safe(() => K().admConvoca(C, 1), 0, 'adm') ? ui.historia(() => { save(); S.tab = 'home'; hub(); toast('Convocado para o Sub-20. São dois jogos.'); }, 'sub20') : toast('Não há data livre para a seleção agora.'); }
     if (v === 'ouro' || v === 'quase') { const g = v === 'ouro', nm = [C.user.name, club(C.clubId).name]; C.gala = { ano: C.season, pos: g ? 1 : 2, venceu: g, top: g ? [nm] : [['Kylian Mbappé', 'Real Madrid'], nm] }; if (g) C.awards.push({ season: C.season, title: 'Bola de Ouro', detail: 'Melhor jogador do mundo', icon: 'bola' }); return vai(g ? 'A Bola de Ouro é sua.' : 'Segundo lugar na Bola de Ouro.'); }
     if (v === 'propostas') { const n = safe(() => K().admPropostas(C), 0, 'adm'); save(); tela(); return toast(n ? `${n} propostas em Carreira.` : 'Nenhum clube interessado agora.'); }
     if (v === 'cenas') { const h = C.hist || {}; C.hist = { peneira: 1, contrato: 1, estreia: 1, menino: 0, mural: 0, convocacao: 0, vesperas: [], rival: 0, lei: h.lei || null }; save(); return toast('As cenas da carreira podem acontecer de novo.'); }
