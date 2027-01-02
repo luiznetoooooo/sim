@@ -138,30 +138,39 @@ function build(scene, renderer, o) {
 }
 /* Rede de pano: cada nó é uma massa presa por molas aos vizinhos e à forma de repouso; a bola empurra a malha por dentro ou por fora.
  * Nós da trave, do travessão e do gramado ficam presos. Parada, não custa nada. */
+/* A rede é feita de cordas: cada fio aguenta puxão mas não empurra, tem folga e pesa. A bola abre um bolso, a onda corre
+ * pelo pano, e a rede fica onde o peso deixar. Integração de Verlet com restrições de distância. */
 function pano(ge, s) {
-  const at = ge.attributes.position, P0 = at.array.slice(), ix = ge.index.array, n = at.count, id = new Int32Array(n), mapa = new Map(), N = [];
-  for (let i = 0; i < n; i++) { const k = [0, 1, 2].map(e => Math.round(P0[i * 3 + e] * 200)).join(); let q = mapa.get(k); if (q == null) { q = N.length; mapa.set(k, q); const x = P0[i * 3], y = P0[i * 3 + 1]; N.push({ x, y, z: P0[i * 3 + 2], a: 0, b: 0, c: 0, u: 0, v: 0, w: 0, V: new Set(), fixo: Math.abs(x) < FX + .02 || y < .02 }); } id[i] = q; }
-  for (let t = 0; t < ix.length; t += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const p = id[ix[t + a]], q = id[ix[t + b]]; if (p !== q) { N[p].V.add(q); N[q].V.add(p); } }
-  N.forEach(q => { q.V = [...q.V]; }); let viva = 0, dentro = false, lx = null, ly = 0, lz = 0;
-  return (b, dt) => {
-    const perto = b && b.x * s > FX - .2 && b.x * s < FX + 3.4 && Math.abs(b.z) < GW + 1 && b.y < GH + 1; if (perto) viva = 2.6; if (!perto) dentro = false; else if (b.x * s > FX && b.x * s < FX + 2 - .9 * b.y / GH && Math.abs(b.z) < GW && b.y < GH) dentro = true;   // só entra por dentro; bola por fora não empurra
-    if (viva <= 0) { lx = null; return; } viva -= dt;
-    const S = Math.max(2, Math.ceil(dt / .008)), h = dt / S; if (!perto || lx === null || Math.hypot(b.x - lx, b.z - lz) > 3) { lx = b ? b.x : 0; ly = b ? b.y : 0; lz = b ? b.z : 0; }
-    for (let e = 1; e <= S; e++) {
-      for (const q of N) { if (q.fixo) continue; let a = 0, f = 0, c = 0; for (const j of q.V) { a += N[j].a; f += N[j].b; c += N[j].c; } const k = 1 / q.V.length; q.u += (1500 * (a * k - q.a) - 22 * q.a - 3.6 * q.u) * h; q.v += (1500 * (f * k - q.b) - 22 * q.b - 3.6 * q.v) * h; q.w += (1500 * (c * k - q.c) - 22 * q.c - 3.6 * q.w) * h; }
-      const t = e / S, X = b ? lx + (b.x - lx) * t : 0, Y = b ? ly + (b.y - ly) * t : 0, Z = b ? lz + (b.z - lz) * t : 0;
-      // o quanto a bola passou de cada pano: fundo, lados e teto
-      const ins = dentro, pf = X * s + .15 - (FX + 2 - .9 * clamp(Y / GH, 0, 1)), pl = Math.abs(Z) + .15 - GW, pt = Y + .15 - GH;
-      for (const q of N) {
-        if (q.fixo) continue; q.a += q.u * h; q.b += q.v * h; q.c += q.w * h; if (!ins) continue;
-        const dx = q.x - X, dy = q.y - Y, dz = q.z - Z, fundo = Math.abs(Math.abs(q.x) - (FX + 2 - .9 * q.y / GH)) < .03;
-        if (pf > 0 && fundo) { const g = pf * Math.exp(-(dy * dy + dz * dz) * 1.5); if (q.a * s < g) { q.a = s * g; if (q.u * s < 0) q.u = 0; } }
-        if (pl > 0 && Math.abs(Math.abs(q.z) - GW) < .03 && q.z * Z > 0) { const k = Math.sign(Z), g = pl * Math.exp(-(dx * dx + dy * dy) * 3.2); if (q.c * k < g) { q.c = k * g; if (q.w * k < 0) q.w = 0; } }
-        if (pt > 0 && Math.abs(q.y - GH) < .03) { const g = pt * Math.exp(-(dx * dx + dz * dz) * 3.2); if (q.b < g) { q.b = g; if (q.v < 0) q.v = 0; } }
-      }
+  const at = ge.attributes.position, V = at.array, ix = ge.index.array, n = at.count, id = new Int32Array(n), mapa = new Map(), X0 = [];
+  for (let i = 0; i < n; i++) { const k = [0, 1, 2].map(e => Math.round(V[i * 3 + e] * 200)).join(); let q = mapa.get(k); if (q == null) { q = X0.length / 3; mapa.set(k, q); X0.push(V[i * 3], V[i * 3 + 1], V[i * 3 + 2]); } id[i] = q; }
+  const N = X0.length / 3, P = new Float64Array(X0), O = new Float64Array(X0), solto = new Uint8Array(N), tampa = s * (FX + 1.1);
+  for (let q = 0; q < N; q++) { const x = X0[q * 3], y = X0[q * 3 + 1], z = Math.abs(X0[q * 3 + 2]); solto[q] = Math.abs(x) < FX + .02 || y < .02 || y > GH - .02 && Math.abs(x - tampa) < .02 && z > GW - .02 ? 0 : 1; }   // presa na trave, no chão e nas duas quinas de trás
+  const ja = new Set(), ca = [], cb = [], cl = [];
+  for (let t = 0; t < ix.length; t += 3) for (const [a, b] of t % 6 ? [[1, 2], [2, 0]] : [[0, 1], [1, 2]]) { const p = id[ix[t + a]], q = id[ix[t + b]], k = p < q ? p * 4096 + q : q * 4096 + p; if (p === q || ja.has(k) || !solto[p] && !solto[q]) continue; ja.add(k); const d = Math.hypot(X0[p * 3] - X0[q * 3], X0[p * 3 + 1] - X0[q * 3 + 1], X0[p * 3 + 2] - X0[q * 3 + 2]), cabo = X0[p * 3 + 1] > GH - .02 && X0[q * 3 + 1] > GH - .02 && Math.abs(X0[p * 3] - tampa) < .02 && Math.abs(X0[q * 3] - tampa) < .02; ca.push(p); cb.push(q); cl.push(d * (cabo ? 1.002 : 1.022)); }
+  const A = Int32Array.from(ca), B = Int32Array.from(cb), C0 = Float64Array.from(cl), E = A.length, H = 1 / 120, RB = .36, sb = [];
+  let viva = 0, lx = null, ly = 0, lz = 0, lado = 1, resto = 0, vx = 0;
+  const passo = (bx, by, bz, toca) => {
+    for (let q = 0; q < N; q++) { if (!solto[q]) continue; const i = q * 3; for (let e = 0; e < 3; e++) { const p = P[i + e], v = (p - O[i + e]) * .988; O[i + e] = p; P[i + e] = p + clamp(v, -.3, .3) - (e === 1 ? 9.8 * H * H : 0); } if (P[i + 1] < .015) { P[i + 1] = .015; O[i] = P[i]; O[i + 2] = P[i + 2]; } }
+    /* a esfera que empurra tem a frente na frente da bola: abre o bolso largo que a malha faz em volta dela */
+    sb.length = 0; if (toca) { const ab = bx * s - FX, pf = ab - (2 - .9 * clamp(by / GH, 0, 1)), pl = Math.abs(bz) - GW, pt = by - GH, k = lado * (RB - .15); if (Math.abs(pf) < 1.5 && ab > .25) sb.push(bx - s * k * .94, by - k * .34, bz); if (Math.abs(pl) < .8 && ab > -.1) sb.push(bx, by, bz - Math.sign(bz) * k); if (Math.abs(pt) < .6 && ab > -.1) sb.push(bx, by - k, bz); }
+    for (let r = 0; r < 7; r++) {
+      for (let c = 0; c < E; c++) { const a = A[c] * 3, b = B[c] * 3, x = P[b] - P[a], y = P[b + 1] - P[a + 1], z = P[b + 2] - P[a + 2], d = x * x + y * y + z * z, l = C0[c]; if (d <= l * l) continue; const D = Math.sqrt(d), wa = solto[A[c]], wb = solto[B[c]], f = (D - l) / D / (wa + wb); if (wa) { P[a] += x * f; P[a + 1] += y * f; P[a + 2] += z * f; } if (wb) { P[b] -= x * f; P[b + 1] -= y * f; P[b + 2] -= z * f; } }
+      for (let k = 0; k < sb.length; k += 3) for (let q = 0; q < N; q++) { if (!solto[q]) continue; const i = q * 3, x = P[i] - sb[k], y = P[i + 1] - sb[k + 1], z = P[i + 2] - sb[k + 2], d = x * x + y * y + z * z; if (d >= RB * RB || d < 1e-6) continue; const f = RB / Math.sqrt(d) - 1; P[i] += x * f; P[i + 1] += y * f; P[i + 2] += z * f; }
     }
-    if (b) { lx = b.x; ly = b.y; lz = b.z; } const A = at.array, zera = viva <= 0; if (zera) for (const q of N) q.a = q.b = q.c = q.u = q.v = q.w = 0;
-    for (let i = 0; i < n; i++) { const q = N[id[i]]; A[i * 3] = P0[i * 3] + q.a; A[i * 3 + 1] = P0[i * 3 + 1] + q.b; A[i * 3 + 2] = P0[i * 3 + 2] + q.c; } at.needsUpdate = true;
+  };
+  const mostra = () => { for (let i = 0; i < n; i++) { const q = id[i] * 3; V[i * 3] = P[q]; V[i * 3 + 1] = P[q + 1]; V[i * 3 + 2] = P[q + 2]; } at.needsUpdate = true; };
+  for (let k = 0; k < 200; k++) passo(0, 0, 0, false); mostra();      // já começa assentada no próprio peso
+  return (b, dt) => {
+    const ax = b ? b.x * s - FX : -9, perto = b && ax > -.6 && ax < 4 && Math.abs(b.z) < GW + 1.2 && b.y < GH + 1;
+    if (perto) viva = 5; if (viva <= 0) { lx = null; return; } viva -= dt;
+    if (!perto || lx === null || Math.hypot(b.x - lx, b.y - ly, b.z - lz) > 3) { lx = b ? b.x : 0; ly = b ? b.y : 0; lz = b ? b.z : 0; vx = 0; lado = ax > 0 && ax < 1.9 && Math.abs(lz) < GW && ly < GH ? 1 : ax <= 0 ? 1 : -1; }
+    else if (ax > 0 && ax < 1.1 && Math.abs(b.z) < GW - .05 && b.y < GH - .05) lado = 1; else if (ax > .1 && (Math.abs(b.z) > GW + .9 || b.y > GH + .5)) lado = -1;
+    else if (ax <= 0) lado = Math.abs(b.z) < GW && b.y < GH ? 1 : -1;
+    /* bola na trave: o tranco corre pela rede */
+    if (perto) { const v = (b.x - lx) / dt * s; if (vx > 7 && v < vx - 9 && Math.abs(ax) < .5) for (let q = 0; q < N; q++) if (solto[q]) { const i = q * 3, k = Math.exp(-Math.hypot(P[i] - b.x, P[i + 1] - b.y, P[i + 2] - b.z) * .9) * .05; O[i] -= s * k; O[i + 1] -= k * .6; } vx = v; }
+    resto = Math.min(resto + dt, .05); const S = Math.floor(resto / H); resto -= S * H;
+    for (let e = 1; e <= S; e++) { const t = e / S; passo(perto ? lx + (b.x - lx) * t : 0, perto ? ly + (b.y - ly) * t : 0, perto ? lz + (b.z - lz) * t : 0, perto); }
+    if (S) { mostra(); if (b) { lx = b.x; ly = b.y; lz = b.z; } }
   };
 }
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;

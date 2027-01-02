@@ -5,11 +5,11 @@
  * Não depende de tela: também roda em Node. */
 (function () {
   'use strict';
-  const AMIGOS = ['Dedé', 'Juninho', 'Betinho', 'Kaíque', 'Tico', 'Wesley'], QUEM = { pai: ['Pai', '#8a4b2a'], mae: ['Mãe', '#a63d63'], amigo: ['', '#2d6a8a'], elenco: ['Elenco', '#2f7a45'], agente: ['Empresário', '#54489a'], rival: ['Rival', '#a8322a'], fa: ['Pai do Theo', '#3a7d8c'] };
+  const AMIGOS = ['Dedé', 'Juninho', 'Betinho', 'Kaíque', 'Tico', 'Wesley'], QUEM = { pai: ['Pai', '#8a4b2a'], mae: ['Mãe', '#a63d63'], amigo: ['', '#2d6a8a'], elenco: ['Elenco', '#2f7a45'], agente: ['Empresário', '#54489a'], rival: ['Rival', '#a8322a'], irmao: ['Caçula', '#c47a1c'], tecnico: ['Professor', '#1f4f63'], fisio: ['Fisio', '#1c8a80'], reporter: ['Diário da Bola', '#3b3f46'], fa: ['Pai do Theo', '#3a7d8c'] };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function base(C) { if (!C.cel) C.cel = { th: {}, un: {}, ask: {}, n: 0, arco: 0, am: AMIGOS[[...C.user.name + C.clubId].reduce((a, q) => a + q.charCodeAt(0), 0) % AMIGOS.length] }; return C.cel; }
   const nome = (C, k) => k === 'amigo' ? base(C).am : k === 'rival' && typeof window !== 'undefined' && window.Rival ? window.Rival.NOME : QUEM[k][0];
-  function diz(C, k, x, ops) { const c = base(C), T = c.th[k] || (c.th[k] = []); T.push({ x, d: C.date }); if (T.length > 24) T.shift(); c.un[k] = (c.un[k] || 0) + 1; if (ops) c.ask[k] = ops; c.ult = k; }
+  function diz(C, k, x, ops, de) { const c = base(C), T = c.th[k] || (c.th[k] = []); T.push(de ? { x, d: C.date, n: de } : { x, d: C.date }); if (T.length > 24) T.shift(); c.un[k] = (c.un[k] || 0) + 1; if (ops) c.ask[k] = ops; c.ult = k; }
 
   /* O amigo da peneira segue a própria vida. Cada capítulo sai a cada poucos jogos e a sua resposta muda o rumo dele. */
   const ARCO = [
@@ -20,27 +20,48 @@
     { n: 26, x: (C, f) => f > 3 ? 'Fiz meu primeiro gol como profissional. Comemorei apontando para o celular, porque sabia que você ia ver.' : 'Tô de volta na várzea, capitão do time. Sábado tinha duzentas pessoas gritando o meu nome. Tá bom demais.', o: [['Vi e gritei aqui em casa.', 'A gente saiu do mesmo barro, irmão.', { f: 1, cond: 5, mates: 1 }], ['Um dia a gente se enfrenta.', 'E eu vou te dar uma caneta.', { f: 1, xp: 25 }]] },
     { n: 40, x: () => 'Achei uma foto nossa no terrão, no dia da peneira. A gente tinha a mesma chuteira emprestada. Guarda isso.', o: [['Vou colocar no meu armário.', 'Então joga por nós dois hoje.', { f: 1, cond: 6, xp: 30 }], ['Parece que foi ontem.', 'E olha onde você está.', { f: 1, cond: 4 }]] }];
 
-  const um = (C, L) => L[(base(C).n * 7 + L.length) % L.length];
+  /* Banco de recados (js/recados.js). Cada texto só volta depois de muitos jogos, e ninguém escreve duas vezes no mesmo dia. */
+  const RC = typeof window !== 'undefined' && window.Recados ? window.Recados : typeof require !== 'undefined' ? require('./recados.js') : null, VOLTA = 90;
+  function retrato(C, d) {
+    const K = typeof window !== 'undefined' && window.Career, u = C.user, c = base(C), q = (f, o) => { try { const v = f(); return v == null ? o : v; } catch (e) { return o; } }, tab = d.sel || !K ? [] : q(() => K.table(C), []), pos = tab.findIndex(r => r.clubId === C.clubId || r.id === C.clubId) + 1, px = K ? q(() => K.nextFixture(C), null) : null, pc = px && q(() => K.clubById(C, px.home === C.clubId ? px.away : px.home), null), me = K ? q(() => K.clubById(C, C.clubId), {}) : {}, tt = K ? q(() => K.seasonTotals(C), {}) : {}, v = d.dif > 0 ? 1 : d.dif < 0 ? -1 : 0, pl = d.placar || [];
+    c.sq = v && c.sq && Math.sign(c.sq) === v ? c.sq + v : v;
+    return { R: d.rating, jogou: d.rating != null, gols: d.gols || 0, as: d.assist || 0, v, dif: d.dif || 0, op: d.op || 'adversário', casa: d.casa, sofr: pl.length ? pl[d.casa ? 1 : 0] : null, marc: pl.length ? pl[d.casa ? 0 : 1] : null, pl: pl.length ? [Math.max(...pl), Math.min(...pl)].join(' a ') : '', lesao: d.lesao, verm: d.vermelho, fora: d.fora, sel: d.sel, seca0: d.seca0 || 0, seca: C.seca || 0, seqV: Math.max(0, c.sq), seqD: Math.max(0, -c.sq), ban: C.benchRun || 0, pos, nT: tab.length, rod: (tab[pos - 1] || {}).played || (tab[pos - 1] || {}).p || 0,
+      prox: pc && pc.name, proxCasa: px && px.home === C.clubId, proxForte: pc && me.rep && pc.rep > me.rep + 4, clube: me.name || 'clube', idade: u.age || 20, mes: +String(C.date).slice(5, 7), cond: u.condition == null ? 80 : u.condition, coach: C.rel.coach, fans: C.rel.fans, din: u.money || 0, caps: u.caps || 0, apps: C.apps || 0, gt: tt.goals || 0, ataque: /^(ST|CF|LW|RW|CAM|SS)$/.test(u.pos), ultimo: !!(C.contract && C.contract.until <= C.season && !C.loan), menino: !!(c.th.fa && !c.menino), arcoFim: c.arco >= ARCO.length };
+  }
+  /* "contra a Portuguesa", "na Ponte Preta": o artigo acompanha o nome */
+  const FEM = /^(Portuguesa|Ponte Preta|Chapecoense|Ferrovi[áa]ria|Inter de Limeira|Internazionale|Inter de Mil[ãa]o|Roma|Lazio|Fiorentina|Atalanta|Sampdoria|Udinese|Juventus|Cremonese|Salernitana|Reggiana|Real Sociedad|LDU|Universidad|Aparecidense|Tuna Luso|Desportiva|Alemanha|Argentina|Espanha|Fran[çc]a|Inglaterra|It[áa]lia|Holanda|B[ée]lgica|Cro[áa]cia|Su[íi][çc]a|Su[ée]cia|Noruega|Dinamarca|Pol[ôo]nia|S[ée]rvia|[ÁA]ustria|Turquia|Ucr[âa]nia|Esc[óo]cia|Irlanda|Gr[ée]cia|Col[ôo]mbia|Venezuela|Bol[íi]via|Costa|Nig[ée]ria|Arg[ée]lia|Tun[íi]sia|Coreia|Austr[áa]lia|Ar[áa]bia|Nova Zel|[ÁA]frica|Jord[âa]nia)/, GEN = { o: 'a', no: 'na', do: 'da', ao: 'à', O: 'A', No: 'Na', Do: 'Da' };
+  const txt = (m, x, f) => { let t = typeof m === 'function' ? m(x, f) : m; for (const n of [x.op, x.prox, x.clube]) if (n && FEM.test(n)) for (const a in GEN) t = t.split(' ' + a + ' ' + n).join(' ' + GEN[a] + ' ' + n).replace(new RegExp('^' + a + ' (?=' + n.replace(/[^\wÀ-ú ]/g, '.') + ')'), GEN[a] + ' '); return t; };
+  function sorteia(C, sec, x, usados) {
+    const c = base(C), vi = c.vi || (c.vi = {}), op = RC.L.filter(m => m.s === sec && !usados.has(m.k) && !(c.ask[m.k] && m.o) && !(vi[m.id] != null && c.n - vi[m.id] < VOLTA) && m.se(x)); if (!op.length) return false;
+    /* primeiro o que nunca foi dito; no empate, o sorteio */
+    const novo = op.filter(m => vi[m.id] == null), P = novo.length ? novo : op, m = P[Math.floor(Math.random() * P.length)]; vi[m.id] = c.n; usados.add(m.k); diz(C, m.k, txt(m.x, x), m.o || null, m.n); return true;
+  }
+  function capitulo(C, x, usados) {
+    const c = base(C), A = c.arcs || (c.arcs = {}); if (c.capN != null && c.n - c.capN < 2) return false;
+    for (const id in RC.ARCOS) { const a = A[id] || (A[id] = { i: 0, f: 0, n0: c.n - 1 }), cap = RC.ARCOS[id][a.i], k = cap && (cap.k || id); if (!cap || c.n - a.n0 < cap.n || c.ask[k] || usados.has(k)) continue; diz(C, k, txt(cap.x, x, a.f), cap.o ? cap.o.map(o => [o[0], o[1], Object.assign({ arco: id }, o[2])]) : null, cap.s); a.i++; c.capN = c.n; usados.add(k); return true; }
+    return false;
+  }
+  /* carreira antiga: tira do histórico as frases que o sorteio velho repetia */
+  function limpa(c) { if (c.v2) return; c.v2 = 1; for (const k in c.th) { const ja = new Set(), T = c.th[k]; c.th[k] = T.filter((m, i) => { if (m.me || (T[i + 1] || {}).me || (T[i - 1] || {}).me) return true; if (ja.has(m.x)) return false; ja.add(m.x); return true; }); c.un[k] = Math.min(c.un[k] || 0, c.th[k].length); if (!c.un[k]) delete c.un[k]; } }
   function evento(C, tipo, d) {
-    const c = base(C); d = d || {};
-    if (tipo === 'inicio') { diz(C, 'mae', 'Já chegou no clube? Comeu direito? Manda foto do quarto.', [['Cheguei, mãe. Comi sim.', 'Sei... Vou perguntar para a cozinheira.', { cond: 3 }], ['Tô nervoso.', 'Nervoso é quem se importa. Dorme cedo.', { cond: 4 }]]); diz(C, 'elenco', 'Bem-vindo ao grupo! Regra da casa: novato canta no ônibus.'); return; }
+    const c = base(C); d = d || {}; limpa(c);
+    if (tipo === 'inicio') { diz(C, 'mae', 'Já chegou no clube? Comeu direito? Manda foto do quarto.', [['Cheguei, mãe. Comi sim.', 'Sei... Vou perguntar para a cozinheira.', { cond: 3 }], ['Tô nervoso.', 'Nervoso é quem se importa. Dorme cedo.', { cond: 4 }]]); diz(C, 'elenco', 'Bem-vindo ao grupo! Regra da casa: novato canta no ônibus.', null, 'Capitão'); return; }
     if (tipo !== 'jogo') return;
-    c.n++; const R = d.rating, jogou = R != null, v = d.dif > 0 ? 1 : d.dif < 0 ? -1 : 0;
-    const cap = ARCO[c.arco]; if (cap && c.n >= cap.n && !c.ask.amigo) { diz(C, 'amigo', cap.x(C, c.laco || 0), cap.o); c.arco++; }
-    if (c.menino && c.n >= c.menino) { c.menino = 0; diz(C, 'fa', 'Não sei se você lembra do Theo, o menino da camisa no túnel. Hoje ele fez o primeiro gol na escolinha. Comemorou igual a você.', [['Lembro sim. Manda um abraço nele!', 'Ele está pulando na sala. Obrigado, de verdade.', { fans: 6, cond: 6 }], ['Fala para ele que o próximo é meu.', 'Ele disse que vai cobrar!', { fans: 5, xp: 25 }]]); }
-    if (d.lesao) diz(C, 'mae', `Vi você caindo e desliguei a televisão. Como está a perna?`, [['Vai passar logo, mãe.', 'Vou aí fazer sua sopa.', { cond: 4 }], ['Tá doendo.', 'Descansa. O futebol espera, a saúde não.', { cond: 5 }]]);
-    else if (d.gols >= 3) diz(C, 'pai', `${d.gols} gols, meu filho. O bar inteiro sabe o seu nome. Eu fiz questão.`, [['Essa foi pra você, pai.', 'Agora tô chorando no balcão.', { fans: 1, cond: 4 }], ['Amanhã tem treino.', 'Esse é o meu garoto.', { coach: 2 }]]);
-    else if (jogou && R >= 8) diz(C, um(C, ['pai', 'mae']), um(C, ['Que jogo! Gravei tudo na televisão, até os comerciais.', 'O vizinho que falava mal de você veio pedir camisa.', 'Você jogou como jogava na rua. Sem medo.']));
-    else if (jogou && R < 5.8) diz(C, 'pai', um(C, ['Jogo ruim todo mundo faz. O que vem depois é que conta.', 'Você escondeu a bola do time hoje ou o time escondeu de você?', 'Levanta a cabeça. Quarta tem mais.']), [['Vou treinar mais.', 'Então dorme agora.', { xp: 8 }], ['Não quero falar disso.', 'Tudo bem. Tô aqui.', { cond: 2 }]]);
-    else if (!jogou && c.n % 2) diz(C, 'mae', um(C, ['Não entrou hoje, né? A sua hora chega. Janta direito.', 'Fiquei procurando você no banco. Estava bonito de agasalho.']));
-    if (c.n % 3 === 0) diz(C, 'elenco', v > 0 ? um(C, ['Resenha hoje! Quem não vier paga a água.', 'Três pontos na mala. Quem escolheu essa música no vestiário?', 'Vitória assim até o roupeiro dança.']) : v < 0 ? um(C, ['Ninguém dorme bem hoje. Amanhã, oito horas, todo mundo junto.', 'Cabeça erguida. Isso aqui é grupo.']) : 'Um ponto. Podia ser três. Bora corrigir.', v > 0 && c.n % 6 === 0 ? [['Tô dentro!', 'Leva a caixa de som!', { mates: 3, cond: -3 }], ['Hoje vou descansar.', 'Certinho demais, hein?', { mates: -1, cond: 4 }]] : null);
-    if (d.propostas) diz(C, 'agente', 'Tem clube ligando. Dá uma olhada nas propostas e não assina nada sem falar comigo.'); else if (c.n % 9 === 5) diz(C, 'agente', um(C, ['Uma marca de chuteira perguntou por você. Continue jogando assim que eu cobro mais.', 'Seu nome apareceu em duas conversas hoje. Só isso que posso contar.']));
+    c.n++; const x = retrato(C, d), us = new Set(); let q = 0;
+    const cap = ARCO[c.arco]; if (cap && c.n >= cap.n && !c.ask.amigo) { diz(C, 'amigo', cap.x(C, c.laco || 0), cap.o); c.arco++; us.add('amigo'); q++; }
+    if (c.menino && c.n >= c.menino) { c.menino = 0; us.add('fa'); q++; diz(C, 'fa', 'Não sei se você lembra do Theo, o menino da camisa no túnel. Hoje ele fez o primeiro gol na escolinha. Comemorou igual a você.', [['Lembro sim. Manda um abraço nele!', 'Ele está pulando na sala. Obrigado, de verdade.', { fans: 6, cond: 6 }], ['Fala para ele que o próximo é meu.', 'Ele disse que vai cobrar!', { fans: 5, xp: 25 }]]); }
+    if (d.propostas) { diz(C, 'agente', `Tem clube ligando: ${d.propostas > 1 ? d.propostas + ' propostas' : 'uma proposta'} na mesa. Dá uma olhada e não assina nada sem falar comigo.`); us.add('agente'); q++; }
+    if (!RC) return; const sorte = p => Math.random() < p;
+    if ((x.lesao || x.verm || x.gols >= 2 || sorte(.75)) && sorteia(C, 'jogo', x, us)) q++;
+    if (q < 2 && capitulo(C, x, us)) q++;
+    if (!x.sel && q < 3 && sorte(.5) && sorteia(C, 'grupo', x, us)) q++;
+    if (q < 2 && sorte(q ? .35 : .85)) sorteia(C, 'dia', x, us);
   }
   const EF = { coach: 'Técnico', fans: 'Torcida', mates: 'Companheiros', cond: 'Condição', xp: 'XP' };
   function responde(C, k, i) {
-    const c = base(C), o = (c.ask[k] || [])[i]; if (!o) return ''; delete c.ask[k]; const T = c.th[k] || (c.th[k] = []); T.push({ x: o[0], me: 1, d: C.date }, { x: o[1], d: C.date }); const e = o[2] || {}, u = C.user, out = [];
-    if (e.f) c.laco = (c.laco || 0) + e.f; ['coach', 'fans', 'mates'].forEach(r => { if (e[r]) C.rel[r] = Math.max(0, Math.min(100, C.rel[r] + e[r])); }); if (e.cond) u.condition = Math.max(5, Math.min(100, (u.condition == null ? 80 : u.condition) + e.cond)); if (e.riv && C.riv) C.riv.re += e.riv; if (e.xp) u.xp += e.xp; if (e.din) u.money = Math.max(0, u.money + e.din);
-    for (const r in EF) if (e[r]) out.push(`${EF[r]} <b>${e[r] > 0 ? '+' : ''}${e[r]}</b>`); if (e.din) out.push('Você mandou uma chuteira nova'); return out.join(', ');
+    const c = base(C), o = (c.ask[k] || [])[i]; if (!o) return ''; delete c.ask[k]; const T = c.th[k] || (c.th[k] = []); const ul = T[T.length - 1] || {}; T.push({ x: o[0], me: 1, d: C.date }, ul.n ? { x: o[1], d: C.date, n: ul.n } : { x: o[1], d: C.date }); const e = o[2] || {}, u = C.user, out = [];
+    if (e.f) { if (e.arco) c.arcs[e.arco].f += e.f; else c.laco = (c.laco || 0) + e.f; } ['coach', 'fans', 'mates'].forEach(r => { if (e[r]) C.rel[r] = Math.max(0, Math.min(100, C.rel[r] + e[r])); }); if (e.cond) u.condition = Math.max(5, Math.min(100, (u.condition == null ? 80 : u.condition) + e.cond)); if (e.riv && C.riv) C.riv.re += e.riv; if (e.xp) u.xp += e.xp; if (e.din) u.money = Math.max(0, u.money + e.din);
+    for (const r in EF) if (e[r]) out.push(`${EF[r]} <b>${e[r] > 0 ? '+' : ''}${e[r]}</b>`); if (e.din) out.push(`Dinheiro <b>${e.din > 0 ? '+' : '−'}R$ ${Math.abs(e.din).toLocaleString('pt-BR')}</b>`); return out.join(', ');
   }
   const naoLidas = C => Object.values(base(C).un).reduce((a, b) => a + b, 0);
 
@@ -56,10 +77,10 @@
       b = `${volta('Suas capas')}${(C.capas || []).length ? `<ul class="cel-l cp">${C.capas.map((q, i) => `<li><button data-a="capa" data-v="${i}"><span><b>${esc(q.t)}</b><em>${h.data(q.d)}, contra o ${esc(q.op)}</em></span></button></li>`).join('')}</ul>` : '<p class="cel-v">Faça um jogo que mereça a primeira página.</p>'}`;
     } else if (t === 'chat' && QUEM[k]) {
       delete c.un[k]; let dia = ''; const ops = c.ask[k];
-      b = `<header class="cel-h"><button data-a="cel" data-v="msgs" aria-label="Voltar">${IC.volta}</button><b>${esc(nome(C, k))}</b></header><div class="cel-c">${(c.th[k] || []).map(m => { const s = m.d !== dia ? `<small>${h.data(m.d)}</small>` : ''; dia = m.d; return `${s}<p class="${m.me ? 'eu' : ''}">${esc(m.x)}</p>`; }).join('')}</div>${ops ? `<div class="cel-o">${ops.map((o, i) => `<button data-a="cel-r" data-v="${k}:${i}">${esc(o[0])}</button>`).join('')}</div>` : ''}`;
+      b = `<header class="cel-h"><button data-a="cel" data-v="msgs" aria-label="Voltar">${IC.volta}</button><b>${esc(nome(C, k))}</b></header><div class="cel-c">${(c.th[k] || []).map(m => { const s = m.d !== dia ? `<small>${h.data(m.d)}</small>` : ''; dia = m.d; return `${s}<p class="${m.me ? 'eu' : ''}">${m.n ? `<b class="de">${esc(m.n)}</b>` : ''}${esc(m.x)}</p>`; }).join('')}</div>${ops ? `<div class="cel-o">${ops.map((o, i) => `<button data-a="cel-r" data-v="${k}:${i}">${esc(o[0])}</button>`).join('')}</div>` : ''}`;
     } else if (t === 'msgs') {
       const L = Object.keys(c.th).sort((x, y) => { const X = c.th[x], Y = c.th[y]; return (c.un[y] || 0) - (c.un[x] || 0) || (Y[Y.length - 1].d < X[X.length - 1].d ? -1 : 1); });
-      b = `<header class="cel-h"><button data-a="cel" data-v="home" aria-label="Voltar">${IC.volta}</button><b>Mensagens</b></header><ul class="cel-l">${h.talks.map(q => `<li><button data-a="cel-t" data-v="${esc(q.id)}"><i style="background:#0f6b3c">${esc(q.who[0])}</i><span><b>${esc(q.who)}</b><em>${esc(q.text)}</em></span><u>1</u></button></li>`).join('')}${L.map(q => { const T = c.th[q], m = T[T.length - 1]; return `<li><button data-a="cel" data-v="chat:${q}"><i style="background:${QUEM[q][1]}">${esc(nome(C, q)[0])}</i><span><b>${esc(nome(C, q))}</b><em>${m.me ? 'Você: ' : ''}${esc(m.x)}</em></span>${c.un[q] ? `<u>${c.un[q]}</u>` : ''}</button></li>`; }).join('')}</ul>`;
+      b = `<header class="cel-h"><button data-a="cel" data-v="home" aria-label="Voltar">${IC.volta}</button><b>Mensagens</b></header><ul class="cel-l">${h.talks.map(q => `<li><button data-a="cel-t" data-v="${esc(q.id)}"><i style="background:#0f6b3c">${esc(q.who[0])}</i><span><b>${esc(q.who)}</b><em>${esc(q.text)}</em></span><u>1</u></button></li>`).join('')}${L.map(q => { const T = c.th[q], m = T[T.length - 1]; return `<li><button data-a="cel" data-v="chat:${q}"><i style="background:${QUEM[q][1]}">${esc(nome(C, q)[0])}</i><span><b>${esc(nome(C, q))}</b><em>${m.me ? 'Você: ' : m.n ? esc(m.n) + ': ' : ''}${esc(m.x)}</em></span>${c.un[q] ? `<u>${c.un[q]}</u>` : ''}</button></li>`; }).join('')}</ul>`;
     } else {
       const u = Object.keys(c.un)[0] ? (c.un[c.ult] ? c.ult : Object.keys(c.un)[0]) : null, T = u && c.th[u];
       const app = (a, v, cor, ic, l, q) => `<button data-a="${a}" data-v="${v}"><i style="background:${cor}">${ic}${q ? `<u>${q}</u>` : ''}</i>${l}</button>`;

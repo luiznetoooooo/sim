@@ -795,10 +795,10 @@ function newStatRow(C) { C.stats.push({ season: C.season, clubId: C.clubId, club
 function moveUser(C, id, num) { const old = C.clubId; C.clubId = id; const used = new Set(C.sq[id].map(p => p[2])); C.user.num = freeNum(used, C.user.pos, num || C.user.num); C.out = {}; C.last = C.last.slice(-3); C.apps = 0; C.benchRun = 0; C.numAsk = []; if (curStats(C).games) newStatRow(C); else { C.stats.pop(); newStatRow(C); } dirty(C, old, id); setSeasonObjectives(C); C.talks = []; }
 function acceptOffer(C, id) {
   use(C); const o = C.offers.find(x => x.id === id); if (!o) return { ok: false, msg: 'Proposta não encontrada.' };
-  const bo = o.bo || null; if (o.type === 'renovacao') { C.bo = bo; C.contract = { clubId: C.clubId, until: C.season + o.years, salary: o.salary }; C.user.salary = o.salary; C.offers = C.offers.filter(x => x !== o); const d = rel(C, { coach: 3, fans: 4, mates: 1 }); addNews(C, 'mercado', `${C.user.name} renova com o ${o.name}`, `Novo contrato até o fim de ${C.contract.until}.`); return { ok: true, msg: `Contrato renovado até ${C.contract.until}.`, relDelta: d }; }
+  const bo = o.bo || null; if (o.type === 'renovacao') { C.bo = bo; C.contract = { clubId: C.clubId, until: C.season + o.years, salary: o.salary }; C.user.salary = o.salary; C.user.money += o.luvas || 0; C.offers = C.offers.filter(x => x !== o); const d = rel(C, { coach: 3, fans: 4, mates: 1 }); addNews(C, 'mercado', `${C.user.name} renova com o ${o.name}`, `Novo contrato até o fim de ${C.contract.until}.`); return { ok: true, msg: `Contrato renovado até ${C.contract.until}.`, relDelta: d }; }
   if (!windowInfo(C).open) return { ok: false, msg: 'A janela de transferências está fechada.' };
   C.bo = bo; const from = DB().by[C.clubId].name; if (o.type === 'emprestimo') C.loan = { from: C.loan ? C.loan.from : C.clubId, until: C.season }; else { C.loan = null; C.contract = { clubId: o.clubId, until: C.season + o.years - (C.date.slice(5) < '07' ? 1 : 0), salary: o.salary }; }
-  C.user.salary = o.salary; C.user.money += o.type === 'transferencia' ? Math.round(o.salary * 3) : 0; moveUser(C, o.clubId, o.num); C.role = o.role; C.wantOut = null; C.offers = [];
+  C.user.salary = o.salary; C.user.money += o.luvas != null ? o.luvas : o.type === 'transferencia' ? Math.round(o.salary * 3) : 0; moveUser(C, o.clubId, o.num); C.role = o.role; C.wantOut = null; C.offers = [];
   C.rel = { coach: o.role === 'titular' ? 58 : o.role === 'rodizio' ? 50 : 44, fans: o.role === 'titular' ? 55 : 47, mates: 44 }; if (o.fee > 3e7) C.rel.fans += 5;
   const t = addNews(C, 'mercado', `${C.user.name} é do ${o.name}`, o.type === 'emprestimo' ? `Empréstimo do ${from} até dezembro.` : `Saiu do ${from} por ${money(o.fee)}.`), se = advance(C); return { ok: true, msg: `Você agora joga no ${o.name}. Camisa ${C.user.num}.`, news: [t], seasonEnd: se, next: nextFixture(C) };
 }
@@ -1204,7 +1204,7 @@ function achievements(C) {
 }
 function ganhaXp(C, g) { const out = {}; evolui(C, g, out); return out; }
 /* Desafios: três por ciclo de quatro rodadas (C.des), medidos pela diferença dos totais da carreira. Dois saem da posição, um é de treino ou presença.
- * challenges(C) -> {left, list:[{k,text,value,target,xp,money,done,paid}], bonus:{done,paid}} ; claimChallenge(C,k) paga; k 'bonus' vale 1 ponto de evolução */
+ * challenges(C) -> {left, list:[{k,text,value,target,xp,money,done,paid}], bonus:{done,paid}} ; claimChallenge(C,k) paga; k 'bonus' paga bonus.xp */
 const soma = (C, k) => C.stats.reduce((n, s) => n + (s[k] || 0), 0);
 const DESAF = {
   gol: [n => n > 1 ? `Marcar ${n} gols` : 'Marcar um gol', C => soma(C, 'goals')],
@@ -1224,7 +1224,7 @@ function novoCiclo(C) {
 function challenges(C) {
   if (!C.des || C.des.s !== C.season || C.week - C.des.w >= 4 || C.week < C.des.w) novoCiclo(C);
   const list = C.des.list.map(d => { const v = clamp(DESAF[d.k][1](C) - d.base, 0, d.n); return { k: d.k, text: DESAF[d.k][0](d.n), value: v, target: d.n, xp: d.xp, money: d.money, done: v >= d.n, paid: d.paid }; });
-  return { left: 4 - (C.week - C.des.w), list, bonus: { done: list.every(x => x.done), paid: C.des.bonus } };
+  return { left: 4 - (C.week - C.des.w), list, bonus: { done: list.every(x => x.done), paid: C.des.bonus, xp: xpPor(C.user) } };
 }
 function claimChallenge(C, k) {
   const v = challenges(C);
@@ -1252,7 +1252,14 @@ function selecaoRodada(C, k) {
 }
 /* Mudança de posição: uma por temporada, para onde o jogador já rende bem, com o aval do técnico. */
 function posicoes(C) { const u = C.user; return u.pos === 'GK' ? [] : POSITIONS.filter(p => p !== 'GK' && p !== u.pos && (FIT[p][u.pos] || 0) >= .9).map(p => ({ pos: p, ovr: overall(p, u.attrs) })).sort((a, b) => b.ovr - a.ovr); }
-function pedeMais(C, id) { use(C); const o = C.offers.find(x => x.id === id); return o && Ag() ? Ag().pede(C, o, rand) : { ok: false, msg: 'Proposta não encontrada.' }; }
+function negocia(C, id, p) { use(C); const o = C.offers.find(x => x.id === id); return o && Ag() ? (p ? Ag().negocia(C, o, p, rand) : Ag().mesa(C, o, rand)) : { ok: false, msg: 'Proposta não encontrada.' }; }
+/* você chama o clube para conversar: uma vez por temporada */
+function pedeRenovar(C) {
+  use(C); const t = seasonTotals(C), n = s => ({ ok: false, msg: s }); if (C.loan) return n('Você está emprestado: isso se resolve com o clube de origem.'); if (C.wantOut) return n('Você pediu para sair. O clube não quer conversa agora.');
+  const ja = C.offers.find(o => o.type === 'renovacao'); if (ja) return { ok: true, id: ja.id, msg: 'O clube já tem uma oferta para você.' }; if (C.renAsk === C.season || C.renewed) return n('Vocês já conversaram nesta temporada.'); if (t.games < 8) return n('Jogue pelo menos 8 partidas na temporada antes de pedir.');
+  C.renAsk = C.season; if (C.rel.coach < 42 || t.avg < 6.4) return n('A diretoria ouviu e disse que ainda não é a hora.');
+  const o = mkOffer(C, C.clubId, 'renovacao'); o.salary = round2sig(Math.max(C.user.salary * 1.02, o.salary)); o.years = Math.max(o.years, Math.min(5, C.contract.until - C.season + 1)); o.expires = iso(dn(C.date) + 21); o.text = `O ${o.name} topou rever o seu contrato.`; C.offers.push(o); return { ok: true, id: o.id, msg: 'O clube aceitou conversar.' };
+}
 function mudaPos(C, p) { const u = C.user; if (!posicoes(C).some(x => x.pos === p)) return { ok: false, msg: 'Essa posição não combina com o seu jogo.' }; if (C.posT === C.season) return { ok: false, msg: 'Você já mudou de posição nesta temporada.' }; if (C.rel.coach < 40) return { ok: false, msg: 'O técnico não topa agora. Melhore a relação com ele.' }; use(C); C.posT = C.season; u.pos = p; u.condition = clamp(u.condition - 15, 10, 100); refreshUser(C); dirty(C); addNews(C, 'clube', `${u.name} muda de posição`, `Agora joga como ${POS_LABEL[p].toLowerCase()}.`); return { ok: true, msg: `Você agora é ${POS_LABEL[p].toLowerCase()}.` }; }
 const news = C => C.news.slice(); const awards = C => C.awards.slice().reverse();
 /* Nomes das taças que o clube (e a seleção) disputa nesta temporada, para a estante. */
@@ -1325,7 +1332,7 @@ function setSettings(C, s) { Object.assign(C.settings, s); return C.settings; }
 function setName(C, n) { n = String(n || '').trim().slice(0, 24); if (n.length < 2) return { ok: false, msg: 'Nome muito curto.' }; C.user.name = n; return { ok: true, msg: 'Nome atualizado.' }; }
 
 nomeia();
-return { pedeMais, MATA, COPAS, SUPERS, topAssists, selecaoRodada, posicoes, mudaPos, livresReais: C => C.livre || [], novosElencos, selFixture, natId, novaCopa, andaCopa, elencoSel: id => DB().by[id].players, selecoes: () => DB().sel.map(k => ({ id: k.id, pais: k.pais, name: k.name, rep: k.rep, cont: k.cont, kit: k.kits[0] })), elenco: id => (DB().by[id].players || []).filter(p => !p.fictional), timesDe: d => (d === 'SEL' ? DB().sel : DB().div[d] || []).map(k => ({ id: k.id, name: k.name })),
+return { negocia, pedeRenovar, MATA, COPAS, SUPERS, topAssists, selecaoRodada, posicoes, mudaPos, livresReais: C => C.livre || [], novosElencos, selFixture, natId, novaCopa, andaCopa, elencoSel: id => DB().by[id].players, selecoes: () => DB().sel.map(k => ({ id: k.id, pais: k.pais, name: k.name, rep: k.rep, cont: k.cont, kit: k.kits[0] })), elenco: id => (DB().by[id].players || []).filter(p => !p.fictional), timesDe: d => (d === 'SEL' ? DB().sel : DB().div[d] || []).map(k => ({ id: k.id, name: k.name })),
   ficha: (id, n) => { const L = DB().by[id].players, i = L.findIndex(p => p.name === n), p = L[i]; return refOf(null, [id + ':' + i, p.name, p.num || PREF_NUM[POSITIONS.includes(p.pos) ? p.pos : 'CM'][0], Math.max(0, POSITIONS.indexOf(p.pos)), p.age || 25, p.ovr || 60, p.ovr || 60, p.foot === 'L' ? 1 : 0, p.height || HGT[p.pos] || 180, p.skin >= 0 ? p.skin : hash(id + i) % 6, p.nat || 0, 0]); },
   valor: (o, a) => valueOf(o, a, 50, 6.6), windowInfoDe: windowInfo, encaixe: (sl, pos) => (FIT[sl] || {})[pos] || .3, formas: forms, tecTime: (C, id) => { const x = xiOf(C, id); return { avg: x.avg, slots: x.slots, rows: x.rows, refs: x.rows.map(p => refOf(C, p)) }; }, tecMuda: (C, id) => { use(C); moveUser(C, id); C.contract = { clubId: id, until: 2999, salary: 0 }; dirty(C); }, sujou: C => dirty(C), refDe: refOf,
   editou: (C, n, o) => { for (const id in C.sq) for (const r of C.sq[id]) if (r[1] === n) { r[5] = o; r[6] = Math.max(r[6], o); } dirty(C); }, natNome: c => (DB().by['n-' + String(c).toLowerCase()] || {}).name || '', chapters, bootsLocked, challenges, claimChallenge, clubsIn: d => (DB().div[d] || []).map(c => ({ id: c.id, name: c.name })), clubDiv: id => TODAS.find(d => DB().div[d].some(c => c.id === id)) || null, achievements, V, ATTRS, ATTR_LABEL, POSITIONS, POS_LABEL, DIV_NAME, newCareer, startOffers, avalia, xpPor, pesoEvo, evolui, migrate, leagues, clubById, squad, table, groups, knockouts, fixtures, nextFixture, roundGames, topScorers, selection, matchSpec, applyResult, simulateMatch,

@@ -168,12 +168,15 @@ function bounceOff(b, nx, ny, nz, e) {
 
 // Traves (cilindros), travessão e caixa da rede
 const RINC = .9, VEL = { x: 'vx', y: 'vy', z: 'vz' };   // RINC: o fundo da rede é inclinado, mais perto da trave no alto
+/* Rede por dentro. A folga da malha quase não segura no começo; quanto mais o bolso abre, mais as cordas puxam. Perto da trave
+ * e do chão a rede está presa e cede menos. Enquanto toca o pano, a bola escorrega por ele: cai com o próprio peso. */
 function rede(b, e, s, lim, max, h) {
   const v = VEL[e], p = b[e] * s - lim; if (p <= 0) return;
-  const fora = b[v] * s > 0, k = Math.exp(-(fora ? 19 : 8) * h), a = Math.exp(-5 * h);
-  b[v] = b[v] * k - s * (70 * p + 260 * p * p * p) * h;
-  for (const o in VEL) if (o !== e) b[VEL[o]] *= o === 'y' && b.vy < 0 ? Math.exp(-2.5 * h) : a;
-  if (p > max) { b[e] = s * (lim + max); if (fora) b[v] = 0; }
+  const borda = e === 'x' ? Math.min(GH - Math.abs(b.z), b.y + .35) : e === 'z' ? Math.min(b.y + .35, GBAR - b.y + .2) : GH - Math.abs(b.z), m = max * (.45 + .55 * clamp(borda / 1.1, 0, 1)), q = p / m;
+  const fora = b[v] * s > 0, k = Math.exp(-(fora ? 3 + 13 * q : 20) * h), a = Math.exp(-(1.2 + 3 * q) * h);
+  b[v] = b[v] * k - s * (14 * q + 300 * q * q * q) * h;
+  for (const o in VEL) if (o !== e) b[VEL[o]] *= o === 'y' && b.vy < 0 ? Math.exp(-.8 * h) : a;
+  if (p > m) { b[e] = s * (lim + m); if (fora) b[v] *= Math.exp(-60 * h); }
 }
 function goalCollide(b, h) {
   const s = b.x > 0 ? 1 : -1, ax = b.x * s;
@@ -198,9 +201,9 @@ function goalCollide(b, h) {
   if (!b.inGoal && ax > FX && px <= FX + 0.02 && Math.abs(b.z) < GH && b.y < GBAR) b.inGoal = s;
   if (b.inGoal) {
     // dentro da rede: a malha estica, freia a bola e devolve devagar; depois ela escorre pelo pano até o gramado
-    rede(b, 'x', s, FX + NET - RINC * clamp(b.y / GBAR, 0, 1) - R, .95, h);
-    rede(b, 'z', Math.sign(b.z) || 1, GH - R, .5, h);
-    rede(b, 'y', 1, GBAR - R, .35, h);
+    rede(b, 'x', s, FX + NET - RINC * clamp(b.y / GBAR, 0, 1) - R, 1.15, h);
+    rede(b, 'z', Math.sign(b.z) || 1, GH - R, .7, h);
+    rede(b, 'y', 1, GBAR - R, .5, h);
     if (ax < FX + R && b.vx * s < 0) { b.x = s * (FX + R); b.vx *= -0.1; }
   } else if (ax > FX + R && ax < FX + NET && Math.abs(b.z) < GH + R && b.y < GBAR + R) {
     // rede por fora
@@ -660,11 +663,13 @@ function lobSafety(m, team, x, z, t, from) {
  * ===================================================================================== */
 const ACT = { pass: [.36, .4], through: [.36, .4], shoot: [.56, .45], lob: [.5, .45], header: [.6, .45], bicicleta: [2.15, .1861], peixinho: [2, .15], throwin: [.7, .55], gkmao: [.85, .6] };
 const contactTime = k => ACT[k][0] * ACT[k][1];
-// Com que pé bater: o bom, a não ser que a bola (e o rumo da batida) esteja claramente do lado do outro. 1 direito, -1 esquerdo
+// Com que pé bater: o lado em que a bola está manda. Só com ela no meio do corpo contam o rumo do chute, o marcador colado (bate com
+// o pé de longe dele) e a preferência pelo pé bom. Ninguém dá a volta na bola para usar o outro pé. 1 direito, -1 esquerdo
 function peDaBola(m, p, k) {
-  const b = m.ball, bom = footOf(p), t = b.owner === p ? .1 : k.tc, x = b.x + (b.vx - p.vx) * t - p.x, z = b.z + (b.vz - p.vz) * t - p.z, lado = clamp(-x * p.fz + z * p.fx, -.6, .6);
-  const d = kickDir(m, p, k), g = d ? clamp(Math.atan2(p.fx * d[1] - p.fz * d[0], p.fx * d[0] + p.fz * d[1]), -1.6, 1.6) : 0;      // virar para o lado do próprio pé custa mais giro
-  return bom * (lado - g * .2) + .13 + (p.a.dribble < .5 ? .05 : 0) >= 0 ? bom : -bom;
+  const b = m.ball, bom = footOf(p), t = b.owner === p ? .06 : k.tc, x = b.x + (b.vx - p.vx) * t - p.x, z = b.z + (b.vz - p.vz) * t - p.z, lado = clamp(-x * p.fz + z * p.fx, -.6, .6);
+  const d = kickDir(m, p, k), g = d ? clamp(Math.atan2(p.fx * d[1] - p.fz * d[0], p.fx * d[0] + p.fz * d[1]), -1.5, 1.5) : 0; let mk = 0, md = 1.5;
+  for (const q of m.tm[1 - p.team].on) { const ex = q.x - p.x, ez = q.z - p.z, e = hyp(ex, ez); if (e < md) { md = e; mk = (-ex * p.fz + ez * p.fx) / (e || 1); } }
+  return bom * (lado - .09 * Math.sin(g) - .04 * mk) + .05 >= 0 ? bom : -bom;
 }
 const ruim = k => k.pe && k.ruim;
 
@@ -790,7 +795,7 @@ function kickError(m, p, base, attr) {
   const b = m.ball;
   // corpo torto, pressão e velocidade pioram a execução
   const off = Math.max(0, -(p.fx * (b.vx || p.fx) + p.fz * (b.vz || p.fz))) > 2 ? .15 : 0;
-  let k = (p.kick && ruim(p.kick) ? 1.42 - p.a.dribble * .22 : 1) * (m.calmo && !m.live ? m.calmo * (1 + .35 * Math.max(0, (m.score[p.team] - m.score[1 - p.team]) - 1)) : 1) * base * (1.55 - attr * 1.25) * (1 + pressure(m, p) * .7 + hyp(p.vx, p.vz) * .035 + off) * m.tm[p.team].lv.err;
+  let k = (p.kick && ruim(p.kick) ? 1.3 - p.a.dribble * .18 : 1) * (m.calmo && !m.live ? m.calmo * (1 + .35 * Math.max(0, (m.score[p.team] - m.score[1 - p.team]) - 1)) : 1) * base * (1.55 - attr * 1.25) * (1 + pressure(m, p) * .7 + hyp(p.vx, p.vz) * .035 + off) * m.tm[p.team].lv.err;
   k *= 1 + (1 - p.energy / 100) * .35;
   if (userOn(m) === p) k *= .82 - m.assist * .42; else if (m.promessa && m.promessa.para.team === p.team && p.kick && p.kick.target === m.promessa.para) k *= .6;      // passe do lance: capricha
   return k;
@@ -2979,7 +2984,7 @@ function userAct(m, p) {
     }
     if (q.kind === 'shoot') {
       const d = kickDir(m, p, Object.assign({ kind: 'shoot' }, queueAim(m, p, q))), l = hyp(d[0], d[1]) || 1;
-      if ((d[0] * p.fx + d[1] * p.fz) / l < .5) { q.dir = d; q.t = Math.max(q.t, .1); return; }
+      if ((d[0] * p.fx + d[1] * p.fz) / l < .3) { q.dir = d; q.t = Math.max(q.t, .1); return; }
     }
     m.uq = null; startKick(m, p, q.kind, opt()); if (q.adv) p.act.t = q.adv; return;
   }

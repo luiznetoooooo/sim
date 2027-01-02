@@ -16,7 +16,35 @@ const Agente = {
   /* toda proposta nova ganha um bônus de contrato e o dedo do empresário no salário */
   arruma(C, o) { o.salary = r2(o.salary * Agente.qual(C).sal); o.bo = def(C.user.pos) ? { t: 'zero', v: r2(o.salary * .07) } : { t: 'gol', v: r2(o.salary * .06) }; return o; },
   txtBonus: (b, m) => b ? `${m(b.v)} por ${b.t === 'gol' ? 'gol' : 'jogo sem sofrer gol'}` : null,
-  pede(C, o, rnd) { if (o.ped) return { ok: false, msg: 'Você já pediu. Esse é o valor final.' }; o.ped = 1; if (rnd() < Agente.qual(C).pede) { o.salary = r2(o.salary * 1.15); if (o.bo) o.bo.v = r2(o.bo.v * 1.2); return { ok: true, msg: `${o.name} aceitou pagar mais.` }; } if (o.type === 'transferencia' && rnd() < .2) { C.offers = C.offers.filter(x => x !== o); return { ok: false, fora: 1, msg: `${o.name} achou caro e retirou a proposta.` }; } return { ok: false, msg: 'Não deu. O clube manteve o valor.' }; },
+  /* Mesa de negociação. o.neg guarda a primeira oferta, a folga do clube (fração do salário, escondida) e a paciência que resta. */
+  PAP: ['promessa', 'rodizio', 'titular'],
+  mesa(C, o, rnd) {
+    if (o.luvas == null) o.luvas = o.type === 'emprestimo' ? 0 : r2(o.salary * (o.type === 'renovacao' ? 1 : 3)); if (!o.bo) Agente.arruma(C, Object.assign(o, { salary: o.salary / Agente.qual(C).sal }));
+    if (!o.neg) o.neg = { s: o.salary, b: o.bo.v, a: o.years, l: o.luvas, p: o.role, pac: 3, n: 0, lim: .07 + (Agente.qual(C).pede - .3) * .32 + (o.role === 'titular' ? .05 : 0) + (o.type === 'renovacao' ? Math.max(-.04, ((C.rel ? C.rel.coach + C.rel.fans : 100) - 100) * .0012) : 0) + (rnd ? rnd() : .5) * .1 };
+    return o.neg;
+  },
+  /* quanto o pedido custa a mais que a primeira oferta, em fração do salário. Contrato curto de quem é novo, ou longo de quem é veterano, também custa */
+  custo(C, o, p) {
+    const N = o.neg, id = C.user.age || 20, d = p.a - N.a, an = d < 0 ? -d * (id >= 31 ? -.03 : .055) : d * (id >= 31 ? .09 : id >= 28 ? .03 : -.01), pp = o.type === 'renovacao' ? 0 : Math.max(0, Agente.PAP.indexOf(p.p) - Agente.PAP.indexOf(N.p)) * .11;
+    return { s: p.s / N.s - 1, b: (p.b / N.b - 1) * .1, l: (p.l - N.l) / N.s * .05, a: an, p: pp };
+  },
+  soma: c => c.s + c.b + c.l + c.a + c.p,
+  /* p = {s salário, b bônus, a anos, l luvas, p papel}. O clube aceita, responde com outra oferta ou sai da mesa */
+  negocia(C, o, p, rnd) {
+    const N = Agente.mesa(C, o, rnd), P = Agente.PAP; if (N.fim) return { ok: false, msg: 'Essa é a palavra final do clube.' };
+    p = { s: Math.max(1, +p.s || N.s), b: Math.max(0, +p.b || 0), a: o.type === 'emprestimo' ? N.a : Math.min(5, Math.max(1, Math.round(p.a) || N.a)), l: Math.max(0, +p.l || 0), p: P.includes(p.p) ? p.p : N.p };
+    const c = Agente.custo(C, o, p), t = Agente.soma(c), poe = q => { o.salary = r2(q.s); o.bo.v = r2(q.b); o.years = q.a; o.luvas = q.l ? r2(q.l) : 0; if (q.p !== o.role) { o.role = q.p; o.roleText = { titular: 'Chega para ser titular', rodizio: 'Vai disputar posição', promessa: 'Aposta para o futuro' }[q.p]; } }; N.n++;
+    if (t <= N.lim + .002) { poe(p); N.fim = 1; N.sim = 1; o.text = `${o.name} aceitou as suas condições. É só assinar.`; return { ok: true, msg: 'Fechado! O clube aceitou tudo.' }; }
+    N.pac -= t > N.lim + .35 ? 2 : 1; const k0 = Object.keys(c).sort((x, y) => c[y] - c[x])[0], dor = { s: 'O salário ficou alto para a nossa folha.', b: 'Esse bônus pesa demais se você embalar.', l: 'Não temos essas luvas no caixa.', a: p.a < N.a ? 'Queremos um projeto mais longo com você.' : 'Na sua idade, o clube não assume tantos anos.', p: 'Ninguém aqui tem vaga prometida: isso se ganha no treino.' }[k0];
+    if (N.pac <= 0 && o.type !== 'renovacao' && t > N.lim + .3 && rnd() < .5) { C.offers = C.offers.filter(x => x !== o); return { ok: false, fora: 1, msg: `${o.name} perdeu a paciência e saiu da mesa.` }; }
+    /* resposta: chega mais perto a cada rodada. Anos e papel entram inteiros se couberem; o resto da folga vai para o dinheiro, na proporção do pedido */
+    const alvo = N.lim * [.55, .78, .95][Math.min(2, N.n - 1)]; let q = { s: N.s, b: N.b, a: N.a, l: N.l, p: N.p }, r = alvo;
+    for (const x of ['a', 'p']) { if (p[x] === N[x]) continue; if (c[x] <= r) { q[x] = p[x]; r -= c[x]; } else if (x === 'a' && Math.abs(p.a - N.a) > 1) { const m = Object.assign({}, p, { a: N.a + Math.sign(p.a - N.a) }), cm = Agente.custo(C, o, m).a; if (cm <= r) { q.a = m.a; r -= cm; } } }
+    for (const x of ['s', 'b', 'l']) if (c[x] < 0) { q[x] = p[x]; r -= c[x]; }        // do que você abriu mão, o clube aceita
+    const pos = ['s', 'b', 'l'].filter(x => c[x] > 0), tp = pos.reduce((n, x) => n + c[x], 0), k = tp > 0 ? Math.min(1, r / tp) : 0; for (const x of pos) q[x] = N[x] + (p[x] - N[x]) * k;
+    poe(q); if (N.pac <= 0) N.fim = 1; o.text = `“${dor}”${N.fim ? ' Essa é a última oferta.' : ' O clube respondeu com outra oferta.'}`;
+    return { ok: false, contra: 1, msg: N.fim ? 'O clube fez a última oferta.' : 'O clube fez uma contraproposta.' };
+  },
   /* depois do jogo. Devolve {money, linhas} já sem a parte do empresário */
   jogo(C, x, ga, sal) {
     const L = []; let v = sal, b = C.bo; if (x && b) { const n = b.t === 'gol' ? x.goals : (!ga && x.minutes >= 60 ? 1 : 0); if (n) { v += n * b.v; L.push(['Bônus do contrato', n * b.v]); } }

@@ -183,3 +183,12 @@ Companheiros: `supportThink` em engine.js dá até 5 apoios a você (2 à IA), c
 - Corrida: `passoDe` no motor e em `players3d.js` têm de usar o mesmo fator (passada curta com a bola). Quique e abertura das pernas reduzidos em `exagero.js`.
 - Melhor em campo: seis lugares no estádio, sem repetir até passar por todos; vestiário removido.
 - Entrevista: `lona` com marcas grandes e escudo do clube; arquibancada desenhada com pessoas.
+
+## Rodada 02/01/2027
+- Recados do celular: banco novo (`js/recados.js`) com histórias em capítulos e memória de 90 jogos.
+- Rede do gol: pano de cordas com peso, bolso e balanço; a bola perde força e cai dentro.
+- Chute: o pé é o do lado em que a bola está (antes o rumo do chute mandava e o corpo dava a volta).
+- Melhor em campo: três prêmios próprios (bloco de vidro, placa do clube, torre torcida), sem cara de taça.
+- Contrato: mesa de negociação (salário, anos, bônus, luvas, papel) e "Rever meu contrato".
+- Desafios: o prêmio extra agora é XP.
+- PARADO a pedido: cidade mais cheia, controle do carro, navegador. Rascunho em `cidade-vida.js` e `cidade-mundo.js`, sem teste e fora do link.

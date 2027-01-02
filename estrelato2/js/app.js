@@ -627,7 +627,7 @@ function pHistoria(C) {
 function pDesafios(C) {
   const des = mod.Career.challenges(C), feito = des.list.every(x => x.paid);
   return `<div class="pane-h"><h2 class="d2">Desafios</h2><p class="dim">${des.left > 1 ? `Trocam em ${des.left} rodadas` : 'Trocam na próxima rodada'}</p></div><ul class="des scroll" data-k="ds">${des.list.map(x => `<li class="hm-d${x.done && !x.paid ? ' pega' : x.paid ? ' pago' : ''}"><span>${esc(x.text)}<small>${premioTxt(x)}</small></span>${x.done && !x.paid ? `<button class="btn" data-a="premio" data-v="${x.k}">Pegar</button>` : `<b>${x.paid ? 'Feito' : `${x.value}/${x.target}`}</b>`}<i style="--p:${x.value / x.target}"></i></li>`).join('')}
-    <li class="hm-d${des.bonus.done && !des.bonus.paid ? ' pega' : des.bonus.paid ? ' pago' : ''}"><span>Completar os três<small>+1 ponto para evoluir</small></span>${des.bonus.done && !des.bonus.paid ? '<button class="btn" data-a="premio" data-v="bonus">Pegar</button>' : `<b>${des.bonus.paid ? 'Feito' : des.list.filter(x => x.done).length + '/3'}</b>`}</li></ul>`;
+    <li class="hm-d${des.bonus.done && !des.bonus.paid ? ' pega' : des.bonus.paid ? ' pago' : ''}"><span>Completar os três<small>+${des.bonus.xp} XP</small></span>${des.bonus.done && !des.bonus.paid ? '<button class="btn" data-a="premio" data-v="bonus">Pegar</button>' : `<b>${des.bonus.paid ? 'Feito' : des.list.filter(x => x.done).length + '/3'}</b>`}</li></ul>`;
 }
 function pObjetivos(C) {
   const objs = mod.Career.objectives(C), g = (t, l) => l.length ? `<h3 class="hm-tt">${t}</h3><ul>${l.map(objRow).join('')}</ul>` : '';
@@ -1005,7 +1005,7 @@ function tCareer() {
     const l = safe(() => mod.Career.news(C), [], 'news');
     p = l.length ? `<ul class="rows scroll" data-k="nw">${l.map(n => `<li style="padding:.7rem 0"><div style="flex:1"><p class="d3" style="font-size:1.500rem">${esc(n.title || n.text || n)}</p>${n.title && n.text ? `<p class="dim">${esc(n.text)}</p>` : ''}</div><span class="cap">${n.date ? fmtDate(n.date) : ''}</span></li>`).join('')}</ul>` : '<p class="empty"><b>Ninguém falou de você</b>Jogue bem que a imprensa aparece.</p>';
   }
-  if (cur === 'offers') p = (offs.length ? `<div class="scroll offl" data-k="of">${offs.map(o => offerRow(o, 'offer', o.id)).join('')}</div>` : `<div class="empty"><b>Ninguém ligou ainda</b>Seu contrato com o ${esc(club(C.clubId).name)} vai até dezembro de ${esc((C.contract || {}).until || '')}. Nota boa em jogo grande costuma mudar isso.</div>`) + '<div class="mk-foot"><button class="btn" data-a="transfer">Pedir para sair</button></div>';
+  if (cur === 'offers') p = (offs.length ? `<div class="scroll offl" data-k="of">${offs.map(o => offerRow(o, 'offer', o.id)).join('')}</div>` : `<div class="empty"><b>Ninguém ligou ainda</b>Seu contrato com o ${esc(club(C.clubId).name)} vai até dezembro de ${esc((C.contract || {}).until || '')}. Nota boa em jogo grande costuma mudar isso.</div>`) + `<div class="mk-foot">${C.loan ? '' : '<button class="btn" data-a="renovar">Rever meu contrato</button>'}<button class="btn" data-a="transfer">Pedir para sair</button></div>`;
   return rail([['hist', 'História'], ['des', 'Desafios'], ['obj', 'Objetivos'], ['stats', 'Números'], ['gols', 'Meus gols'], ['offers', 'Propostas', offs.length || ''], ['news', 'Notícias'], ['conq', 'Conquistas'], ['awards', 'Prêmios']], cur) + (cur === 'news' && mod.Social ? `<div class="pane wide"><div class="scroll" data-k="sn" style="flex:1">${p}</div></div>` : `<div class="pane">${p}</div>`);
 }
 const nota1 = v => (+v).toFixed(1).replace('.', ',');
@@ -1015,7 +1015,24 @@ act.pospra = p => { const r = safe(() => mod.Career.mudaPos(S.C, p), { msg: 'Nã
 act.lgd = v => { S.sub.deal = v; hub(); };
 act.agtroca = k => ask(`Contratar ${Agente.AG[k].nome.toLowerCase()}?`, 'Dá para trocar de empresário uma vez por temporada. O novo salário vale a partir das próximas propostas.', 'Contratar', () => { const r = Agente.troca(S.C, k); if (r.ok) save(); hub(); toast(r.msg); });
 act.patr = v => { const r = Agente.fecha(S.C, +v); save(); hub(); toast(esc(r.msg)); };
-act.pedemais = id => { const r = safe(() => mod.Career.pedeMais(S.C, id), { msg: 'Não deu. Tente de novo.' }, 'pedemais'); save(); closeSheet(); if (r.fora) hub(); else act.offer(id); toast(esc(r.msg)); };
+/* mesa de negociação: você monta o pedido e manda; o clube aceita, responde ou se irrita */
+const PAPEL = { promessa: 'Promessa', rodizio: 'Disputa posição', titular: 'Titular' }, anosT = n => n + (n > 1 ? ' temporadas' : ' temporada');
+const mesa = () => {
+  const Q = S.neg, o = Q && safe(() => mod.Career.offers(S.C), [], 'offers').find(x => String(x.id) === String(Q.id)); if (!o) return '';
+  const N = o.neg, p = Q.p, t = Agente.soma(Agente.custo(S.C, o, p)), hu = t <= .05 ? ['Pedido tranquilo', 1] : t <= .16 ? ['Pedido puxado', 2] : t <= .34 ? ['Pedido alto', 3] : ['Pedido absurdo', 4], igual = p.s === o.salary && p.b === o.bo.v && p.a === o.years && p.l === o.luvas && p.p === o.role, emp = o.type === 'emprestimo';
+  const L = [['Salário por mês', money(o.salary), stepper('neg-s', money(p.s), p.s <= N.s * .5, p.s >= N.s * 2.5)], emp ? null : ['Tempo de contrato', anosT(o.years), stepper('neg-a', anosT(p.a), p.a <= 1, p.a >= 5)], [o.bo.t === 'gol' ? 'Bônus por gol' : 'Bônus por jogo sem sofrer gol', money(o.bo.v), stepper('neg-b', money(p.b), p.b <= 0, p.b >= N.b * 5)], emp ? null : ['Luvas ao assinar', money(o.luvas), stepper('neg-l', money(p.l), p.l <= 0, p.l >= N.s * 24)], o.type === 'renovacao' ? null : ['Seu papel no time', PAPEL[o.role], stepper('neg-p', PAPEL[p.p], p.p === 'promessa', p.p === 'titular')]].filter(Boolean);
+  return `<h2 class="d2">Negociar com o ${esc(o.name)}</h2><p class="quote">${N.n ? esc(o.text) : 'Mude o que quiser e mande o seu pedido. Abrir mão de uma coisa ajuda a conseguir outra.'}</p>
+    <div class="neg-t"><div class="h"><span></span><span>Oferta do clube</span><span>Seu pedido</span></div>${L.map(x => `<div><span>${x[0]}</span><b>${x[1]}</b>${x[2]}</div>`).join('')}</div>
+    <div class="neg-h"><div data-n="${igual ? 0 : hu[1]}"><i></i><b>${igual ? 'Igual à oferta do clube' : hu[0]}</b></div><p>${N.fim ? 'O clube não negocia mais.' : `Paciência do clube: ${N.pac > 2 ? 'boa' : N.pac > 1 ? 'acabando' : 'no fim. Um pedido alto pode acabar com a conversa'}`}</p></div>
+    <div class="acts"><button class="btn quiet" data-a="offer" data-v="${esc(o.id)}">Voltar</button><button class="btn main" data-a="negmanda" ${igual || N.fim ? 'disabled' : ''}>Enviar pedido</button></div>`;
+};
+const negP = o => ({ s: o.salary, b: o.bo.v, a: o.years, l: o.luvas, p: o.role }), pintaMesa = () => { const e = $('.veil:not(.sai) .neg'); if (e) { const y = e.parentNode.scrollTop; e.innerHTML = mesa(); e.parentNode.scrollTop = y; } };
+act.negociar = id => { const o = safe(() => mod.Career.offers(S.C), [], 'offers').find(x => String(x.id) === String(id)); if (!o || !safe(() => (mod.Career.negocia(S.C, o.id), 1), 0, 'mesa')) return; S.neg = { id: o.id, p: negP(o) }; save(); sheet(`<div class="neg">${mesa()}</div>`); };
+const negMuda = f => v => { const o = safe(() => mod.Career.offers(S.C), []).find(x => S.neg && String(x.id) === String(S.neg.id)); if (!o) return; f(S.neg.p, +v, o.neg); pintaMesa(); }, arred = v => { const q = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(1, v))) - 1)); return Math.max(0, Math.round(v / q) * q); };
+act['neg-s'] = negMuda((p, d, N) => { const n = arred(p.s + d * N.s * .05); p.s = n === p.s ? p.s + d : n; }); act['neg-b'] = negMuda((p, d, N) => { p.b = arred(Math.max(0, p.b + d * N.b * .25)); }); act['neg-a'] = negMuda((p, d) => { p.a = Math.min(5, Math.max(1, p.a + d)); });
+act['neg-l'] = negMuda((p, d, N) => { p.l = arred(Math.max(0, p.l + d * N.s)); }); act['neg-p'] = negMuda((p, d) => { p.p = Agente.PAP[Math.min(2, Math.max(0, Agente.PAP.indexOf(p.p) + d))]; });
+act.negmanda = () => { const Q = S.neg; if (!Q) return; const r = safe(() => mod.Career.negocia(S.C, Q.id, Q.p), { msg: 'Não deu. Tente de novo.' }, 'negocia'); save(); if (r.fora) { S.neg = null; closeSheet(); hub(); } else if (r.ok) { S.neg = null; act.offer(Q.id); } else { const o = safe(() => mod.Career.offers(S.C), []).find(x => x.id === Q.id); if (o) Q.p = negP(o); pintaMesa(); } if (!r.contra) toast(esc(r.msg)); };
+act.renovar = () => { const r = safe(() => mod.Career.pedeRenovar(S.C), { msg: 'O clube não atendeu.' }, 'renovar'); save(); if (r.id) { hub(); return act.offer(r.id); } toast(esc(r.msg)); };
 act.lgn = v => { S.sub.num = v; hub(); }; act.lgp = v => { S.sub.pre = v; hub(); };
 act.aposenta = () => ask('Encerrar a carreira?', 'Sua história vai para a galeria. Se sentir saudade, você pode voltar aos gramados pelo mesmo lugar.', 'Pendurar as chuteiras', () => {
   const C = S.C, r = Legado.resumo(C), antes = f => window.Marcas ? Marcas.despede(C, null, 3).then(f, f) : f(); antes(() => historia(() => { C.fim = { ano: C.season }; Legado.guarda(r); save(); hub(); fimCarreira(r); }, 'aposenta', { pas: { games: r.j, goals: r.g, assists: r.a }, novo: '' }));
@@ -1028,8 +1045,8 @@ act.offer = id => {
   const o = safe(() => mod.Career.offers(S.C), [], 'offers').find(x => String(x.id) === String(id)); if (!o) return;
   const c = club(o.clubId), w = pick(o, ['wage', 'salary']);
   sheet(`<div style="display:flex;gap:1.600rem;align-items:center">${kitSVG(kitOf(c))}<div><h2 class="d2">${esc(c.name)}</h2><p class="cap">${esc([DIVN[c.division || o.division], place(c)].filter(Boolean).join(', '))}</p></div></div>
-    <p class="quote">${esc(o.text || o.pitch || '')}</p><dl class="facts">${[['Tipo', { emprestimo: 'Empréstimo', renovacao: 'Renovação' }[o.type] || 'Transferência'], ['Salário', w ? money(w) + ' por mês' : null], ['Bônus', window.Agente ? Agente.txtBonus(o.bo, money) : null], ['Duração', o.years ? o.years + (o.years > 1 ? ' temporadas' : ' temporada') : null], ['Papel previsto', o.roleText || o.role], ['Taxa ao clube', o.fee ? money(o.fee) : null], ['Camisa', o.num], ['Vale até', o.expires ? fmtDate(o.expires) : null]].filter(x => x[1]).map(x => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
-    <div class="acts"><button class="btn quiet" data-a="close">Decidir depois</button><button class="btn" data-a="refuse" data-v="${esc(o.id)}">Recusar</button>${window.Agente && !o.ped ? `<button class="btn" data-a="pedemais" data-v="${esc(o.id)}">Pedir mais</button>` : ''}<button class="btn main" data-a="accept" data-v="${esc(o.id)}">Assinar</button></div>`);
+    <p class="quote">${esc(o.text || o.pitch || '')}</p><dl class="facts">${[['Tipo', { emprestimo: 'Empréstimo', renovacao: 'Renovação' }[o.type] || 'Transferência'], ['Salário', w ? money(w) + ' por mês' : null], ['Bônus', window.Agente ? Agente.txtBonus(o.bo, money) : null], ['Luvas', o.luvas ? money(o.luvas) : null], ['Duração', o.years ? o.years + (o.years > 1 ? ' temporadas' : ' temporada') : null], ['Papel previsto', o.roleText || o.role], ['Taxa ao clube', o.fee ? money(o.fee) : null], ['Camisa', o.num], ['Vale até', o.expires ? fmtDate(o.expires) : null]].filter(x => x[1]).map(x => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
+    <div class="acts"><button class="btn quiet" data-a="close">Decidir depois</button><button class="btn" data-a="refuse" data-v="${esc(o.id)}">Recusar</button>${window.Agente && !(o.neg && o.neg.fim) ? `<button class="btn" data-a="negociar" data-v="${esc(o.id)}">Negociar</button>` : ''}<button class="btn main" data-a="accept" data-v="${esc(o.id)}">Assinar</button></div>`);
 };
 // a proposta aceita vira papel, com o nome escrito na hora
 act.accept = id => {
@@ -1145,10 +1162,10 @@ function leiDoEx(f, w) {
 }
 const mineFx = x => isMe(x.h) || isMe(x.a);
 function finish(result) {
-  const f = S.fix, before = Object.assign({}, S.C.rel), nAw = (S.C.awards || []).length, ovr = S.C.user.ovr, div = divOf();
+  const f = S.fix, seca0 = S.C.seca || 0, fora0 = !!S.C.user.injury || S.C.user.suspended > 0, before = Object.assign({}, S.C.rel), nAw = (S.C.awards || []).length, ovr = S.C.user.ovr, div = divOf();
   const rep = safe(() => mod.Career.applyResult(S.C, f.raw, result), {}, 'applyResult');
   if (mod.Social && mod.Social.sync) safe(() => mod.Social.sync(S.C), 0, 'social.sync');
-  if (window.Celular) safe(() => { const w = result.user || {}, my = isMeSide(f), g = result.score || [0, 0]; Celular.evento(S.C, 'jogo', { rating: rep.rating, gols: w.goals || 0, dif: (g[0] - g[1]) * (my ? -1 : 1), lesao: rep.injury, propostas: (rep.offers || []).length }); }, 0, 'celular');
+  if (window.Celular) safe(() => { const w = result.user || {}, my = isMeSide(f), g = result.score || [0, 0]; Celular.evento(S.C, 'jogo', { rating: rep.rating, gols: w.goals || 0, dif: (g[0] - g[1]) * (my ? -1 : 1), lesao: rep.injury, propostas: (rep.offers || []).length, assist: w.assists || 0, vermelho: !!w.red, casa: !my, placar: g, op: club(my ? f.h : f.a).name, fora: rep.rating == null && fora0, sel: !!f.raw.sel, seca0 }); }, 0, 'celular');
   safe(() => leiDoEx(f, result.user), 0, 'lei'); if (window.Cabelo) safe(() => Cabelo.passa(S.C), 0, 'cabelo');
   let capa = null; if (window.Rival && !f.raw.sel) safe(() => {
     const w = result.user, my = isMeSide(f), g = result.score || [0, 0], C = S.C, tot = (C.stats || []).reduce((a, s) => a + s.goals, 0), T = (C.awards || []).slice(nAw).find(a => /^Campe/i.test(a.title || '')), jogou = w && (w.minutes == null || w.minutes > 0);
