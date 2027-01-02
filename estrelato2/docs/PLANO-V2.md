@@ -192,3 +192,9 @@ Companheiros: `supportThink` em engine.js dá até 5 apoios a você (2 à IA), c
 - Contrato: mesa de negociação (salário, anos, bônus, luvas, papel) e "Rever meu contrato".
 - Desafios: o prêmio extra agora é XP.
 - PARADO a pedido: cidade mais cheia, controle do carro, navegador. Rascunho em `cidade-vida.js` e `cidade-mundo.js`, sem teste e fora do link.
+
+## Cidade cheia, direção e navegador (02/01) — feito
+- `cidade-vida.js`: 50 veículos (hatch, sedã, SUV, picape, ônibus, caminhão, moto) em lotes instanciados, carros parados, 112 pedestres (62 à noite) que obedecem ao sinal. `cidade-mundo.js`: feira, bancas, food trucks, pontos, letreiros.
+- `cidade-carro.js`: painel de toque (volante ou setas, pedais, freio de mão, buzina, 3 câmeras, velocímetro) e física com marchas e derrapagem. `D.ctrl`, `D.camC`.
+- `cidade-mapa.js`: mapa em tela cheia, busca, categorias, rota de carro (respeita mãos da avenida) ou a pé, faixa de instrução, recálculo, voz opcional (`D.voz`), setas no chão, minimapa. Destino em `D.rumo` (também `pin:x,z`).
+- Corrigido: `trofeu1` (um dos 3 prêmios de melhor em campo) usava `m` fora de escopo e travava a cena.
